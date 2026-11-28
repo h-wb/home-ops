@@ -62,10 +62,11 @@ spec:
             array (
               0 => 'nextcloud',
               1 => 'nextcloud.${SECRET_DOMAIN}',
+              2 => 'nextcloud.default.svc',
             ),
             'forwarded_for_headers' => array('HTTP_X_FORWARDED_FOR'),
             'overwrite.cli.url' => 'https://nextcloud.${SECRET_DOMAIN}',
-            'overwriteprotocol' => ($_SERVER['HTTP_HOST'] ?? '') === 'nextcloud:8080' ? 'http' : 'https',
+            'overwriteprotocol' => in_array($_SERVER['HTTP_HOST'] ?? '', ['nextcloud:8080', 'nextcloud.default.svc:8080'], true) ? 'http' : 'https',
             'default_phone_region' => 'FR',
             'maintenance_window_start' => 20,
             'check_data_directory_permissions' => false,
