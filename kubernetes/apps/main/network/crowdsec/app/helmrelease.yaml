@@ -34,6 +34,17 @@ spec:
     config:
       simulation.yaml: |
         simulation: true
+      parsers:
+        s02-enrich:
+          own-apps-whitelist.yaml: |
+            name: home-ops/own-apps-whitelist
+            description: "Whitelist the normal page loads of Karakeep and Dawarich"
+            filter: "evt.Meta.service == 'http' && evt.Meta.log_type == 'http_access-log' && evt.Meta.http_verb == 'GET' && evt.Meta.http_status == '200'"
+            whitelist:
+              reason: "own app page load"
+              expression:
+                - evt.Meta.target_fqdn == 'karakeep.${SECRET_DOMAIN}' && evt.Meta.http_path startsWith '/dashboard/' && evt.Meta.http_path contains '_rsc='
+                - evt.Meta.target_fqdn == 'dawarich.${SECRET_DOMAIN}' && evt.Meta.http_path startsWith '/assets/'
     lapi:
       envFrom:
         - secretRef:
@@ -71,6 +82,8 @@ spec:
       env:
         - name: COLLECTIONS
           value: yanis-kouidri/envoy crowdsecurity/http-cve
+        - name: PARSERS
+          value: crowdsecurity/nextcloud-whitelist
       resources:
         requests:
           cpu: 10m
