@@ -58,7 +58,7 @@ spec:
             # It has git; the neko image has none.
             image: &mise
               repository: ghcr.io/jdx/mise
-              tag: 2026.11.14-debian
+              tag: 2026.11.15-debian
             command: ["/bin/sh", "/opt/dotfiles/dotfiles-bootstrap", "fetch"]
             env:
               HOME: /home/neko
