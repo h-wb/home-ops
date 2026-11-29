@@ -25,7 +25,7 @@ and no mise of its own. `diff` shows what `apply` would change.
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | packages                             | UTM and BlueBubbles, pinned to a GitHub release                                                                                                           |
 | macOS defaults                       | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute                                                                   |
-| agent `edge-vm`                      | Every minute: open UTM, start the VM if it is not running, reconnect the dongle after                                                                     |
+| agent `edge-vm`                      | Every minute: open UTM, start the VM if it is not running, attach the dongle if the VM lost it                                                            |
 | agents `edge-vm-stop`, `edge-reboot` | On demand, kickstarted over ssh: stop the VM cleanly; stop it and restart the Mac                                                                         |
 | agent `bluebubbles`                  | Keeps BlueBubbles open                                                                                                                                    |
 | sshd drop-in                         | Key-only login                                                                                                                                            |
