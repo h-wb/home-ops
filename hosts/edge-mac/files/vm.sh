@@ -25,11 +25,6 @@ wait_for() {
 	return 1
 }
 
-# UTM reconnects its saved devices only when the VM starts. The passthrough can
-# also drop while the VM keeps running (seen under low power), so `up` asks on
-# every run. Connecting a device that is already connected fails with "Cannot
-# connect an already connected usb device"; that is the normal case and stays
-# out of the log.
 attach() {
 	"$utmctl" usb connect "$VM_NAME" "$USB_DEVICE" >/dev/null 2>&1 &&
 		echo "$(date '+%F %T') attached $USB_DEVICE to $VM_NAME"
