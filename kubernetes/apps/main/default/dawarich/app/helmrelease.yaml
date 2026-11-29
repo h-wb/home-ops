@@ -138,7 +138,7 @@ spec:
               - matchExpressions:
                   - key: app.kubernetes.io/instance
                     operator: In
-                    values: [photon, immich, airtrail]
+                    values: [photon, immich, airtrail, ha-bridge]
     persistence:
       data:
         existingClaim: dawarich
