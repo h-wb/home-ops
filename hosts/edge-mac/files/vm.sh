@@ -25,18 +25,31 @@ wait_for() {
 	return 1
 }
 
+# UTM reconnects its saved devices only when the VM starts. The passthrough can
+# also drop while the VM keeps running (seen under low power), so `up` asks on
+# every run. Connecting a device that is already connected fails with "Cannot
+# connect an already connected usb device"; that is the normal case and stays
+# out of the log.
+attach() {
+	"$utmctl" usb connect "$VM_NAME" "$USB_DEVICE" >/dev/null 2>&1 &&
+		echo "$(date '+%F %T') attached $USB_DEVICE to $VM_NAME"
+	return 0
+}
+
 up() {
 	pgrep -xq UTM || { open -gja UTM; sleep 10; }
 	case "$(status)" in
-	started | starting) return 0 ;;
+	started)
+		attach
+		return 0
+		;;
+	starting) return 0 ;;
 	esac
 	"$utmctl" start "$VM_NAME"
 	wait_for started 60 || { echo "$VM_NAME did not start: $(status)" >&2; return 1; }
 	echo "$(date '+%F %T') started $VM_NAME"
-	# UTM reconnects the devices it has saved; this covers the case where it
-	# does not, and fails harmlessly when it already has.
 	sleep 5
-	"$utmctl" usb connect "$VM_NAME" "$USB_DEVICE" || true
+	attach
 }
 
 # Boots out the keep-alive agent first or it would start the VM again; apply
