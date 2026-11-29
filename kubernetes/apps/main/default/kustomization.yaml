@@ -18,6 +18,7 @@ resources:
   - ./karakeep/ks.yaml
   - ./photon/ks.yaml
   - ./dawarich/ks.yaml
+  - ./ha-bridge/ks.yaml
   - ./paperless/ks.yaml
   # - ./strava-statistics/ks.yaml
   # - ./fusion/ks.yaml

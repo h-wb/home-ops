@@ -1,0 +1,21 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ha-bridge
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ha-bridge
+      app.kubernetes.io/controller: ha-bridge
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dawarich
+              app.kubernetes.io/controller: dawarich
+      ports:
+        - port: 8080
+          protocol: TCP
