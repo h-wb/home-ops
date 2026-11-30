@@ -1,0 +1,38 @@
+---
+# Edge as Talos only: no Kubernetes, no etcd. The apps run as Talos Containers
+# (containers/*.yaml), so they start from the node's own config with or
+# without the internet. This folder becomes talos/edge once the edge cluster
+# is retired; until then it is CLUSTER=edge-next for the mise tasks.
+version: v1alpha1
+machine:
+  type: controlplane
+  ca:
+    crt: {{ ENV['MACHINE_CA_CRT'] }}
+    key: {{ ENV['MACHINE_CA_KEY'] }}
+  features:
+    apidCheckExtKeyUsage: true
+    diskQuotaSupport: true
+    rbac: true
+    stableHostname: true
+  install:
+    diskSelector:
+      model: QEMU HARDDISK
+    image: factory.talos.dev/metal-installer/8749f901226c7d7aaf15258fff026f84c0a6db306a70c95af8653b2b11ade74f:v1.15.0-beta.1
+    wipe: false
+  network:
+    nameservers:
+      - 1.1.1.1
+      - 1.0.0.1
+    disableSearchDomain: true
+  sysctls:
+    fs.inotify.max_user_instances: "8192"
+    fs.inotify.max_user_watches: "1048576"
+    net.core.default_qdisc: fq
+    net.ipv4.tcp_congestion_control: bbr
+  token: {{ ENV['MACHINE_TOKEN'] }}
+  udev:
+    rules:
+      # The Zigbee dongle (ZBT-2), for zigbee2mqtt.
+      - SUBSYSTEM=="tty", ATTRS{serial}=="E072A1D7AD60", GROUP="20", MODE="0660"
+# Empty, with no Kube* documents: Talos runs without Kubernetes or etcd.
+cluster: {}
