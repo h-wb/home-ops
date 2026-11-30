@@ -30,6 +30,15 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      customType: "regex",
+      description: "Talos Containers images",
+      managerFilePatterns: ["/talos/[^/]+/containers/.+\\.yaml$/"],
+      matchStrings: [
+        "image:[ \\t]*(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]+)",
+      ],
+      datasourceTemplate: "docker",
+    },
   ],
   packageRules: [
     {

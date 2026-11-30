@@ -1,0 +1,37 @@
+---
+# Talos volumes are root-owned and Talos Containers have no fsGroup: this runs
+# once per boot and hands them to uid 1000 / gid 100, before the apps start.
+# A live apply does not run it again once it has succeeded: after adding or
+# renaming a volume, reboot the node or the app fails on Permission denied.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: home-assistant
+volumeType: directory
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: home-assistant-venv
+volumeType: directory
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: mosquitto
+volumeType: directory
+---
+apiVersion: v1alpha1
+kind: ContainerConfig
+name: volume-perms
+image: public.ecr.aws/docker/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+entrypoint: ["sh", "-c", "chown -R 1000:100 /home-assistant /home-assistant-venv /mosquitto"]
+runAs: { uid: 0, gid: 0 }
+network: { mode: none }
+mounts:
+  - volume: { name: home-assistant, destination: /home-assistant }
+  - volume: { name: home-assistant-venv, destination: /home-assistant-venv }
+  - volume: { name: mosquitto, destination: /mosquitto }
+security:
+  profile: restricted
+  capabilities:
+    add: [CHOWN, DAC_OVERRIDE, FOWNER]
+lifecycle:
+  restart: { policy: on-failure }

@@ -1,0 +1,7 @@
+---
+# The UTM VM on the edge Mac: no extensions needed, only the clock fixes the
+# edge cluster's VM needs on the same host (talos/edge/schematic.yaml.j2).
+customization:
+  extraKernelArgs:
+    - tsc=nowatchdog # UTM/HVF VM: host stalls trip the watchdog and pin acpi_pm
+    - tsc_early_khz=2903960 # UTM/HVF VM: boot-time TSC calibration fails and falls back to acpi_pm

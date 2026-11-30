@@ -1,0 +1,33 @@
+---
+# Never depend on `time`: without the internet NTP never syncs and the
+# container would never start (tested on the edge VM, 2026-11-30).
+apiVersion: v1alpha1
+kind: ContainerConfig
+name: home-assistant
+image: ghcr.io/joryirving/home-assistant:2026.11.3@sha256:a5425d6c63720af3b091568709d5f3ec238164722fe5b47a124c2c5c314aae70
+runAs: { uid: 1000, gid: 100 }
+environment:
+  - TZ=America/Toronto
+network: { mode: host } # 8123 on the node IP; discovery sees the LAN
+mounts:
+  - volume: { name: home-assistant, destination: /config }
+  - volume: { name: home-assistant-venv, destination: /config/.venv }
+  - tmpfs: { destination: /tmp, size: 256MiB }
+security:
+  profile: restricted
+  capabilities:
+    add: [NET_RAW]
+resources:
+  limits: { memory: 1GiB }
+lifecycle:
+  dependsOn:
+    network: [addresses]
+    containers:
+      - name: volume-perms
+        condition: succeeded
+      - mosquitto
+  healthCheck:
+    http: { port: 8123, path: /manifest.json }
+    initialDelay: 60s
+  stopTimeout: 30s
+  restart: { policy: always }
