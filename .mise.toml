@@ -16,8 +16,10 @@ MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
 SOPS_AGE_KEY_FILE = "{{config_root}}/age.key"
 TALOSCONFIG = "{{config_root}}/talos/{{env.CLUSTER}}/talosconfig"
 TALOS_DIR = "{{config_root}}/talos/{{env.CLUSTER}}"
-# Separate session storage; token grants determine which vaults it can read.
-PROTON_PASS_SESSION_DIR = "{{env.HOME}}/.local/state/pass-cli/home-ops"
+# The machine's session when it names one (a Paseo pod's `paseo-<scope>`), else
+# this repo's own (a workstation's `pass-cli-home-ops` Keychain token). Token
+# grants, not the directory, decide which vaults it reads.
+PROTON_PASS_SESSION_DIR = "{{env.HOME}}/.local/state/pass-cli/{{ vars.pass_session | default(value='home-ops') }}"
 PROTON_PASS_AGENT_REASON = "home-ops fnox"
 
 [plugins]
@@ -99,10 +101,15 @@ arg "<input>" help="Template file to render"
 arg "[args]" help="Extra args passed to minijinja-cli" var=#true
 '''
 
+# dotfiles' `proton:login` when the machine has it; without dotfiles (CI) the
+# config still loads, and only the tasks that read Proton Pass fail.
 [tasks."pass:login"]
-extends = "proton-login"
-description = "Authenticate the home-ops Proton Pass session using dotfiles' global task"
-env.PROTON_PASS_LOGIN_SESSION = "home-ops"
+description = "Authenticate this repo's Proton Pass session with dotfiles' proton:login, if present"
+depends = [
+  { task = "proton:login", args = [
+    "{{ vars.pass_session | default(value='home-ops') }}",
+  ], optional = true },
+]
 
 [tasks.encrypt]
 description = "Encrypt SOPS file(s) in place (skips already-encrypted)"

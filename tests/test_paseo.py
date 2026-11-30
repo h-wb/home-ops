@@ -194,18 +194,34 @@ class PaseoRendering(unittest.TestCase):
         self.assertEqual({"disabledTools": ["create_agent", "send_agent_prompt"]},
                          private["agents"]["providers"]["opencode"]["paseoTools"])
 
-    def test_general_has_no_direct_kubernetes_credentials_or_grants(self):
+    def test_general_kubernetes_token_reads_only_miroirs_secrets(self):
         values = self.resource("general", "HelmRelease", "paseo")["spec"]["values"]
         self.assertIs(False, values["defaultPodOptions"]["automountServiceAccountToken"])
-        # A projected token would bypass automountServiceAccountToken: false.
-        for volume in values["persistence"].values():
-            sources = volume.get("volumeSpec", {}).get("projected", {}).get("sources", [])
-            self.assertFalse(any("serviceAccountToken" in source for source in sources))
+        # A projected token bypasses automountServiceAccountToken: false, so the
+        # one that exists is named, short-lived and mounted in the app only.
+        projected = {name for name, volume in values["persistence"].items()
+                     if any("serviceAccountToken" in source for source in
+                            volume.get("volumeSpec", {}).get("projected", {}).get("sources", []))}
+        self.assertEqual({"kube-api-token"}, projected)
+        token = values["persistence"]["kube-api-token"]
+        self.assertEqual({"paseo": {"app"}}, {k: set(v) for k, v in token["advancedMounts"].items()})
+        lifetime = next(source["serviceAccountToken"]["expirationSeconds"]
+                        for source in token["volumeSpec"]["projected"]["sources"]
+                        if "serviceAccountToken" in source)
+        self.assertLessEqual(lifetime, 3600)
+        # Its only grant: get on Miroir's three Secrets, by name, never list or watch.
         for doc in self.rendered["general"]:
             if doc.get("kind") in ("RoleBinding", "ClusterRoleBinding"):
-                self.assertFalse(any(subject.get("kind") == "ServiceAccount"
-                                     and subject.get("name") == "paseo"
-                                     for subject in doc.get("subjects", [])))
+                self.assertFalse(any(subject.get("name") == "paseo" for subject in doc.get("subjects", [])))
+        miroir = self.documents(self.run_tool("kustomize", "build", "kubernetes/apps/main/automation/miroir/app"))
+        bindings = [doc for doc in miroir if doc.get("kind") in ("RoleBinding", "ClusterRoleBinding")
+                    and {"kind": "ServiceAccount", "name": "paseo", "namespace": "llm"} in doc.get("subjects", [])]
+        self.assertEqual(["RoleBinding"], [doc["kind"] for doc in bindings])
+        role = next(doc for doc in miroir if doc.get("kind") == "Role"
+                    and doc["metadata"]["name"] == bindings[0]["roleRef"]["name"])
+        self.assertEqual([{"apiGroups": [""], "resources": ["secrets"], "verbs": ["get"],
+                           "resourceNames": ["postgres-miroir-app", "prefect-secret", "miroir-secret"]}],
+                         role["rules"])
 
     def test_general_mounts_a_fresh_bot_tintin_installation_token(self):
         # The generator's permission map stays narrow and never holds workflows.
@@ -260,8 +276,8 @@ class PaseoRendering(unittest.TestCase):
         self.assertNotIn("GH_CONFIG_DIR",
                          private["controllers"]["paseo-private"]["containers"]["app"].get("env", {}))
 
-    def test_general_network_policy_blocks_direct_control_plane_only(self):
-        policy = self.resource("general", "CiliumNetworkPolicy", "paseo-toolhive-only")["spec"]
+    def test_general_network_policy_opens_only_this_clusters_api(self):
+        policy = self.resource("general", "CiliumNetworkPolicy", "paseo-general-egress")["spec"]
         self.assertEqual({"app.kubernetes.io/name": "paseo"},
                          policy["endpointSelector"]["matchLabels"])
         self.assertEqual([{"toEntities": ["all"]}], policy["egress"])
@@ -271,11 +287,13 @@ class PaseoRendering(unittest.TestCase):
                      for entry in group["ports"] if entry["protocol"] == "TCP"}
             for entity in rule["toEntities"]:
                 denied.setdefault(entity, set()).update(ports)
-        self.assertIn("443", denied["kube-apiserver"])
-        self.assertTrue({"6443", "7445", "50000"}.issubset(denied["all"]))
-        # ToolHive gateway, providers, memory and DNS must not be caught by
-        # destination-independent port denies.
-        self.assertFalse({"443", "4483", "8080", "53"} & denied["all"])
+        # KubePrism and the Talos API everywhere; other API servers outside the cluster.
+        self.assertTrue({"7445", "50000"}.issubset(denied["all"]))
+        self.assertIn("6443", denied["world"])
+        # This cluster's API Service (443, then 6443 on the API server) stays open for
+        # the projected token; so do the ToolHive gateway, providers, memory and DNS.
+        self.assertFalse({"443", "6443"} & denied.get("kube-apiserver", set()))
+        self.assertFalse({"443", "4483", "6443", "8080", "53"} & denied["all"])
         self.assertFalse(any(doc.get("kind") == "CiliumNetworkPolicy"
                              for doc in self.rendered["private"]))
 

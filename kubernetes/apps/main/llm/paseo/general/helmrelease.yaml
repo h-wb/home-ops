@@ -69,6 +69,32 @@ spec:
             app:
               - path: /var/run/secrets/bot-tintin
                 readOnly: true
+      # fnox's kubernetes provider reads Miroir's Secrets with this token
+      # (automation/miroir/app/paseo-operator.yaml: get on three Secrets by name,
+      # the only grant this ServiceAccount has). App container only.
+      kube-api-token:
+        type: custom
+        volumeSpec:
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        fieldPath: metadata.namespace
+        advancedMounts:
+          ${APP}:
+            app:
+              - path: /var/run/secrets/kubernetes.io/serviceaccount
+                readOnly: true
     route:
       app:
         hostnames:

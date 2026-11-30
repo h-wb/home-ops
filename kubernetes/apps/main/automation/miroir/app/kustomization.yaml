@@ -6,3 +6,4 @@ resources:
   - ./helmrelease.yaml
   - ./prometheusrule.yaml
   - ./timeline-reader.yaml
+  - ./paseo-operator.yaml
