@@ -145,7 +145,8 @@ Secrets in `automation` (`postgres-miroir-app`, `prefect-secret`, `miroir-secret
 for the operator tasks in a miroir checkout, so no vault keeps a copy. Each Secret is
 read whole, the API and metrics tokens included. Its Cilium policy
 (`general/networkpolicy.yaml`) leaves the cluster's own API Service open and denies
-KubePrism (7445), the Talos API (50000) and any other API server (6443 to `world`);
+KubePrism (7445), the Talos API (50000) and the usual API port outside the cluster
+(6443 to `world`: the other cluster, VIPs);
 other egress stays open. Private projects one token, for `exec` into
 `hermes-private-0` only.
 
@@ -155,8 +156,8 @@ credentials and GitOps writes are another operational path.
 
 In the pod there is **no kubeconfig**: the `~/.kube/<cluster>.yaml` files are rendered
 only on workstations, so the `KUBECONFIG` that `.mise.toml` sets points at nothing and
-bare `kubectl`/`flux` fail, and the projected token can read the three Secrets and
-nothing else. Run cluster operations through the ToolHive MCP tools
+bare `kubectl`/`flux` fail, and the projected token reads the three Secrets plus
+what every authenticated identity gets (discovery, self-reviews). Run cluster operations through the ToolHive MCP tools
 instead (`kubectl_kubectl_generic`, `flux_get_kubernetes_resources`,
 `flux_reconcile_flux_resource`, …). Reconciling an app is
 `flux_reconcile_flux_resource(kind=Kustomization, name=<app>, namespace=<ns>, with_source=true)`
