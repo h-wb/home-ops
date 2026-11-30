@@ -1,10 +1,4 @@
 ---
-# The general Paseo pod operates Miroir from a checkout (`mise run dev:infra`,
-# `miroir:deploy`, `miroir:refresh`, `prefect`): fnox's kubernetes provider reads
-# these Secrets, so nobody keeps a copy in a vault. Get only, by name: never list
-# or watch, which would expose every Secret in the namespace. Each Secret is read
-# whole: miroir-secret also holds the API and metrics tokens, prefect-secret the
-# server's auth string. The token is projected in llm/paseo/general.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

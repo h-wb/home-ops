@@ -1,8 +1,4 @@
 ---
-# General agents reach this cluster's Kubernetes API only with the token they are
-# given (get on Miroir's Secrets: automation/miroir/app/paseo-operator.yaml), and
-# operate the cluster through ToolHive, which holds its own tokens. Keep normal
-# tool/provider traffic; deny KubePrism, the Talos API and every other API server.
 # Deny rules take precedence over other Cilium/Kubernetes allow policies.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -16,7 +12,6 @@ spec:
     - toEntities:
         - all
   egressDeny:
-    # KubePrism and the Talos API, on every node and beyond.
     - toEntities:
         - all
       toPorts:
@@ -25,8 +20,6 @@ spec:
               protocol: TCP
             - port: "50000"
               protocol: TCP
-    # API servers without this cluster's API identity: the other cluster and VIPs.
-    # The Kubernetes Service (443, then 6443 on the kube-apiserver entity) stays open.
     - toEntities:
         - world
       toPorts:

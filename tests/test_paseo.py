@@ -197,8 +197,6 @@ class PaseoRendering(unittest.TestCase):
     def test_general_kubernetes_token_reads_only_miroirs_secrets(self):
         values = self.resource("general", "HelmRelease", "paseo")["spec"]["values"]
         self.assertIs(False, values["defaultPodOptions"]["automountServiceAccountToken"])
-        # A projected token bypasses automountServiceAccountToken: false, so the
-        # one that exists is named, short-lived and mounted in the app only.
         projected = {name for name, volume in values["persistence"].items()
                      if any("serviceAccountToken" in source for source in
                             volume.get("volumeSpec", {}).get("projected", {}).get("sources", []))}
@@ -209,7 +207,6 @@ class PaseoRendering(unittest.TestCase):
                         for source in token["volumeSpec"]["projected"]["sources"]
                         if "serviceAccountToken" in source)
         self.assertLessEqual(lifetime, 3600)
-        # Its only grant: get on Miroir's three Secrets, by name, never list or watch.
         for doc in self.rendered["general"]:
             if doc.get("kind") in ("RoleBinding", "ClusterRoleBinding"):
                 self.assertFalse(any(subject.get("name") == "paseo" for subject in doc.get("subjects", [])))
@@ -287,11 +284,8 @@ class PaseoRendering(unittest.TestCase):
                      for entry in group["ports"] if entry["protocol"] == "TCP"}
             for entity in rule["toEntities"]:
                 denied.setdefault(entity, set()).update(ports)
-        # KubePrism and the Talos API everywhere; other API servers outside the cluster.
         self.assertTrue({"7445", "50000"}.issubset(denied["all"]))
         self.assertIn("6443", denied["world"])
-        # This cluster's API Service (443, then 6443 on the API server) stays open for
-        # the projected token; so do the ToolHive gateway, providers, memory and DNS.
         self.assertFalse({"443", "6443"} & denied.get("kube-apiserver", set()))
         self.assertFalse({"443", "4483", "6443", "8080", "53"} & denied["all"])
         self.assertFalse(any(doc.get("kind") == "CiliumNetworkPolicy"
