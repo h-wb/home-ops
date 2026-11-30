@@ -6,6 +6,7 @@ resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
+  - ./paseo-private-secret.yaml
   - ./seekstone.yaml
   # TEMPORARY (2026-11), see the file.
   - ./seekstone-review.yaml

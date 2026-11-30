@@ -139,16 +139,19 @@ Separation is enforced by what each pod can reach, not by request inspection:
 ## General cluster access through ToolHive
 
 `common/helmrelease.yaml` disables token automounting for both environments. General
-projects one token, valid an hour, whose only grant is `get` on Miroir's three
-Secrets in `automation` (`postgres-miroir-app`, `prefect-secret`, `miroir-secret`;
-`automation/miroir/app/paseo-operator.yaml`): fnox's `kubernetes` provider reads them
-for the operator tasks in a miroir checkout, so no vault keeps a copy. Each Secret is
-read whole, the API and metrics tokens included. Its Cilium policy
+projects one token, valid an hour, whose only grants are `get` on named Secrets:
+Miroir's three in `automation` (`postgres-miroir-app`, `prefect-secret`,
+`miroir-secret`; `automation/miroir/app/paseo-operator.yaml`) and `sento-secret` in
+`downloads` (`downloads/sento/app/paseo-secret.yaml`). fnox's `kubernetes` provider
+reads them for the repos' tasks, so no vault keeps a copy. Each Secret is read whole,
+Miroir's API and metrics tokens included. Its Cilium policy
 (`general/networkpolicy.yaml`) leaves the cluster's own API Service open and denies
 KubePrism (7445), the Talos API (50000) and the usual API port outside the cluster
 (6443 to `world`: the other cluster, VIPs);
 other egress stays open. Private projects one token, for `exec` into
-`hermes-private-0` only.
+`hermes-private-0` and `get` on `obsidian-headless` in `default`
+(`default/obsidian-vault/app/paseo-private-secret.yaml`), which obsidian-workspace's
+`sync:setup` reads.
 
 ToolHive keeps its own `mcp-readonly` and `flux-mcp` service accounts. Flux MCP can
 update Flux resource specs, so it is still administrative in effect. GitHub

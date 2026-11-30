@@ -210,15 +210,28 @@ class PaseoRendering(unittest.TestCase):
         for doc in self.rendered["general"]:
             if doc.get("kind") in ("RoleBinding", "ClusterRoleBinding"):
                 self.assertFalse(any(subject.get("name") == "paseo" for subject in doc.get("subjects", [])))
-        miroir = self.documents(self.run_tool("kustomize", "build", "kubernetes/apps/main/automation/miroir/app"))
-        bindings = [doc for doc in miroir if doc.get("kind") in ("RoleBinding", "ClusterRoleBinding")
-                    and {"kind": "ServiceAccount", "name": "paseo", "namespace": "llm"} in doc.get("subjects", [])]
-        self.assertEqual(["RoleBinding"], [doc["kind"] for doc in bindings])
-        role = next(doc for doc in miroir if doc.get("kind") == "Role"
-                    and doc["metadata"]["name"] == bindings[0]["roleRef"]["name"])
-        self.assertEqual([{"apiGroups": [""], "resources": ["secrets"], "verbs": ["get"],
-                           "resourceNames": ["postgres-miroir-app", "prefect-secret", "miroir-secret"]}],
-                         role["rules"])
+        self.assertEqual({"automation/miroir/app": ["postgres-miroir-app", "prefect-secret", "miroir-secret"],
+                          "downloads/sento/app": ["sento-secret"]},
+                         self.secrets_granted_to("paseo", ("automation/miroir/app", "downloads/sento/app")))
+
+    def secrets_granted_to(self, account, apps):
+        granted = {}
+        for app in apps:
+            docs = self.documents(self.run_tool("kustomize", "build", f"kubernetes/apps/main/{app}"))
+            bindings = [doc for doc in docs if doc.get("kind") in ("RoleBinding", "ClusterRoleBinding")
+                        and {"kind": "ServiceAccount", "name": account, "namespace": "llm"} in doc.get("subjects", [])]
+            self.assertEqual(["RoleBinding"], [doc["kind"] for doc in bindings])
+            role = next(doc for doc in docs if doc.get("kind") == "Role"
+                        and doc["metadata"]["name"] == bindings[0]["roleRef"]["name"])
+            self.assertEqual(1, len(role["rules"]))
+            rule = role["rules"][0]
+            self.assertEqual(([""], ["secrets"], ["get"]), (rule["apiGroups"], rule["resources"], rule["verbs"]))
+            granted[app] = rule["resourceNames"]
+        return granted
+
+    def test_private_reads_only_the_obsidian_secret(self):
+        self.assertEqual({"default/obsidian-vault/app": ["obsidian-headless"]},
+                         self.secrets_granted_to("paseo-private", ("default/obsidian-vault/app",)))
 
     def test_general_mounts_a_fresh_bot_tintin_installation_token(self):
         # The generator's permission map stays narrow and never holds workflows.
