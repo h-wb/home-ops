@@ -139,19 +139,24 @@ Separation is enforced by what each pod can reach, not by request inspection:
 ## General cluster access through ToolHive
 
 `common/helmrelease.yaml` disables token automounting for both environments. General
-has no direct RBAC grants. Its Cilium policy denies
-the Kubernetes API entity on TCP 443/6443/7445 and TCP 6443/7445/50000 to all
-destinations (Kubernetes, KubePrism and Talos); other egress stays open. Private
-projects one token, for `exec` into `hermes-private-0` only.
+projects one token, valid an hour, whose only grant is `get` on Miroir's three
+Secrets in `automation` (`postgres-miroir-app`, `prefect-secret`, `miroir-secret`;
+`automation/miroir/app/paseo-operator.yaml`): fnox's `kubernetes` provider reads them
+for the operator tasks in a miroir checkout, so no vault keeps a copy. Each Secret is
+read whole, the API and metrics tokens included. Its Cilium policy
+(`general/networkpolicy.yaml`) leaves the cluster's own API Service open and denies
+KubePrism (7445), the Talos API (50000) and any other API server (6443 to `world`);
+other egress stays open. Private projects one token, for `exec` into
+`hermes-private-0` only.
 
 ToolHive keeps its own `mcp-readonly` and `flux-mcp` service accounts. Flux MCP can
 update Flux resource specs, so it is still administrative in effect. GitHub
 credentials and GitOps writes are another operational path.
 
-In the pod there is **no kubeconfig**: token automounting is off, Cilium denies the
-API, and the `~/.kube/<cluster>.yaml` files are rendered only on workstations, so the
-`KUBECONFIG` that `.mise.toml` sets points at nothing and bare `kubectl`/`flux`
-fall back to localhost:8080. Run cluster operations through the ToolHive MCP tools
+In the pod there is **no kubeconfig**: the `~/.kube/<cluster>.yaml` files are rendered
+only on workstations, so the `KUBECONFIG` that `.mise.toml` sets points at nothing and
+bare `kubectl`/`flux` fail, and the projected token can read the three Secrets and
+nothing else. Run cluster operations through the ToolHive MCP tools
 instead (`kubectl_kubectl_generic`, `flux_get_kubernetes_resources`,
 `flux_reconcile_flux_resource`, …). Reconciling an app is
 `flux_reconcile_flux_resource(kind=Kustomization, name=<app>, namespace=<ns>, with_source=true)`
