@@ -48,17 +48,14 @@ description = "Generate/regenerate the talosconfig client file from PKI secrets"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
+endpoint=$(mise run //:template "${TALOS_DIR}/machineconfig.yaml.j2" | yq -e 'select(.cluster) | .cluster.controlPlane.endpoint')
+talosctl gen config "${CLUSTER}" "${endpoint}" \
+    --with-secrets <(mise run //:template "$(dirname "${TALOS_DIR}")/secrets.yaml.j2") \
+    -o "${TALOS_DIR}/talosconfig" -t talosconfig -f
 nodes=()
 for f in "${TALOS_DIR}"/nodes/*.yaml.j2; do
     nodes+=("$(basename "${f%.yaml.j2}")")
 done
-endpoint=$(mise run //:template "${TALOS_DIR}/machineconfig.yaml.j2" | yq 'select(.cluster) | .cluster.controlPlane.endpoint // ""')
-# A Talos-only cluster (cluster: {}) has no Kubernetes endpoint; gen config
-# still wants one, and the talosconfig only uses the nodes set below.
-[[ -n "${endpoint}" ]] || endpoint="https://${nodes[0]}:6443"
-talosctl gen config "${CLUSTER}" "${endpoint}" \
-    --with-secrets <(mise run //:template "$(dirname "${TALOS_DIR}")/secrets.yaml.j2") \
-    -o "${TALOS_DIR}/talosconfig" -t talosconfig -f
 talosctl --talosconfig "${TALOS_DIR}/talosconfig" config endpoint "${nodes[@]}"
 talosctl --talosconfig "${TALOS_DIR}/talosconfig" config node "${nodes[@]}"
 mise //:log info "Generated talosconfig" cluster "${CLUSTER}"
@@ -106,10 +103,6 @@ complete "node" run="talosctl config info -o yaml | yq '.nodes[]'"
 '''
 run = '''
 #!/usr/bin/env bash
-if [[ -e "${TALOS_DIR}/mise.toml" ]]; then
-    echo "${TALOS_DIR} has its own tasks: mise run //talos/$(basename "${TALOS_DIR}"):render" >&2
-    exit 1
-fi
 export IS_CONTROLLER=$(mise run "//talos:_machine:controller" "${usage_node}")
 talosctl machineconfig patch <(mise run //:template "${TALOS_DIR}/machineconfig.yaml.j2") \
     -p @<(mise run //:template "${TALOS_DIR}/nodes/${usage_node}.yaml.j2")

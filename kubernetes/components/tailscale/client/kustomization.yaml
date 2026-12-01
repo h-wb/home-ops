@@ -12,6 +12,10 @@
 #       APP: <app>       # controller name must match: the values below land at
 #                        # controllers.${APP}.containers.tailscale
 #       CLUSTER: ${CLUSTER}
+#       # Jobs and CronJobs only: a plain container would keep the pod running
+#       # after the job. The app adds `restartPolicy: Always` to make it a
+#       # sidecar (system-upgrade/talos-edge).
+#       TAILSCALE_CONTAINERS: initContainers
 #
 # The sidecar's tailscale0 lives in the pod netns, so every container in the pod
 # (and every process they spawn) reaches the routed subnets directly. The app's

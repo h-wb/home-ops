@@ -3,8 +3,8 @@
 # tailnet clients (Paseo on main) reach the node, its apps and the Mac. It
 # accepts routes so this node reaches main's Prometheus and VictoriaLogs
 # (main advertises only those two /32s). The tailnet name is the node's
-# hostname. The key is only used while logged out; the state volume keeps
-# the login.
+# hostname. TS_AUTHKEY comes with the secrets patch; it is only used while
+# logged out, and the state volume keeps the login.
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: tailscale
@@ -27,7 +27,6 @@ name: tailscale
 image: mirror.gcr.io/tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
 runAs: { uid: 0, gid: 0 }
 environment:
-  - TS_AUTHKEY={{ ENV['TS_AUTHKEY'] }}
   - TS_AUTH_ONCE=true
   - TS_ROUTES=192.168.18.0/24
   - TS_EXTRA_ARGS=--accept-routes

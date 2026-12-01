@@ -1,14 +1,14 @@
 ---
 # Edge as Talos only: no Kubernetes, no etcd. The apps run as Talos Containers
 # (containers/), so they start from the node's own config with or without the
-# internet. Rendered and applied by the tasks in mise.toml. This folder
-# becomes talos/edge once the edge cluster is retired.
+# internet. Plain YAML with no secrets: the node's Talos keys and the apps'
+# secrets are one more patch, rendered by the talos-edge ExternalSecret on
+# main, whose CronJob applies all of it
+# (kubernetes/apps/main/system-upgrade/talos-edge). This folder becomes
+# talos/edge once the edge cluster is retired.
 version: v1alpha1
 machine:
   type: controlplane
-  ca:
-    crt: {{ ENV['MACHINE_CA_CRT'] }}
-    key: {{ ENV['MACHINE_CA_KEY'] }}
   features:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
@@ -25,6 +25,7 @@ machine:
     image: factory.talos.dev/metal-installer/8749f901226c7d7aaf15258fff026f84c0a6db306a70c95af8653b2b11ade74f:v1.15.0-beta.1
     wipe: false
   network:
+    hostname: edge-test # the talos-test VM; `edge` at the switch
     nameservers:
       - 1.1.1.1
       - 1.0.0.1
@@ -36,7 +37,6 @@ machine:
     net.ipv4.ip_forward: "1" # tailscale subnet router
     net.ipv6.conf.all.forwarding: "1" # tailscale subnet router
     net.ipv4.tcp_congestion_control: bbr
-  token: {{ ENV['MACHINE_TOKEN'] }}
   udev:
     rules:
       # The Zigbee dongle (ZBT-2), for zigbee2mqtt.
