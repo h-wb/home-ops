@@ -1,8 +1,8 @@
 ---
 # Edge as Talos only: no Kubernetes, no etcd. The apps run as Talos Containers
-# (containers/*.yaml), so they start from the node's own config with or
-# without the internet. This folder becomes talos/edge once the edge cluster
-# is retired; until then it is CLUSTER=edge-next for the mise tasks.
+# (containers/), so they start from the node's own config with or without the
+# internet. Rendered and applied by the tasks in mise.toml. This folder
+# becomes talos/edge once the edge cluster is retired.
 version: v1alpha1
 machine:
   type: controlplane
