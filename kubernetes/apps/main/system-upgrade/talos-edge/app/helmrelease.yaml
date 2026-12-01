@@ -1,0 +1,95 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# GitOps for the Talos-only edge node (talos/edge-next): every 5 minutes, pull
+# main and run `//talos/edge-next:reconcile`, which applies each node's
+# rendered config when it differs from the node. A merged PR reaches the node
+# within 5 minutes, and drift is put back. The node's Talos keys come from the
+# node itself; TS_AUTHKEY from the Bitwarden `tailscale` item the tailscale
+# Component already syncs. The edge LAN is reached through that sidecar.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: talos-edge
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 1h
+  values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    controllers:
+      talos-edge:
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/jdx/mise
+              tag: 2026.11.16-debian@sha256:6aa9411a8857560b6c05f167210776c456853aecd9bb8b041ff8fcb766ff3ffc
+            command: ["bash", "-c"]
+            args:
+              - |
+                set -u
+                cd /work
+                while true; do
+                  if [ -d repo/.git ]; then
+                    git -C repo fetch -q --depth 1 origin main && git -C repo reset -q --hard FETCH_HEAD
+                  else
+                    git clone -q --depth 1 https://github.com/h-wb/home-ops.git repo
+                  fi
+                  if cd /work/repo/talos/edge-next; then
+                    # Only the tools the tasks use; the root's hk hook may fail here.
+                    mise install -q aqua:siderolabs/talos aqua:mitsuhiko/minijinja aqua:mikefarah/yq >/dev/null 2>&1 || true
+                    mise run -q //talos/edge-next:reconcile || echo "reconcile failed"
+                  fi
+                  cd /work
+                  sleep 300
+                done
+            env:
+              HOME: /work
+              MISE_DATA_DIR: /work/mise
+              MISE_CACHE_DIR: /work/cache
+              MISE_TRUSTED_CONFIG_PATHS: /work/repo
+              MISE_TASK_RUN_AUTO_INSTALL: "false"
+              MISE_YES: "1"
+              EDGE_TALOSCONFIG: /var/run/secrets/talos.dev/config
+            envFrom:
+              # TS_AUTHKEY, rendered into the node's tailscale container.
+              - secretRef:
+                  name: talos-edge-tailscale
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    persistence:
+      work:
+        type: emptyDir
+        advancedMounts:
+          talos-edge:
+            app:
+              - path: /work
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          talos-edge:
+            app:
+              - path: /tmp
+      talos:
+        type: secret
+        name: talos-edge
+        advancedMounts:
+          talos-edge:
+            app:
+              - path: /var/run/secrets/talos.dev
+                readOnly: true

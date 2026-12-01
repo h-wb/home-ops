@@ -33,7 +33,7 @@
     {
       customType: "regex",
       description: "Talos Containers images",
-      managerFilePatterns: ["/talos/[^/]+/containers/.+\\.yaml$/"],
+      managerFilePatterns: ["/talos/[^/]+/containers/.+\\.yaml(\\.j2)?$/"],
       matchStrings: [
         "image:[ \\t]*(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]+)",
       ],

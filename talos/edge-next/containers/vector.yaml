@@ -1,0 +1,84 @@
+---
+# Talos logs (machine.logging sends them to 127.0.0.1:6050) to main's
+# VictoriaLogs, and node metrics to main's Prometheus, both over the tailnet,
+# as edge's vector app and Prometheus remote write do today. Disk buffers
+# keep what the node produces while the link is down.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: vector
+volumeType: directory
+---
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: vector.yaml
+mode: 0o644
+contents: |
+  data_dir: /var/lib/vector
+  api:
+    enabled: false
+  sources:
+    talos:
+      type: socket
+      mode: tcp
+      address: 127.0.0.1:6050
+      framing:
+        method: newline_delimited
+      decoding:
+        codec: json
+    node:
+      type: prometheus_scrape
+      endpoints:
+        - http://127.0.0.1:9100/metrics
+      scrape_interval_secs: 30
+  transforms:
+    talos_host:
+      type: remap
+      inputs: [talos]
+      source: .host = get_hostname!()
+    node_labels:
+      type: remap
+      inputs: [node]
+      source: |
+        .tags.cluster = "edge"
+        .tags.job = "node-exporter"
+        .tags.instance = get_hostname!()
+  sinks:
+    victorialogs:
+      type: http
+      inputs: [talos_host]
+      uri: http://192.168.1.206:9428/insert/jsonline?_msg_field=msg&_time_field=talos-time&_stream_fields=talos-service,host
+      encoding:
+        codec: json
+      framing:
+        method: newline_delimited
+      compression: gzip
+      buffer:
+        type: disk
+        max_size: 536870912
+        when_full: drop_newest
+    prometheus:
+      type: prometheus_remote_write
+      inputs: [node_labels]
+      endpoint: http://192.168.1.205:9090/api/v1/write
+      buffer:
+        type: disk
+        max_size: 536870912
+        when_full: drop_newest
+---
+apiVersion: v1alpha1
+kind: ContainerConfig
+name: vector
+image: docker.io/timberio/vector:0.62.0-alpine@sha256:149c77c09aabf16a3aa543abf9cea2e2152c1d9a7d4a45669fe7ad05f4ed8b27
+args: [--config, /etc/vector/vector.yaml]
+runAs: { uid: 0, gid: 0 } # owns the root-owned vector volume; no capabilities
+network: { mode: host }
+mounts:
+  - volume: { name: vector, destination: /var/lib/vector }
+  - hostPath: { source: /etc/vector.yaml, destination: /etc/vector/vector.yaml, options: [ro] }
+security: { profile: restricted }
+resources:
+  limits: { memory: 256MiB }
+lifecycle:
+  dependsOn:
+    network: [addresses, etcfiles]
+  restart: { policy: always }

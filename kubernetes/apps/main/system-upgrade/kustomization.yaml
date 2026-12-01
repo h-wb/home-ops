@@ -6,4 +6,5 @@ namespace: system-upgrade
 components:
   - ../../../components/common
 resources:
+  - ./talos-edge/ks.yaml
   - ./tuppr/ks.yaml
