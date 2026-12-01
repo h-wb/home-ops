@@ -1,94 +1,83 @@
-# Edge as Talos only. Its own talosctl: the containers use 1.15 fields that
-# the 1.14 talosctl of the other clusters rejects, so edge has its own tasks
-# instead of //talos:render-config and //talos:node:apply.
+# Edge as Talos only. Not a CLUSTER for the //talos tasks: the node has its
+# own Talos keys, and the CronJob on main applies its config
+# (kubernetes/apps/main/system-upgrade/talos-edge). These tasks are the
+# workstation side: create the keys, install the node, look at it.
 #
-# Secrets: on a workstation fnox supplies the Talos keys; the reconciler on
-# main (kubernetes/apps/main/system-upgrade/talos-edge) reads them from the
-# node itself. App secrets (ENV['…'] in containers/*.yaml.j2) come only from
-# the reconciler's environment, so a workstation render leaves them empty and
-# the reconciler restores them within 5 minutes. Rendered configs are only
-# ever piped, never written to disk.
-#
-# talosconfig: edge shares main's machine CA, so main's file works from a
-# workstation; the reconciler passes its Talos ServiceAccount as
-# EDGE_TALOSCONFIG (mise sets TALOSCONFIG itself).
+# The keys and the admin talosconfig live in the BWS item talos-edge; the
+# tasks read them back from the Secret External Secrets makes of it on main,
+# only ever through pipes.
 [tools]
+# The containers use 1.15 fields that the 1.14 talosctl of the clusters rejects.
 "aqua:siderolabs/talos" = "1.15.0-beta.1"
-"aqua:mitsuhiko/minijinja" = "3.1.0"
-"aqua:mikefarah/yq" = "4.54.3"
 
-[env]
-MINIJINJA_CONFIG_FILE = "{{config_root}}/../../.minijinja.toml"
-
-[tasks.render]
-description = "Render a node's Talos config with its containers"
-usage = 'arg "<node>" help="Node IP, as in nodes/<node>.yaml.j2"'
+[tasks.secrets]
+description = "Create the edge node's Talos keys in the BWS item talos-edge, and issue its admin talosconfig for a year"
+depends = ["//:pass:login"]
+quiet = true
+tools = { "aqua:bitwarden/sdk-sm" = "2.1.0" }
 run = '''
 #!/usr/bin/env bash
+# Run it again before the admin certificate expires: it keeps the keys and
+# the item's other values, and only issues a new talosconfig. Nothing is
+# printed or written to disk, and bws output is discarded because it echoes
+# the stored value.
 set -euo pipefail
-dir="{{config_root}}"
-tmpl() {
-    if [[ -n "${MACHINE_CA_KEY:-}" ]]; then minijinja-cli "$1"; else mise run //:template "$1"; fi
-}
-# One multi-document patch: the node's file, then every container file.
-patch() {
-    tmpl "$dir/nodes/${usage_node}.yaml.j2"
-    for f in "$dir"/containers/*.yaml "$dir"/containers/*.yaml.j2; do
-        [[ -e "$f" ]] || continue
-        if [[ "$f" == *.j2 ]]; then tmpl "$f"; else cat "$f"; fi
-    done
-}
-talosctl machineconfig patch <(tmpl "$dir/machineconfig.yaml.j2") -p @<(patch)
+root="$(git rev-parse --show-toplevel)"
+item=talos-edge
+BWS_ACCESS_TOKEN="$(fnox get -c "$root/fnox.toml" BWS_ACCESS_TOKEN)"
+export BWS_ACCESS_TOKEN
+secrets="$(bws secret list)"
+project="$(jq -r '.[] | select(.key == "litellm") | .projectId' <<<"$secrets" | head -1)"
+existing="$(jq -r --arg k "$item" '.[] | select(.key == $k) | .id' <<<"$secrets" | head -1)"
+old="$(jq -c --arg k "$item" '[.[] | select(.key == $k) | .value | fromjson][0] // {}' <<<"$secrets")"
+[ -n "$project" ] || { mise //:log error "Could not find the BWS project (via the litellm item)"; exit 1; }
+
+# A fresh bundle, with the node's existing keys put back when there are any.
+bundle="$(talosctl gen secrets --output-file - | OLD="$old" yq '
+    (env(OLD) | select(has("MACHINE_CA_KEY"))) as $old
+    | .certs.os.crt = ($old.MACHINE_CA_CRT // .certs.os.crt)
+    | .certs.os.key = ($old.MACHINE_CA_KEY // .certs.os.key)
+    | .trustdinfo.token = ($old.MACHINE_TOKEN // .trustdinfo.token)')"
+talosconfig="$(talosctl gen config edge https://127.0.0.1:6443 --with-secrets <(printf '%s\n' "$bundle") \
+    --output-types talosconfig --output - 2>/dev/null)"
+value="$(jq -cn --argjson old "$old" --arg talosconfig "$talosconfig" \
+    --arg crt "$(yq '.certs.os.crt' <<<"$bundle")" --arg key "$(yq '.certs.os.key' <<<"$bundle")" \
+    --arg token "$(yq '.trustdinfo.token' <<<"$bundle")" \
+    '$old + {MACHINE_CA_CRT: $crt, MACHINE_CA_KEY: $key, MACHINE_TOKEN: $token, TALOSCONFIG: $talosconfig}')"
+if [ -n "$existing" ]; then
+    bws secret edit "$existing" --value "$value" >/dev/null
+else
+    bws secret create "$item" "$value" "$project" \
+        --note "The edge node's Talos keys and admin talosconfig (mise run //talos/edge-next:secrets)" >/dev/null
+fi
+mise //:log info "Stored BWS item" item "$item" keys "$([ "$old" = "{}" ] && echo new || echo kept)" talosconfig "valid one year"
 '''
 
 [tasks.apply]
-description = "Apply a node's config by hand: the first install, or when the reconciler can't reach it"
+description = "Apply the edge node's config by hand, as the CronJob does: the first install (--insecure), or a diff (--dry-run)"
 usage = '''
-arg "<node>" help="Node IP, as in nodes/<node>.yaml.j2"
+arg "<node>" help="Node IP"
 flag "--insecure" help="Apply over a maintenance-mode (insecure) connection"
+flag "--dry-run" help="Show what would change"
 '''
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-tc=()
-[[ -n "${EDGE_TALOSCONFIG:-}" ]] && tc=(--talosconfig "$EDGE_TALOSCONFIG")
-mise run //talos/edge-next:render "${usage_node}" |
-    talosctl "${tc[@]}" -n "${usage_node}" -e "${usage_node}" apply-config -f /dev/stdin ${usage_insecure:+--insecure}
+cd "{{config_root}}"
+secret() { kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath="{.data.$1}" | base64 -d; }
+args=(--nodes "${usage_node}" --endpoints "${usage_node}" --file machineconfig.yaml)
+# Every file here; the CronJob applies the ones its kustomization.yaml lists.
+for f in containers/*.yaml; do args+=(--config-patch "@$f"); done
+[[ "${usage_insecure:-false}" == true ]] && args+=(--insecure)
+[[ "${usage_dry_run:-false}" == true ]] && args+=(--dry-run)
+talosctl apply-config --talosconfig <(secret talosconfig) "${args[@]}" --config-patch @<(secret 'secrets\.yaml')
 '''
 
-[tasks.reconcile]
-description = "Apply each node's config when it differs from the node (run by the reconciler on main)"
+[tasks.talosctl]
+description = "talosctl against the edge node with its own talosconfig, e.g. -- -n <node> -e <node> dashboard"
+raw_args = true
 run = '''
 #!/usr/bin/env bash
-set -uo pipefail
-dir="{{config_root}}"
-tc=()
-[[ -n "${EDGE_TALOSCONFIG:-}" ]] && tc=(--talosconfig "$EDGE_TALOSCONFIG")
-status=0
-for f in "$dir"/nodes/*.yaml.j2; do
-    node=$(basename "${f%.yaml.j2}")
-    talos=(talosctl "${tc[@]}" -n "$node" -e "$node")
-    if ! live=$("${talos[@]}" get mc v1alpha1 -o jsonpath='{.spec}'); then
-        echo "$node: unreachable" >&2
-        status=1
-        continue
-    fi
-    for key in MACHINE_CA_CRT:.machine.ca.crt MACHINE_CA_KEY:.machine.ca.key MACHINE_TOKEN:.machine.token; do
-        export "${key%%:*}=$(printf '%s' "$live" | yq "select(document_index == 0) | ${key#*:}")"
-    done
-    if ! rendered=$(mise run -q //talos/edge-next:render "$node"); then
-        echo "$node: render failed" >&2
-        status=1
-        continue
-    fi
-    diff=$(printf '%s\n' "$rendered" | "${talos[@]}" apply-config --dry-run -f /dev/stdin 2>&1)
-    if printf '%s\n' "$diff" | grep -qx 'No changes.'; then
-        echo "$node: in sync"
-        continue
-    fi
-    # Only a count: the diff can show the keys. Git has the change.
-    echo "$node: applying, $(printf '%s\n' "$diff" | grep -cE '^[-+][^-+]') changed lines"
-    printf '%s\n' "$rendered" | "${talos[@]}" apply-config -f /dev/stdin || status=1
-done
-exit "$status"
+set -euo pipefail
+talosctl --talosconfig <(kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath='{.data.talosconfig}' | base64 -d) "$@"
 '''

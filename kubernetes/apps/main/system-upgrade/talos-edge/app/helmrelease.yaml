@@ -1,12 +1,12 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# GitOps for the Talos-only edge node (talos/edge-next): every 5 minutes, pull
-# main and run `//talos/edge-next:reconcile`, which applies each node's
-# rendered config when it differs from the node. A merged PR reaches the node
-# within 5 minutes, and drift is put back. The node's Talos keys come from the
-# node itself; TS_AUTHKEY from the Bitwarden `tailscale` item the tailscale
-# Component already syncs, and the apps' secrets from the `talos-edge` item
-# (externalsecret.yaml). The edge LAN is reached through that sidecar.
+# GitOps for the Talos-only edge node (talos/edge-next). Every 10 minutes one
+# `talosctl apply-config` sends the node the config Flux delivers (the
+# talos-edge-config ConfigMap) with the secrets patch on top
+# (externalsecret.yaml). An unchanged config is a no-op on the node, so a
+# merged change, a rotated secret and drift all converge the same way, and a
+# failed run raises KubeJobFailed. To run it now:
+# `kubectl -n system-upgrade create job --from=cronjob/talos-edge talos-edge-now`.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -20,54 +20,55 @@ spec:
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
+        runAsUser: 65534
+        runAsGroup: 65534
     controllers:
       talos-edge:
-        strategy: Recreate
+        type: cronjob
+        cronjob:
+          schedule: "*/10 * * * *"
+          backoffLimit: 1
+          activeDeadlineSeconds: 300
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+          # A failed Job goes after 30 minutes, so the alert clears once runs
+          # succeed again.
+          ttlSecondsAfterFinished: 1800
+        initContainers:
+          # The tailscale Component's container, as a sidecar: it stops when
+          # talosctl is done, and talosctl waits until it is connected.
+          tailscale:
+            restartPolicy: Always
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["/usr/local/bin/tailscale", "status"]
+                  periodSeconds: 2
+                  failureThreshold: 30
         containers:
           app:
             image:
-              repository: ghcr.io/jdx/mise
-              tag: 2026.11.16-debian@sha256:6aa9411a8857560b6c05f167210776c456853aecd9bb8b041ff8fcb766ff3ffc
-            command: ["bash", "-c"]
+              # The node's Talos version (talos/edge-next/machineconfig.yaml).
+              repository: ghcr.io/siderolabs/talosctl
+              tag: v1.15.0-beta.1@sha256:0d065732406aba493f41f28e8c8a58d3a987b6ca5afbc31bba6f9f2a538a0c58
             args:
-              - |
-                set -u
-                cd /work
-                while true; do
-                  if [ -d repo/.git ]; then
-                    git -C repo fetch -q --depth 1 origin main && git -C repo reset -q --hard FETCH_HEAD
-                  else
-                    git clone -q --depth 1 https://github.com/h-wb/home-ops.git repo
-                  fi
-                  if cd /work/repo/talos/edge-next; then
-                    # Only the tools the tasks use; the root's hk hook may fail here.
-                    mise install -q aqua:siderolabs/talos aqua:mitsuhiko/minijinja aqua:mikefarah/yq >/dev/null 2>&1 || true
-                    mise run -q //talos/edge-next:reconcile || echo "reconcile failed"
-                  fi
-                  cd /work
-                  sleep 300
-                done
-            env:
-              HOME: /work
-              MISE_DATA_DIR: /work/mise
-              MISE_CACHE_DIR: /work/cache
-              MISE_TRUSTED_CONFIG_PATHS: /work/repo
-              MISE_TASK_RUN_AUTO_INSTALL: "false"
-              MISE_YES: "1"
-              EDGE_TALOSCONFIG: /var/run/secrets/talos.dev/config
-            envFrom:
-              # TS_AUTHKEY, rendered into the node's tailscale container.
-              - secretRef:
-                  name: talos-edge-tailscale
-              # The apps' secrets; optional so the reconciler runs before the
-              # Bitwarden item exists.
-              - secretRef:
-                  name: talos-edge-secrets
-                  optional: true
+              - apply-config
+              - --talosconfig=/secrets/talosconfig
+              - --nodes
+              - &node 192.168.18.26 # the talos-test VM
+              - --endpoints
+              - *node
+              - --file=/config/machineconfig.yaml
+              - --config-patch=@/config/home-assistant.yaml
+              - --config-patch=@/config/mosquitto.yaml
+              - --config-patch=@/config/node-exporter.yaml
+              - --config-patch=@/config/tailscale.yaml
+              - --config-patch=@/config/vector.yaml
+              - --config-patch=@/config/volume-perms.yaml
+              - --config-patch=@/secrets/secrets.yaml
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -75,27 +76,23 @@ spec:
             resources:
               requests:
                 cpu: 10m
-                memory: 64Mi
+                memory: 32Mi
               limits:
-                memory: 512Mi
+                memory: 128Mi
     persistence:
-      work:
-        type: emptyDir
+      config:
+        type: configMap
+        name: talos-edge-config
         advancedMounts:
           talos-edge:
             app:
-              - path: /work
-      tmp:
-        type: emptyDir
-        advancedMounts:
-          talos-edge:
-            app:
-              - path: /tmp
-      talos:
+              - path: /config
+                readOnly: true
+      secrets:
         type: secret
         name: talos-edge
         advancedMounts:
           talos-edge:
             app:
-              - path: /var/run/secrets/talos.dev
+              - path: /secrets
                 readOnly: true

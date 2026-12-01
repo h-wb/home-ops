@@ -12,7 +12,7 @@ data:
   values.yaml: |-
     controllers:
       ${APP}:
-        containers:
+        ${TAILSCALE_CONTAINERS:=containers}:
           tailscale:
             image:
               repository: mirror.gcr.io/tailscale/tailscale
