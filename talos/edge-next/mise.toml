@@ -1,7 +1,9 @@
-# Edge as Talos only: tasks for its config. On a workstation the secrets come
-# from fnox; the reconciler on main (kubernetes/apps/main/system-upgrade/
-# talos-edge) takes them from the node itself and the tailscale key from its
-# environment. Its own talosctl: the containers use 1.15 fields that the 1.14
+# Edge as Talos only: tasks for its config. On a workstation the Talos keys
+# come from fnox; the reconciler on main (kubernetes/apps/main/system-upgrade/
+# talos-edge) takes them from the node itself. App secrets (ENV['…'] in
+# containers/*.yaml.j2) come only from the reconciler's environment: the
+# `tailscale` and `talos-edge` Bitwarden items. A workstation render leaves
+# them empty, and the reconciler puts them back within 5 minutes. Its own talosctl: the containers use 1.15 fields that the 1.14
 # talosctl of edge and main rejects.
 [tools]
 "aqua:siderolabs/talos" = "1.15.0-beta.1"

@@ -5,7 +5,8 @@
 # rendered config when it differs from the node. A merged PR reaches the node
 # within 5 minutes, and drift is put back. The node's Talos keys come from the
 # node itself; TS_AUTHKEY from the Bitwarden `tailscale` item the tailscale
-# Component already syncs. The edge LAN is reached through that sidecar.
+# Component already syncs, and the apps' secrets from the `talos-edge` item
+# (externalsecret.yaml). The edge LAN is reached through that sidecar.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -62,6 +63,11 @@ spec:
               # TS_AUTHKEY, rendered into the node's tailscale container.
               - secretRef:
                   name: talos-edge-tailscale
+              # The apps' secrets; optional so the reconciler runs before the
+              # Bitwarden item exists.
+              - secretRef:
+                  name: talos-edge-secrets
+                  optional: true
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
