@@ -10,6 +10,7 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   components:
+    # Reaches the edge LAN, and syncs TS_AUTHKEY for the edge node too.
     - ../../../../../components/tailscale/client
   interval: 1h
   path: ./kubernetes/apps/main/system-upgrade/talos-edge/app
@@ -25,4 +26,6 @@ spec:
     namespace: flux-system
   targetNamespace: *namespace
   timeout: 5m
+  # The talos-edge ExternalSecret stays unready until its Bitwarden item
+  # exists; that must not hold the reconciler back.
   wait: false
