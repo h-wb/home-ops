@@ -39,6 +39,9 @@ contents: |
       type: remap
       inputs: [node]
       source: |
+        # node-exporter has labels with empty values; Prometheus's remote
+        # write receiver rejects the whole request for one of them.
+        .tags = filter(object(.tags) ?? {}) -> |_key, value| { value != "" }
         .tags.cluster = "edge"
         .tags.job = "node-exporter"
         .tags.instance = get_hostname!()
