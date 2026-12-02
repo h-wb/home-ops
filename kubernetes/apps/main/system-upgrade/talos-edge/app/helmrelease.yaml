@@ -67,13 +67,16 @@ spec:
               # not listed is not on the node.
               - --config-patch=@/config/backup.yaml
               - --config-patch=@/config/node-exporter.yaml
-              # Restore test: restore.yaml in place of home-assistant.yaml,
-              # mosquitto.yaml and zigbee2mqtt.yaml (with its secrets).
-              - --config-patch=@/config/restore.yaml
+              # home-assistant.yaml is left out on talos-test: since the restore
+              # test its volume holds a copy of production's config, and a second
+              # Home Assistant would talk to the real devices and accounts.
+              - --config-patch=@/config/mosquitto.yaml
               - --config-patch=@/config/tailscale.yaml
               - --config-patch=@/secrets/tailscale.yaml
               - --config-patch=@/config/vector.yaml
               - --config-patch=@/config/volume-perms.yaml
+              - --config-patch=@/config/zigbee2mqtt.yaml
+              - --config-patch=@/secrets/zigbee2mqtt.yaml
               - --config-patch=@/secrets/secrets.yaml
             securityContext:
               allowPrivilegeEscalation: false
