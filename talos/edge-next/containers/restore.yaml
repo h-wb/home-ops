@@ -1,0 +1,119 @@
+---
+# TEMPORARY, for the restore test on talos-test: each container restores one
+# volume from the edge cluster's latest snapshot (edge@edge) and stops. The
+# apps that own these volumes are off the node while this file is listed
+# (kubernetes/apps/main/system-upgrade/talos-edge/app). Remove it right
+# after: a run-once container runs again at every boot.
+apiVersion: v1alpha1
+kind: ContainerConfig
+name: restore-home-assistant
+image: docker.io/kopia/kopia:0.23.1@sha256:89fd95ee2942880ca00eae964266958a394421ddbdf69bca62e38afc55f5900e
+args: [restore, "edge@edge:/data/home-assistant", /data/home-assistant, --snapshot-time=latest]
+runAs: { uid: 0, gid: 0 }
+environment:
+  - TZ=America/Toronto
+  - KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=true
+  - KOPIA_USE_KEYRING=false
+network: { mode: host }
+mounts:
+  - volume: { name: home-assistant, destination: /data/home-assistant }
+  - tmpfs: { destination: /app/config, size: 1MiB }
+  - tmpfs: { destination: /app/logs, size: 32MiB }
+  - tmpfs: { destination: /app/cache, size: 256MiB }
+  - hostPath:
+      source: /etc/kopia-repository.config
+      destination: /app/config/repository.config
+      options: [ro]
+  - hostPath:
+      source: /etc/kopia-repository.config.kopia-password
+      destination: /app/config/repository.config.kopia-password
+      options: [ro]
+security:
+  profile: restricted
+  capabilities:
+    # Root with what it takes to write the apps' files back as their owner.
+    add: [CHOWN, DAC_OVERRIDE, FOWNER]
+resources:
+  limits: { memory: 512MiB }
+lifecycle:
+  dependsOn:
+    network: [addresses, etcfiles]
+    containers:
+      - tailscale
+  restart: { policy: never }
+---
+apiVersion: v1alpha1
+kind: ContainerConfig
+name: restore-mosquitto
+image: docker.io/kopia/kopia:0.23.1@sha256:89fd95ee2942880ca00eae964266958a394421ddbdf69bca62e38afc55f5900e
+args: [restore, "edge@edge:/data/mosquitto", /data/mosquitto, --snapshot-time=latest]
+runAs: { uid: 0, gid: 0 }
+environment:
+  - TZ=America/Toronto
+  - KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=true
+  - KOPIA_USE_KEYRING=false
+network: { mode: host }
+mounts:
+  - volume: { name: mosquitto, destination: /data/mosquitto }
+  - tmpfs: { destination: /app/config, size: 1MiB }
+  - tmpfs: { destination: /app/logs, size: 32MiB }
+  - tmpfs: { destination: /app/cache, size: 256MiB }
+  - hostPath:
+      source: /etc/kopia-repository.config
+      destination: /app/config/repository.config
+      options: [ro]
+  - hostPath:
+      source: /etc/kopia-repository.config.kopia-password
+      destination: /app/config/repository.config.kopia-password
+      options: [ro]
+security:
+  profile: restricted
+  capabilities:
+    # Root with what it takes to write the apps' files back as their owner.
+    add: [CHOWN, DAC_OVERRIDE, FOWNER]
+resources:
+  limits: { memory: 512MiB }
+lifecycle:
+  dependsOn:
+    network: [addresses, etcfiles]
+    containers:
+      - tailscale
+  restart: { policy: never }
+---
+apiVersion: v1alpha1
+kind: ContainerConfig
+name: restore-zigbee2mqtt
+image: docker.io/kopia/kopia:0.23.1@sha256:89fd95ee2942880ca00eae964266958a394421ddbdf69bca62e38afc55f5900e
+args: [restore, "edge@edge:/data/zigbee2mqtt", /data/zigbee2mqtt, --snapshot-time=latest]
+runAs: { uid: 0, gid: 0 }
+environment:
+  - TZ=America/Toronto
+  - KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=true
+  - KOPIA_USE_KEYRING=false
+network: { mode: host }
+mounts:
+  - volume: { name: zigbee2mqtt, destination: /data/zigbee2mqtt }
+  - tmpfs: { destination: /app/config, size: 1MiB }
+  - tmpfs: { destination: /app/logs, size: 32MiB }
+  - tmpfs: { destination: /app/cache, size: 256MiB }
+  - hostPath:
+      source: /etc/kopia-repository.config
+      destination: /app/config/repository.config
+      options: [ro]
+  - hostPath:
+      source: /etc/kopia-repository.config.kopia-password
+      destination: /app/config/repository.config.kopia-password
+      options: [ro]
+security:
+  profile: restricted
+  capabilities:
+    # Root with what it takes to write the apps' files back as their owner.
+    add: [CHOWN, DAC_OVERRIDE, FOWNER]
+resources:
+  limits: { memory: 512MiB }
+lifecycle:
+  dependsOn:
+    network: [addresses, etcfiles]
+    containers:
+      - tailscale
+  restart: { policy: never }

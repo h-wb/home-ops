@@ -54,7 +54,7 @@ mise //:log info "Stored BWS item" item "$item" keys "$([ "$old" = "{}" ] && ech
 '''
 
 [tasks.apply]
-description = "Apply the edge node's config by hand, as the CronJob does: the first install (--insecure), or a diff (--dry-run)"
+description = "Apply the edge node's config by hand, exactly as the CronJob does: the first install (--insecure), or a diff (--dry-run)"
 usage = '''
 arg "<node>" help="Node IP"
 flag "--insecure" help="Apply over a maintenance-mode (insecure) connection"
@@ -65,12 +65,21 @@ run = '''
 set -euo pipefail
 cd "{{config_root}}"
 secret() { kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath="{.data.$1}" | base64 -d; }
-args=(--nodes "${usage_node}" --endpoints "${usage_node}" --file machineconfig.yaml)
-# Every file here; the CronJob applies the ones its kustomization.yaml lists.
-for f in containers/*.yaml; do args+=(--config-patch "@$f"); done
+# The CronJob's own arguments are the list of what is on the node: its
+# /config files are the ones here, its /secrets files are keys of the Secret.
+args=(--nodes "${usage_node}" --endpoints "${usage_node}")
+keys=()
+while read -r arg; do
+    case "${arg}" in
+        --file=/config/*) args+=(--file "${arg#--file=/config/}") ;;
+        --config-patch=@/config/*) args+=(--config-patch "@containers/${arg#--config-patch=@/config/}") ;;
+        --config-patch=@/secrets/*) keys+=("${arg#--config-patch=@/secrets/}") ;;
+    esac
+done < <(yq '.spec.values.controllers.talos-edge.containers.app.args[]' ../../kubernetes/apps/main/system-upgrade/talos-edge/app/helmrelease.yaml)
 [[ "${usage_insecure:-false}" == true ]] && args+=(--insecure)
 [[ "${usage_dry_run:-false}" == true ]] && args+=(--dry-run)
-talosctl apply-config --talosconfig <(secret talosconfig) "${args[@]}" --config-patch @<(secret 'secrets\.yaml')
+talosctl apply-config --talosconfig <(secret talosconfig) "${args[@]}" \
+    --config-patch @<(for key in "${keys[@]}"; do echo ---; secret "${key//./\\.}"; done)
 '''
 
 [tasks.talosctl]
