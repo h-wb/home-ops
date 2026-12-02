@@ -3,6 +3,7 @@
 [vars]
 vm_name = "Talos"
 usb_device = "303A:831A" # the ZBT-2 Zigbee dongle, as VID:PID
+mqtt_host = "192.168.18.78" # edge's Mosquitto, for the dongle guard
 
 # Pinned GitHub releases; sha256 is the asset's `digest` in the release API.
 # An app already in /Applications is adopted only when identical to the pin,
@@ -31,12 +32,18 @@ template = true
 content = """
 VM_NAME={{ vars.vm_name }}
 USB_DEVICE={{ vars.usb_device }}
+MQTT_HOST={{ vars.mqtt_host }}
 """
 owner = "root"
 group = "wheel"
 
 [bootstrap.files."/usr/local/libexec/edge-mac/vm.sh"]
 source = "files/vm.sh"
+owner = "root"
+group = "wheel"
+
+[bootstrap.files."/usr/local/libexec/edge-mac/zigbee-online.py"]
+source = "files/zigbee-online.py"
 owner = "root"
 group = "wheel"
 
@@ -92,6 +99,14 @@ stderr_path = "~/Library/Logs/edge-mac.log"
 [bootstrap.macos.launchd.agents.edge-reboot]
 program = "/bin/sh"
 args = ["/usr/local/libexec/edge-mac/vm.sh", "reboot"]
+stdout_path = "~/Library/Logs/edge-mac.log"
+stderr_path = "~/Library/Logs/edge-mac.log"
+
+# On demand only: `mise run //hosts/edge-mac:dongle:guard` arms and kickstarts
+# it; it sleeps until the deadline and may restart the Mac (files/vm.sh).
+[bootstrap.macos.launchd.agents.edge-dongle-guard]
+program = "/bin/sh"
+args = ["/usr/local/libexec/edge-mac/vm.sh", "dongle-guard"]
 stdout_path = "~/Library/Logs/edge-mac.log"
 stderr_path = "~/Library/Logs/edge-mac.log"
 
@@ -169,6 +184,12 @@ hint = "apply installs /etc/sudoers.d/edge-mac-reboot in the final hook"
 description = "The VM is running"
 run = "pgrep -qf QEMULauncher"
 hint = "the edge-vm agent retries every minute and logs to ~/Library/Logs/edge-mac.log"
+
+# The dongle guard reads production's Zigbee2MQTT state with it.
+[doctor.checks.python]
+description = "macOS's Python 3 is installed"
+run = "/usr/bin/python3 --version"
+hint = "xcode-select --install (the Command Line Tools)"
 
 [doctor.checks.usb]
 description = "The Zigbee dongle is plugged in"

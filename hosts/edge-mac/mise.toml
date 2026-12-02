@@ -46,6 +46,25 @@ depends = [":ssh:agent"]
 secrets = ["EDGE_MAC"]
 run = '''{{ vars.ssh }} "$EDGE_MAC" 'launchctl kickstart "gui/$(id -u)/dev.mise.edge-reboot"' '''
 
+# Arm before moving the Zigbee dongle to another VM, disarm once it is back.
+[tasks."dongle:guard"]
+description = "Restart the edge Mac in N minutes (default 30) unless production Zigbee is online by then"
+depends = [":ssh:agent"]
+secrets = ["EDGE_MAC"]
+usage = 'flag "--minutes <minutes>" default="30" help="Minutes before the guard checks"'
+run = '''
+{{ vars.ssh }} "$EDGE_MAC" "mkdir -p ~/Library/Application\\ Support/edge-mac &&
+	echo \$((\$(date +%s) + ${usage_minutes:?} * 60)) > ~/Library/Application\\ Support/edge-mac/dongle-guard &&
+	launchctl kickstart -k gui/\$(id -u)/dev.mise.edge-dongle-guard &&
+	echo armed until \$(date -r \$(cat ~/Library/Application\\ Support/edge-mac/dongle-guard) +%T)"
+'''
+
+[tasks."dongle:unguard"]
+description = "Disarm the dongle guard"
+depends = [":ssh:agent"]
+secrets = ["EDGE_MAC"]
+run = '''{{ vars.ssh }} "$EDGE_MAC" 'rm -f ~/Library/Application\ Support/edge-mac/dongle-guard && echo disarmed' '''
+
 [tasks.ssh]
 description = "Run a command on the edge Mac, or open a shell"
 depends = [":ssh:agent"]

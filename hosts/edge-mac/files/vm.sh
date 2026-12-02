@@ -1,7 +1,7 @@
 #!/bin/sh
 # The Talos VM in UTM. utmctl only works inside the desktop session, never over
-# ssh, so `up`, `stop` and `reboot` are LaunchAgent bodies that ssh only
-# kickstarts; `request-stop` is the ssh side of `stop`.
+# ssh, so `up`, `stop`, `reboot` and `dongle-guard` are LaunchAgent bodies that
+# ssh only kickstarts; `request-stop` is the ssh side of `stop`.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -77,8 +77,35 @@ reboot() {
 	}
 }
 
+# While the dongle is moved to another VM, production Zigbee is down and only
+# a replug brings it back by hand. Armed by `dongle:guard`: at the deadline in
+# $guard, unless `dongle:unguard` removed it, restart the Mac when production's
+# Zigbee2MQTT bridge is not online. A restart is the one way back that needs
+# no replug: at boot `up` starts the VM and connects the dongle.
+guard="$HOME/Library/Application Support/edge-mac/dongle-guard"
+dongle_guard() {
+	[ -f "$guard" ] || return 0
+	echo "$(date '+%F %T') dongle guard armed until $(date -r "$(cat "$guard")" '+%T')"
+	while [ -f "$guard" ] && [ "$(date +%s)" -lt "$(cat "$guard")" ]; do
+		sleep 30
+	done
+	[ -f "$guard" ] || { echo "$(date '+%F %T') dongle guard disarmed"; return 0; }
+	for _ in 1 2; do
+		if /usr/bin/python3 "$here/zigbee-online.py" "$MQTT_HOST"; then
+			rm -f "$guard"
+			echo "$(date '+%F %T') dongle guard: production Zigbee is online, nothing to do"
+			return 0
+		fi
+		sleep 60
+	done
+	rm -f "$guard"
+	echo "$(date '+%F %T') dongle guard: production Zigbee still offline, restarting the Mac"
+	reboot
+}
+
 case "${1:-}" in
 up | stop | reboot) "$1" ;;
 request-stop) request_stop ;;
-*) echo "usage: $0 up|stop|reboot|request-stop" >&2; exit 2 ;;
+dongle-guard) dongle_guard ;;
+*) echo "usage: $0 up|stop|reboot|request-stop|dongle-guard" >&2; exit 2 ;;
 esac

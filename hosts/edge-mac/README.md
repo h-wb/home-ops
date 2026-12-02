@@ -38,14 +38,16 @@ detached process does not outlive an ssh session there, so everything that
 drives UTM or restarts the Mac is a LaunchAgent in the desktop session that ssh
 only kickstarts.
 
-| Task        | What it does                                                                     |
-| ----------- | -------------------------------------------------------------------------------- |
-| `apply`     | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
-| `diff`      | What `apply` would change                                                        |
-| `check`     | Runs the doctor checks on the Mac                                                |
-| `reboot`    | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes |
-| `ssh`       | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`              |
-| `ssh:setup` | Installs the ssh key on a Mac that does not have it yet                          |
+| Task                         | What it does                                                                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `apply`                      | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                                                                      |
+| `diff`                       | What `apply` would change                                                                                                   |
+| `check`                      | Runs the doctor checks on the Mac                                                                                           |
+| `reboot`                     | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes                                            |
+| `dongle:guard [--minutes N]` | Before moving the Zigbee dongle to another VM: restart the Mac in N minutes (30) unless production Zigbee is online by then |
+| `dongle:unguard`             | Disarms it once the dongle is back                                                                                          |
+| `ssh`                        | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`                                                         |
+| `ssh:setup`                  | Installs the ssh key on a Mac that does not have it yet                                                                     |
 
 From the tailnet (a Paseo pod), the route to this Mac is the subnet router
 inside the VM: while the VM is down, only a machine on the Mac's own LAN
