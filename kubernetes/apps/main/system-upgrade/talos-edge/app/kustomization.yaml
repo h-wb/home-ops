@@ -17,6 +17,7 @@ configMapGenerator:
       - ../../../../../../talos/edge-next/containers/tailscale.yaml
       - ../../../../../../talos/edge-next/containers/vector.yaml
       - ../../../../../../talos/edge-next/containers/volume-perms.yaml
+      - ../../../../../../talos/edge-next/containers/zigbee2mqtt.yaml
 generatorOptions:
   disableNameSuffixHash: true
   annotations:
