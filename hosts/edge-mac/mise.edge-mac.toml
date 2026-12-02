@@ -1,7 +1,7 @@
 # The edge Mac itself, applied by `mise run //hosts/edge-mac:apply`.
 
 [vars]
-vm_name = "Talos"
+vm_name = "edge" # the Talos-only node; the edge cluster's VM was "Talos"
 usb_device = "303A:831A" # the ZBT-2 Zigbee dongle, as VID:PID
 
 # Pinned GitHub releases; sha256 is the asset's `digest` in the release API.
