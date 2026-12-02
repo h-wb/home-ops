@@ -8,8 +8,11 @@ apiVersion: v1alpha1
 kind: ContainerConfig
 name: zigbee2mqtt
 image: ghcr.io/koenkk/zigbee2mqtt:2.14.3@sha256:fb4a6b0f6868ad1cd6a9996479802b2420e599c3463b62bbff8c8cd9a908f43a
-# Group 20 owns the dongle's tty (the udev rule in machineconfig.yaml).
-runAs: { uid: 1000, gid: 20 }
+# Group 100 owns both the dongle's tty (the udev rule in machineconfig.yaml)
+# and the data: Talos Containers take one group, no supplementary ones. With
+# group 20 it opened the dongle but could not write a restored database
+# (EACCES on database.db.tmp, the rehearsal on 2026-12-02).
+runAs: { uid: 1000, gid: 100 }
 environment:
   - TZ=America/Toronto
   - ZIGBEE2MQTT_DATA=/config
