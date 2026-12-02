@@ -39,8 +39,9 @@ machine:
     net.ipv4.tcp_congestion_control: bbr
   udev:
     rules:
-      # The Zigbee dongle (ZBT-2), for zigbee2mqtt.
-      - SUBSYSTEM=="tty", ATTRS{serial}=="E072A1D7AD60", GROUP="20", MODE="0660"
+      # The Zigbee dongle (ZBT-2), for zigbee2mqtt: group 100, the apps' group,
+      # so it can open the dongle and write its data with the same group.
+      - SUBSYSTEM=="tty", ATTRS{serial}=="E072A1D7AD60", GROUP="100", MODE="0660"
 # Empty, with no Kube* documents: Talos runs without Kubernetes or etcd.
 cluster: {}
 ---
