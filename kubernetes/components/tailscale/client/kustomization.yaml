@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 # Tailscale client: injects a kernel-mode tailscaled sidecar into an app's pod,
 # joining it to the tailnet so it can reach routes advertised by subnet routers
-# (the edge cluster's network/tailscale app advertises its LAN).
+# (the edge node's router, talos/edge/containers/tailscale.yaml, advertises its LAN).
 #
 # Consumers need in their ks.yaml:
 #   components:
@@ -20,12 +20,6 @@
 # The sidecar's tailscale0 lives in the pod netns, so every container in the pod
 # (and every process they spawn) reaches the routed subnets directly. The app's
 # HelmRelease must not define its own spec.valuesFrom — the patch below sets it.
-#
-# ⚠ Edge consumers: tailscaled pulls accepted routes into table 52 behind an
-# `ip rule` at priority 5270, which captures replies to the pod's own LAN —
-# kubelet probes and other inbound from the LAN time out. Edge apps need the
-# `lan-bypass` initContainer (see the edge kube-prometheus-stack or vector app)
-# adding a `to <LAN> lookup main` rule just above it.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:

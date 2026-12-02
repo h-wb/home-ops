@@ -7,7 +7,7 @@ metadata:
 spec:
   interval: 1h
   # The build initContainer clones+builds the SPA from scratch on every pod
-  # start; on slower edge hardware this alone can take ~6m, well past
+  # start; on slow hardware this alone can take ~6m, well past
   # helm-controller's 5m default install/upgrade timeout.
   timeout: 15m
   chartRef:

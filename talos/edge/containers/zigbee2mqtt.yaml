@@ -1,9 +1,8 @@
 ---
-# Zigbee2MQTT on the ZBT-2 dongle, with the settings of the edge cluster's
-# home-automation/zigbee app. It starts only when the dongle is on this node
-# and the volume holds the existing database: on an empty volume it could form
-# a new Zigbee network, and every device would have to be paired again. The
-# network key and PAN ids come with the secrets patch.
+# Zigbee2MQTT on the ZBT-2 dongle. It starts only when the dongle is on this
+# node and the volume holds the existing database: on an empty volume it could
+# form a new Zigbee network, and every device would have to be paired again.
+# The network key and PAN ids come with the secrets patch.
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: zigbee2mqtt

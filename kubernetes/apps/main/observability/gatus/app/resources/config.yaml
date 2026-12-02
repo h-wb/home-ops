@@ -75,12 +75,10 @@ endpoints:
   - { name: qbittorrent,   group: *ag, url: "https://qbittorrent.${SECRET_DOMAIN}/",   interval: *agi, client: *agc, conditions: *agcond }
   - { name: slskd,         group: *ag, url: "https://slskd.${SECRET_DOMAIN}/",         interval: *agi, client: *agc, conditions: *agcond }
 
-  # --- Edge cluster, probed directly over the tailnet ---
+  # --- Edge node, probed directly over the tailnet ---
   # This pod carries the components/tailscale/client sidecar, so the edge LAN
-  # (192.168.18.0/24) is reachable through the edge cluster's network/tailscale
-  # subnet router. These replaced the old push model, where edge's
-  # gatus-heartbeat app pushed results to an external-endpoint because main
-  # couldn't reach the edge LAN. VIPs: HA .77, mosquitto .78.
+  # (192.168.18.0/24) is reachable through the node's subnet router
+  # (talos/edge/containers/tailscale.yaml). Addresses: HA .77, mosquitto .78.
   - name: home-assistant
     group: edge
     url: http://192.168.18.77:8123/

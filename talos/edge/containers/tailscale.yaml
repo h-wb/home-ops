@@ -1,10 +1,10 @@
 ---
-# Subnet router for the edge LAN, as the edge cluster's network/tailscale app was:
-# tailnet clients (Paseo on main) reach the node, its apps and the Mac. It
-# accepts routes so this node reaches main's Prometheus and VictoriaLogs
-# (main advertises only those two /32s). The tailnet name is the node's
-# hostname. TS_AUTHKEY comes with the secrets patch; it is only used while
-# logged out, and the state volume keeps the login.
+# Subnet router for the edge LAN: tailnet clients (Paseo on main) reach the
+# node, its apps and the Mac. It accepts routes so this node reaches main's
+# Prometheus, VictoriaLogs and Garage (main advertises only those three
+# /32s). The tailnet name is the node's hostname. TS_AUTHKEY comes with the
+# secrets patch; it is only used while logged out, and the state volume keeps
+# the login.
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: tailscale

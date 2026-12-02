@@ -1,5 +1,5 @@
 # Edge as Talos only. Not a CLUSTER for the //talos tasks: the node has its
-# own Talos keys, and the CronJob on main applies its config
+# own Talos keys and no Kubernetes, and the CronJob on main applies its config
 # (kubernetes/apps/main/system-upgrade/talos-edge). These tasks are the
 # workstation side: create the keys, install the node, look at it.
 #
@@ -7,7 +7,7 @@
 # tasks read them back from the Secret External Secrets makes of it on main,
 # only ever through pipes.
 [tools]
-# The containers use 1.15 fields that the 1.14 talosctl of the clusters rejects.
+# The containers use 1.15 fields that the 1.14 talosctl of the main cluster rejects.
 "aqua:siderolabs/talos" = "1.15.0-beta.1"
 
 [tasks.secrets]
@@ -48,7 +48,7 @@ if [ -n "$existing" ]; then
     bws secret edit "$existing" --value "$value" >/dev/null
 else
     bws secret create "$item" "$value" "$project" \
-        --note "The edge node's Talos keys and admin talosconfig (mise run //talos/edge-next:secrets)" >/dev/null
+        --note "The edge node's Talos keys and admin talosconfig (mise run //talos/edge:secrets)" >/dev/null
 fi
 mise //:log info "Stored BWS item" item "$item" keys "$([ "$old" = "{}" ] && echo new || echo kept)" talosconfig "valid one year"
 '''

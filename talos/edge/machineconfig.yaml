@@ -4,8 +4,7 @@
 # internet. Plain YAML with no secrets: the node's Talos keys and the apps'
 # secrets are one more patch, rendered by the talos-edge ExternalSecret on
 # main, whose CronJob applies all of it
-# (kubernetes/apps/main/system-upgrade/talos-edge). This folder becomes
-# talos/edge once the edge cluster is retired.
+# (kubernetes/apps/main/system-upgrade/talos-edge).
 version: v1alpha1
 machine:
   type: controlplane
@@ -26,8 +25,8 @@ machine:
     wipe: false
   network:
     hostname: edge
-    # The edge cluster's addresses, so nothing that uses them changes: the
-    # node itself (.44), Home Assistant (.77) and Mosquitto (.78). The apps
+    # One address each for the node itself (.44), Home Assistant (.77) and
+    # Mosquitto (.78), as everything on the LAN and on main knows them. The apps
     # listen on every address of the host network.
     interfaces:
       - deviceSelector:

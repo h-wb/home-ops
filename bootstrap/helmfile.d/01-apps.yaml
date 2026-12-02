@@ -8,9 +8,6 @@ environments:
   main:
     values:
       - values/default.yaml
-  edge:
-    values:
-      - values/edge.yaml
 ---
 helmDefaults:
   cleanupOnFail: true

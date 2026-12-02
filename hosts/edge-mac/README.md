@@ -3,7 +3,7 @@ area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
 reviewed: 2026-11-24
-summary: How the Mac that hosts the edge cluster's VM is set up from this directory, reached over ssh, checked and upgraded.
+summary: How the Mac that hosts the edge node's VM is set up from this directory, reached over ssh, checked and upgraded.
 topics:
   - "[[Cluster]]"
   - "[[Home hub]]"
@@ -12,7 +12,7 @@ created: 2026-11-16T22:05
 
 # Edge Mac
 
-The Intel Mac that hosts the edge cluster: Talos runs as a UTM VM with the
+The Intel Mac that hosts the edge node ([talos/edge](../../talos/edge/machineconfig.yaml)): Talos runs as a UTM VM with the
 Zigbee dongle passed through, next to the BlueBubbles server. This directory
 makes the Mac come back on its own after a restart.
 

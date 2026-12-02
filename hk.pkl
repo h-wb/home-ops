@@ -36,7 +36,7 @@ hooks {
     stash = "git"
     steps = linters
   }
-  // Pushes go straight to main, so render both clusters before they reach Flux.
+  // Pushes go straight to main, so render the cluster before it reaches Flux.
   ["pre-push"] {
     steps {
       ["paseo"] {
@@ -45,8 +45,7 @@ hooks {
       }
       ["flate"] {
         glob = "kubernetes/**"
-        check =
-          "flate test all --path kubernetes/clusters/main --no-progress && flate test all --path kubernetes/clusters/edge --no-progress"
+        check = "flate test all --path kubernetes/clusters/main --no-progress"
       }
     }
   }

@@ -12,7 +12,7 @@ spec:
   values:
     podLabels:
       policy.home.arpa/egress: internet
-    # 1s (the k8s default) is too tight on the edge VM: with only a 10m CPU
+    # 1s (the k8s default) is too tight on a busy node: with only a 10m CPU
     # request this container gets near-minimum cgroup weight, so it loses
     # scheduling races and answers its probes late.
     livenessProbe:

@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# GitOps for the Talos-only edge node (talos/edge-next). Every 10 minutes one
+# GitOps for the Talos-only edge node (talos/edge). Every 10 minutes one
 # `talosctl apply-config` sends the node the config Flux delivers (the
 # talos-edge-config ConfigMap) with the secrets patch on top
 # (externalsecret.yaml). An unchanged config is a no-op on the node, so a
@@ -51,7 +51,7 @@ spec:
         containers:
           app:
             image:
-              # The node's Talos version (talos/edge-next/machineconfig.yaml).
+              # The node's Talos version (talos/edge/machineconfig.yaml).
               repository: ghcr.io/siderolabs/talosctl
               tag: v1.15.0-beta.1@sha256:0d065732406aba493f41f28e8c8a58d3a987b6ca5afbc31bba6f9f2a538a0c58
             args:
