@@ -63,6 +63,9 @@ contents: |
       type: prometheus_remote_write
       inputs: [node_labels]
       endpoint: http://192.168.1.205:9090/api/v1/write
+      # The check is a GET, which a write-only endpoint answers with 405.
+      healthcheck:
+        enabled: false
       buffer:
         type: disk
         max_size: 536870912
