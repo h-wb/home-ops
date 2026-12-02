@@ -56,6 +56,10 @@ spec:
               accessMode: ReadWriteOnce
               size: 5Gi
               storageClass: local-hostpath
+              # Where mosquitto.conf keeps its data (persistence_location).
+              # At the default /config, nothing was ever saved.
+              globalMounts:
+                - path: /data
     persistence:
       config-file:
         type: configMap
