@@ -11,6 +11,7 @@ configMapGenerator:
   - name: talos-edge-config
     files:
       - ../../../../../../talos/edge-next/machineconfig.yaml
+      - ../../../../../../talos/edge-next/containers/backup.yaml
       - ../../../../../../talos/edge-next/containers/home-assistant.yaml
       - ../../../../../../talos/edge-next/containers/mosquitto.yaml
       - ../../../../../../talos/edge-next/containers/node-exporter.yaml

@@ -62,6 +62,7 @@ spec:
               - --endpoints
               - *node
               - --file=/config/machineconfig.yaml
+              - --config-patch=@/config/backup.yaml
               - --config-patch=@/config/home-assistant.yaml
               - --config-patch=@/config/mosquitto.yaml
               - --config-patch=@/config/node-exporter.yaml
