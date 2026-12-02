@@ -5,11 +5,6 @@
 # a new Zigbee network, and every device would have to be paired again. The
 # network key and PAN ids come with the secrets patch.
 apiVersion: v1alpha1
-kind: UserVolumeConfig
-name: zigbee2mqtt
-volumeType: directory
----
-apiVersion: v1alpha1
 kind: ContainerConfig
 name: zigbee2mqtt
 image: ghcr.io/koenkk/zigbee2mqtt:2.14.3@sha256:fb4a6b0f6868ad1cd6a9996479802b2420e599c3463b62bbff8c8cd9a908f43a

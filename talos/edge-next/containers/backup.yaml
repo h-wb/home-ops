@@ -2,7 +2,7 @@
 # Hourly Kopia snapshot of the app volumes to Garage on the NAS (bucket
 # kopiur-edge), over the tailnet. No scheduler: the container exits when the
 # snapshot is done and Talos starts it again an hour later. The repository
-# file and the password come with the secrets patch. Nothing restores by
+# file and its password file come with the secrets patch. Nothing restores by
 # itself: a restore is a temporary container, added for a migration or a
 # rebuild and removed after.
 apiVersion: v1alpha1
@@ -13,6 +13,9 @@ args: [snapshot, create, /data/home-assistant, /data/mosquitto, /data/zigbee2mqt
 runAs: { uid: 0, gid: 0 }
 environment:
   - TZ=America/Toronto
+  # Read the password from the file next to the repository file.
+  - KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=true
+  - KOPIA_USE_KEYRING=false
 network: { mode: host }
 mounts:
   - volume: { name: home-assistant, destination: /data/home-assistant, options: [ro] }
@@ -26,6 +29,10 @@ mounts:
   - hostPath:
       source: /etc/kopia-repository.config
       destination: /app/config/repository.config
+      options: [ro]
+  - hostPath:
+      source: /etc/kopia-repository.config.kopia-password
+      destination: /app/config/repository.config.kopia-password
       options: [ro]
 security:
   profile: restricted

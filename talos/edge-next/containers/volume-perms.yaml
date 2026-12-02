@@ -1,8 +1,8 @@
 ---
 # Talos volumes are root-owned and Talos Containers have no fsGroup: this runs
-# once per boot and hands them to uid 1000 / gid 100, before the apps start.
-# A live apply does not run it again once it has succeeded: after adding or
-# renaming a volume, reboot the node or the app fails on Permission denied.
+# at every boot, and again whenever its definition changes, and hands the app
+# volumes to uid 1000 / gid 100 before the apps start. Every app volume is
+# declared here, so taking an app off the node keeps its data.
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: home-assistant
@@ -16,6 +16,11 @@ volumeType: directory
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: mosquitto
+volumeType: directory
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: zigbee2mqtt
 volumeType: directory
 ---
 apiVersion: v1alpha1

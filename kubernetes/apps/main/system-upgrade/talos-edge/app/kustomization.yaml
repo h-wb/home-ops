@@ -12,13 +12,13 @@ configMapGenerator:
     files:
       - ../../../../../../talos/edge-next/machineconfig.yaml
       - ../../../../../../talos/edge-next/containers/backup.yaml
-      - ../../../../../../talos/edge-next/containers/home-assistant.yaml
-      - ../../../../../../talos/edge-next/containers/mosquitto.yaml
       - ../../../../../../talos/edge-next/containers/node-exporter.yaml
+      # Restore test: restore.yaml is listed instead of home-assistant.yaml,
+      # mosquitto.yaml and zigbee2mqtt.yaml.
+      - ../../../../../../talos/edge-next/containers/restore.yaml
       - ../../../../../../talos/edge-next/containers/tailscale.yaml
       - ../../../../../../talos/edge-next/containers/vector.yaml
       - ../../../../../../talos/edge-next/containers/volume-perms.yaml
-      - ../../../../../../talos/edge-next/containers/zigbee2mqtt.yaml
 generatorOptions:
   disableNameSuffixHash: true
   annotations:
