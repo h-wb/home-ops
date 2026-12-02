@@ -1,5 +1,5 @@
 ---
-# Subnet router for the edge LAN, as edge's network/tailscale app is today:
+# Subnet router for the edge LAN, as the edge cluster's network/tailscale app was:
 # tailnet clients (Paseo on main) reach the node, its apps and the Mac. It
 # accepts routes so this node reaches main's Prometheus and VictoriaLogs
 # (main advertises only those two /32s). The tailnet name is the node's
@@ -9,17 +9,6 @@ apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: tailscale
 volumeType: directory
----
-# --accept-routes puts every advertised subnet in table 52 behind an ip rule
-# at 5270, including the edge LAN when another router advertises it (the edge
-# cluster's, until it is retired): the node's own LAN traffic would go into
-# the tailnet. This rule keeps the LAN on the main table first; Talos owns it,
-# so it isn't removed like tailscale's own rules (5210-5270) are.
-apiVersion: v1alpha1
-kind: RoutingRuleConfig
-name: "5200" # the priority
-dst: 192.168.18.0/24
-table: main
 ---
 apiVersion: v1alpha1
 kind: ContainerConfig

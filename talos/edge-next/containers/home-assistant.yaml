@@ -18,7 +18,7 @@ security:
   capabilities:
     add: [NET_RAW]
 resources:
-  limits: { memory: 1GiB }
+  limits: { memory: 2GiB }
 lifecycle:
   dependsOn:
     network: [addresses]

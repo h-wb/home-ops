@@ -25,7 +25,21 @@ machine:
     image: factory.talos.dev/metal-installer/8749f901226c7d7aaf15258fff026f84c0a6db306a70c95af8653b2b11ade74f:v1.15.0-beta.1
     wipe: false
   network:
-    hostname: edge-test # the talos-test VM; `edge` at the switch
+    hostname: edge
+    # The edge cluster's addresses, so nothing that uses them changes: the
+    # node itself (.44), Home Assistant (.77) and Mosquitto (.78). The apps
+    # listen on every address of the host network.
+    interfaces:
+      - deviceSelector:
+          physical: true
+        dhcp: false
+        addresses:
+          - 192.168.18.44/24
+          - 192.168.18.77/24
+          - 192.168.18.78/24
+        routes:
+          - network: 0.0.0.0/0
+            gateway: 192.168.18.1
     nameservers:
       - 1.1.1.1
       - 1.0.0.1
