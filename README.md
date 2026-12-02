@@ -23,7 +23,7 @@ _... automated via [Flux](https://fluxcd.io), [Renovate](https://github.com/reno
 
 ## Overview
 
-This is a monorepository for my home Kubernetes clusters and NAS. I try to adhere to Infrastructure as Code (IaC) and GitOps practices using tools like [Kubernetes](https://kubernetes.io/), [Flux](https://github.com/fluxcd/flux2), [Renovate](https://github.com/renovatebot/renovate), and [GitHub Actions](https://github.com/features/actions).
+This is a monorepository for my home Kubernetes cluster and NAS. I try to adhere to Infrastructure as Code (IaC) and GitOps practices using tools like [Kubernetes](https://kubernetes.io/), [Flux](https://github.com/fluxcd/flux2), [Renovate](https://github.com/renovatebot/renovate), and [GitHub Actions](https://github.com/features/actions).
 
 This was built with the purpose of learning Kubernetes and GitOps while serving my various self-hosted applications. How it fits with the other repos and systems is in the [handbook](https://github.com/h-wb/handbook); how to work in this repo is in [AGENTS.md](AGENTS.md).
 
@@ -43,7 +43,7 @@ You could find this one useful if you're looking for information about:
 
 ### Installation
 
-My Kubernetes clusters are deployed with [Talos](https://www.talos.dev). The `main` cluster is semi-hyper-converged - workloads and block storage share the same three control-plane nodes with NVMe storage, while I have a separate [TrueNAS SCALE](https://www.truenas.com/truenas-scale/) server with ZFS for NFS/SMB shares, bulk file storage and backups. I run production services like auth, photos, media and automation on `main`, and lighter workloads on `edge`.
+My Kubernetes cluster is deployed with [Talos](https://www.talos.dev). The `main` cluster is semi-hyper-converged - workloads and block storage share the same three control-plane nodes with NVMe storage, while I have a separate [TrueNAS SCALE](https://www.truenas.com/truenas-scale/) server with ZFS for NFS/SMB shares, bulk file storage and backups. A second site, `edge`, is a single Talos node without Kubernetes that runs the home hub (Home Assistant, Zigbee2MQTT, Mosquitto) as Talos Containers.
 
 ### Core components
 
@@ -62,7 +62,7 @@ My Kubernetes clusters are deployed with [Talos](https://www.talos.dev). The `ma
 
 ### GitOps
 
-[Flux](https://github.com/fluxcd/flux2) watches the clusters in my [kubernetes](./kubernetes/) folder (see Directories below) and makes the changes to my clusters based on the state of my Git repository.
+[Flux](https://github.com/fluxcd/flux2) watches the cluster in my [kubernetes](./kubernetes/) folder (see Directories below) and makes the changes to my cluster based on the state of my Git repository.
 
 The way Flux works for me here is it will recursively search the `kubernetes/apps/${CLUSTER}` folder until it finds the most top level `kustomization.yaml` per directory and then apply all the resources listed in it. That `kustomization.yaml` will generally only have a namespace resource and one or many Flux kustomizations (`ks.yaml`). Under the control of those Flux kustomizations there will be a `HelmRelease` or other resources related to the application which will be applied.
 
@@ -75,11 +75,9 @@ This Git repository contains the following directories under [Kubernetes](./kube
 ```sh
 📁 kubernetes
 ├── 📁 apps               # applications by cluster and namespace
-│   ├── 📁 main
-│   └── 📁 edge
+│   └── 📁 main
 ├── 📁 clusters           # Flux entry points
-│   ├── 📁 main
-│   └── 📁 edge
+│   └── 📁 main
 └── 📁 components         # reusable Kustomize components
 ```
 
@@ -125,9 +123,9 @@ The alternative solution to these two problems would be to host a Kubernetes clu
 | k8s-2 | Intel NUC12WSHI7 | i7-1260P | 128GB SSD | 500GB NVME | 64GB | Talos | Kubernetes Control-plane |
 | k8s-3 | Intel NUC12WSHI7 | i7-1260P | 128GB SSD | 500GB NVME | 64GB | Talos | Kubernetes Control-plane |
 
-### Edge Kubernetes Cluster
+### Edge Node
 
-A single Talos VM runs in UTM on an [Intel Mac](hosts/edge-mac/README.md).
+A single Talos VM runs in UTM on an [Intel Mac](hosts/edge-mac/README.md), with no Kubernetes: its apps are [Talos Containers](talos/edge/containers), applied from Git by a [CronJob](kubernetes/apps/main/system-upgrade/talos-edge/app/helmrelease.yaml) on `main`.
 
 ### Supporting Hardware
 

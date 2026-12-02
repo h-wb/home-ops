@@ -1,5 +1,5 @@
 ---
-# LAN LoadBalancer for the Prometheus web port: the edge cluster's Prometheus
+# LAN LoadBalancer for the Prometheus web port: the edge node's Vector
 # remote-writes here (http://192.168.1.205:9090/api/v1/write) over the tailnet,
 # as a soft dependency — it buffers locally and retries while the link is down.
 # Tailnet only (networkpolicy.yaml denies the LAN); never exposed through

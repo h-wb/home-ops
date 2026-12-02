@@ -1,5 +1,5 @@
 ---
-# LAN LoadBalancer for victoria-logs' ingestion port: the edge cluster's vector
+# LAN LoadBalancer for victoria-logs' ingestion port: the edge node's vector
 # ships Talos logs here (http://192.168.1.206:9428/insert/jsonline) over the
 # tailnet, as a soft dependency — vector buffers and retries while the link is
 # down. Tailnet only (networkpolicy.yaml denies the LAN); never exposed through

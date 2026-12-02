@@ -12,7 +12,7 @@ created: 2026-11-24T19:30
 
 # Backups
 
-Everything the clusters back up goes to [Garage](../docker/truenas/README.md#garage), the S3 store on the NAS, and the NAS copies Garage offsite. The edge site sends its volumes there over the tailnet.
+Everything the cluster and the edge node back up goes to [Garage](../docker/truenas/README.md#garage), the S3 store on the NAS, and the NAS copies Garage offsite. The edge site sends its volumes there over the tailnet.
 
 ```mermaid
 flowchart LR
@@ -25,13 +25,13 @@ flowchart LR
 
 ## What is kept
 
-| What                        | Tool                                                                                                                                                     | Where                                        | How often                             | Kept                                   |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------- | -------------------------------------- |
-| App volumes                 | kopiur, a Kopia repository (`components/kopiur/backup`)                                                                                                  | Bucket `kopiur`, encrypted, zstd             | Hourly by default (`KOPIUR_SCHEDULE`) | Latest 3, 24 hourly, 7 daily, 4 weekly |
-| Edge app volumes            | Kopia: a CronJob on the edge cluster (`apps/edge/home-automation/backup`), a container on the Talos-only node (`talos/edge-next/containers/backup.yaml`) | Bucket `kopiur-edge`, encrypted, its own key | Hourly                                | Kopia's defaults                       |
-| Postgres                    | CloudNativePG with plugin-barman-cloud (`components/cnpg`)                                                                                               | Bucket `postgresql`, one prefix per app      | A base backup daily, WAL continuously | 30 days (`CNPG_RETENTION_POLICY`)      |
-| Garage itself               | TrueNAS Cloud Sync                                                                                                                                       | Offsite storage (not checked)                | Not checked                           | Not checked                            |
-| Manifests and configuration | Git                                                                                                                                                      | GitHub                                       | On every merge                        | For good                               |
+| What                        | Tool                                                                      | Where                                        | How often                             | Kept                                   |
+| --------------------------- | ------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------- | -------------------------------------- |
+| App volumes                 | kopiur, a Kopia repository (`components/kopiur/backup`)                   | Bucket `kopiur`, encrypted, zstd             | Hourly by default (`KOPIUR_SCHEDULE`) | Latest 3, 24 hourly, 7 daily, 4 weekly |
+| Edge app volumes            | Kopia: a container on the edge node (`talos/edge/containers/backup.yaml`) | Bucket `kopiur-edge`, encrypted, its own key | Hourly                                | Kopia's defaults                       |
+| Postgres                    | CloudNativePG with plugin-barman-cloud (`components/cnpg`)                | Bucket `postgresql`, one prefix per app      | A base backup daily, WAL continuously | 30 days (`CNPG_RETENTION_POLICY`)      |
+| Garage itself               | TrueNAS Cloud Sync                                                        | Offsite storage (not checked)                | Not checked                           | Not checked                            |
+| Manifests and configuration | Git                                                                       | GitHub                                       | On every merge                        | For good                               |
 
 Secrets are not in these backups: they live in Bitwarden Secrets Manager and Proton Pass, and the SOPS age key is kept locally ([secrets](../kubernetes/apps/main/external-secrets/external-secrets/app/README.md#bootstrap-and-local-secret-tools)).
 
@@ -44,6 +44,6 @@ Secrets are not in these backups: they live in Bitwarden Secrets Manager and Pro
 ## What is not covered today
 
 - The bulk data on the NAS's `tank` pool (media, personal files), and the details of the offsite copy: this repo does not describe them (HOMEL-93).
-- An edge volume comes back only by hand: a temporary `kopia restore` container on the node, with the app that owns the volume taken off the node first. Tried once on the test node (#5357, #5358), over existing files, not onto an empty node. The Home Assistant database is copied while it runs.
+- An edge volume comes back only by hand: a temporary `kopia restore` container on the node, with the app that owns the volume taken off the node first. Done once, when the node replaced the edge cluster (#5365): the app folders came back, and Home Assistant's history database did not and was started new. The Home Assistant database is copied while it runs.
 - A failed snapshot or a failed database backup raises no alert; the one alert, `KopiurControllerScaledToZero`, covers the controller being stopped (HOMEL-92).
 - No restore has been tested with these tools (HOMEL-94).

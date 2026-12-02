@@ -12,7 +12,7 @@ created: 2026-10-03T18:04
 
 # Reviewing a Renovate dependency upgrade
 
-This is a Flux GitOps repository for home Kubernetes clusters. A Renovate pull request
+This is a Flux GitOps repository for a home Kubernetes cluster. A Renovate pull request
 bumps a container image, a Helm chart (HelmRelease / OCIRepository), a GitHub Action or a
 tool version. The diff is usually one line, so the review is about what that upgrade does
 to this repository, not about the line itself. An approval lets the pull request
@@ -71,9 +71,9 @@ the functions and modules they import or wrap against what the release changed. 
 changed or removed one as **important (p1)**, naming the patch file.
 
 konflate renders the pull request's Flux manifests before and after and reports the
-result on the pull request: one comment per cluster from `bot-dupond[bot]`
-(`gh pr view <number> --comments`) and the `Konflate (main)` / `Konflate (edge)` commit
-statuses on the head commit (`gh api repos/<owner>/<repo>/commits/<sha>/status`). Use it
+result on the pull request: a comment from `bot-dupond[bot]`
+(`gh pr view <number> --comments`) and the `Konflate (main)` commit
+status on the head commit (`gh api repos/<owner>/<repo>/commits/<sha>/status`). Use it
 to judge blast radius: a bump that rewrites many resources, touches a StatefulSet's volume
 claims or selectors, or changes RBAC deserves a closer read than one that only moves an
 image tag.

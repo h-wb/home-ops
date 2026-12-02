@@ -193,8 +193,8 @@ spec:
         ruleSelectorNilUsesHelmValues: false
         scrapeConfigSelectorNilUsesHelmValues: false
         serviceMonitorSelectorNilUsesHelmValues: false
-        # Receives the edge cluster's remote write (soft dependency for edge:
-        # it buffers and retries; exposed on the LAN via service.yaml).
+        # Receives the edge node's remote write (soft dependency for edge:
+        # Vector buffers and retries; exposed on the LAN via service.yaml).
         enableRemoteWriteReceiver: true
         walCompression: true
         enableFeatures:

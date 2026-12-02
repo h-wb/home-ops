@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# ha-mcp for the edge cluster's Home Assistant (192.168.18.77, the edge LAN). A plain
+# ha-mcp for the edge node's Home Assistant (192.168.18.77, the edge LAN). A plain
 # release instead of an MCPServer so the tailscale client component can add its
 # sidecar, which routes the edge LAN into this pod. Registered as mcpserverentry.yaml.
 apiVersion: helm.toolkit.fluxcd.io/v2

@@ -238,5 +238,4 @@ daily and annotated so Flux never prunes it.
 
 `python3 -B -m unittest discover -s tests -p test_paseo.py` (rendered permission
 boundaries and key grants; needs the repo's Kustomize, Flux and yq), then
-`flate test all --path kubernetes/clusters/main --no-progress` and the same for
-`edge`.
+`flate test all --path kubernetes/clusters/main --no-progress`.

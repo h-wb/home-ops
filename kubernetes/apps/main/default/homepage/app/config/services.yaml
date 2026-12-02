@@ -60,6 +60,6 @@
         description: PiKVM
         siteMonitor: https://192.168.1.48
     - Home Assistant:
-        href: https://hass-edge.${SECRET_DOMAIN}
+        href: http://192.168.18.77:8123
         icon: home-assistant.png
-        description: Edge cluster
+        description: Edge node
