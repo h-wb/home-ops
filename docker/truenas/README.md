@@ -96,3 +96,7 @@ The Miroir server reads the same two fields from its environment
 (`miroir-secret`). These objects are private screen captures, stored
 unencrypted in `data/`, so they are in the offsite copy above; whether that copy
 is encrypted is not checked here.
+
+### Edge backups
+
+The same task creates the `kopiur-edge` bucket with a key that can use only that bucket, and a Kopia repository in it. The key and the repository password are generated the first time and stored in the BWS item `kopia-edge`. The edge site reaches the S3 port at `192.168.1.207:3900` over the tailnet ([`garage-lb`](../../kubernetes/apps/main/storage/garage/app/service.yaml)).
