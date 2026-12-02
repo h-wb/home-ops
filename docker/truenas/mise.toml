@@ -1,5 +1,6 @@
 [tools]
 "aqua:bitwarden/sdk-sm" = "2.1.0"
+"aqua:kopia/kopia" = "0.23.1"
 
 [env]
 NAS_HOST = "TN1"
@@ -83,6 +84,51 @@ else
         mise //:log info "Bucket created" bucket miroir-media
     fi
     garage bucket allow --read --write miroir-media --key "${media_id}" >/dev/null
+fi
+
+# 5. Edge backups: a Kopia repository in its own bucket, with its own key and
+#    password, so the edge site never holds the key to the buckets above. The
+#    BWS item `kopia-edge` is created here the first time; nothing is printed.
+edge=$(bws secret list "${BWS_PROJECT_ID}" -o json | jq -c '[.[] | select(.key == "kopia-edge") | .value | fromjson][0] // {}')
+if [[ "${edge}" == "{}" ]]; then
+    edge=$(jq -cn --arg id "GK$(openssl rand -hex 12)" --arg secret "$(openssl rand -hex 32)" --arg password "$(openssl rand -base64 32)" \
+        '{KOPIA_S3_ACCESS_KEY_ID: $id, KOPIA_S3_SECRET_ACCESS_KEY: $secret, KOPIA_PASSWORD: $password}')
+    bws secret create kopia-edge "${edge}" "${BWS_PROJECT_ID}" \
+        --note "Key and password of the edge backups in the Garage bucket kopiur-edge (mise run //docker/truenas:garage:bootstrap)" >/dev/null
+    mise //:log info "Stored BWS item" item kopia-edge
+fi
+edge_id=$(jq -er .KOPIA_S3_ACCESS_KEY_ID <<<"${edge}")
+edge_secret=$(jq -er .KOPIA_S3_SECRET_ACCESS_KEY <<<"${edge}")
+if garage key info "${edge_id}" &>/dev/null; then
+    mise //:log info "Key already present" key "${edge_id}"
+else
+    garage key import --yes -n edge_backups "${edge_id}" "${edge_secret}" >/dev/null
+    mise //:log info "Key imported" key "${edge_id}"
+fi
+if garage bucket info kopiur-edge &>/dev/null; then
+    mise //:log info "Bucket already present" bucket kopiur-edge
+else
+    garage bucket create kopiur-edge >/dev/null
+    mise //:log info "Bucket created" bucket kopiur-edge
+fi
+garage bucket allow --read --write kopiur-edge --key "${edge_id}" >/dev/null
+
+# The repository itself, through an ssh tunnel to Garage's S3 port. Kopia's
+# own config file only lives in a temp dir for the length of this task.
+work=$(mktemp -d)
+chmod 700 "${work}"
+trap 'ssh -S "${work}/ssh" -O exit "${NAS_HOST}" &>/dev/null; rm -rf "${work}"' EXIT
+ssh -fNT -M -S "${work}/ssh" -o ExitOnForwardFailure=yes -L 127.0.0.1:13900:127.0.0.1:3900 "${NAS_HOST}"
+export KOPIA_PASSWORD AWS_ACCESS_KEY_ID="${edge_id}" AWS_SECRET_ACCESS_KEY="${edge_secret}" KOPIA_CHECK_FOR_UPDATES=false
+KOPIA_PASSWORD=$(jq -er .KOPIA_PASSWORD <<<"${edge}")
+repository=(--config-file "${work}/repository.config" --log-dir "${work}/logs" --cache-directory "${work}/cache"
+    --bucket kopiur-edge --endpoint 127.0.0.1:13900 --region "${usage_zone?}" --disable-tls
+    --override-hostname edge --override-username edge)
+if kopia repository connect s3 "${repository[@]}" &>/dev/null; then
+    mise //:log info "Kopia repository already present" bucket kopiur-edge
+else
+    kopia repository create s3 "${repository[@]}" >/dev/null
+    mise //:log info "Kopia repository created" bucket kopiur-edge
 fi
 mise //:log info "Garage bootstrap complete"
 '''
