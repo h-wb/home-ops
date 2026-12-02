@@ -1,4 +1,7 @@
 ---
+# Talos rewrites this file without restarting the container, and mosquitto
+# does not reload it: after a change here, restart the container
+# (`talosctl restart --namespace taloscontainers mosquitto`) or reboot.
 apiVersion: v1alpha1
 kind: EtcFileConfig
 name: mosquitto.conf

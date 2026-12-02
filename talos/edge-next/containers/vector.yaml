@@ -72,7 +72,9 @@ apiVersion: v1alpha1
 kind: ContainerConfig
 name: vector
 image: docker.io/timberio/vector:0.62.0-alpine@sha256:149c77c09aabf16a3aa543abf9cea2e2152c1d9a7d4a45669fe7ad05f4ed8b27
-args: [--config, /etc/vector/vector.yaml]
+# Talos rewrites the config file without restarting the container, so vector
+# watches it and reloads.
+args: [--config, /etc/vector/vector.yaml, --watch-config]
 runAs: { uid: 0, gid: 0 } # owns the root-owned vector volume; no capabilities
 network: { mode: host }
 mounts:
