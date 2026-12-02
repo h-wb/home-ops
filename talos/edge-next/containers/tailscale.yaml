@@ -33,6 +33,10 @@ environment:
   - TS_ACCEPT_DNS=false
   - TS_STATE_DIR=/var/lib/tailscale
   - TS_USERSPACE=false
+  # Talos's kernel has nftables only: in the default (legacy iptables) mode
+  # tailscale cannot install its rules, so the subnet route forwards without
+  # SNAT and LAN hosts reply past it.
+  - TS_DEBUG_FIREWALL_MODE=nftables
 network: { mode: host }
 mounts:
   - volume: { name: tailscale, destination: /var/lib/tailscale }
