@@ -23,8 +23,6 @@ lifecycle:
   dependsOn:
     network: [addresses]
     containers:
-      - name: volume-perms
-        condition: succeeded
       - mosquitto
   healthCheck:
     http: { port: 8123, path: /manifest.json }
