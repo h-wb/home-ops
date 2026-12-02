@@ -68,6 +68,7 @@ spec:
               - --config-patch=@/config/tailscale.yaml
               - --config-patch=@/config/vector.yaml
               - --config-patch=@/config/volume-perms.yaml
+              - --config-patch=@/config/zigbee2mqtt.yaml
               - --config-patch=@/secrets/secrets.yaml
             securityContext:
               allowPrivilegeEscalation: false

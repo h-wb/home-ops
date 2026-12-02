@@ -22,13 +22,15 @@ apiVersion: v1alpha1
 kind: ContainerConfig
 name: volume-perms
 image: public.ecr.aws/docker/library/busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
-entrypoint: ["sh", "-c", "chown -R 1000:100 /home-assistant /home-assistant-venv /mosquitto"]
+entrypoint:
+  ["sh", "-c", "chown -R 1000:100 /home-assistant /home-assistant-venv /mosquitto /zigbee2mqtt"]
 runAs: { uid: 0, gid: 0 }
 network: { mode: none }
 mounts:
   - volume: { name: home-assistant, destination: /home-assistant }
   - volume: { name: home-assistant-venv, destination: /home-assistant-venv }
   - volume: { name: mosquitto, destination: /mosquitto }
+  - volume: { name: zigbee2mqtt, destination: /zigbee2mqtt }
 security:
   profile: restricted
   capabilities:

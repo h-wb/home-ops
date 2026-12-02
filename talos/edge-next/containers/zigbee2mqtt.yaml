@@ -1,0 +1,74 @@
+---
+# Zigbee2MQTT on the ZBT-2 dongle, with the settings of the edge cluster's
+# home-automation/zigbee app. It starts only when the dongle is on this node
+# and the volume holds the existing database: on an empty volume it could form
+# a new Zigbee network, and every device would have to be paired again. The
+# network key and PAN ids come with the secrets patch.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: zigbee2mqtt
+volumeType: directory
+---
+apiVersion: v1alpha1
+kind: ContainerConfig
+name: zigbee2mqtt
+image: ghcr.io/koenkk/zigbee2mqtt:2.14.3@sha256:fb4a6b0f6868ad1cd6a9996479802b2420e599c3463b62bbff8c8cd9a908f43a
+# Group 20 owns the dongle's tty (the udev rule in machineconfig.yaml).
+runAs: { uid: 1000, gid: 20 }
+environment:
+  - TZ=America/Toronto
+  - ZIGBEE2MQTT_DATA=/config
+  - ZIGBEE2MQTT_CONFIG_ADVANCED_CHANNEL=11
+  - ZIGBEE2MQTT_CONFIG_ADVANCED_LAST_SEEN=ISO_8601
+  - ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_LEVEL=info
+  - ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_OUTPUT=["console"]
+  - ZIGBEE2MQTT_CONFIG_ADVANCED_TRANSMIT_POWER=20
+  - ZIGBEE2MQTT_CONFIG_AVAILABILITY_ACTIVE_TIMEOUT=60
+  - ZIGBEE2MQTT_CONFIG_AVAILABILITY_PASSIVE_TIMEOUT=2000
+  - ZIGBEE2MQTT_CONFIG_DEVICE_OPTIONS_RETAIN=true
+  - ZIGBEE2MQTT_CONFIG_EXPERIMENTAL_NEW_API=true
+  - ZIGBEE2MQTT_CONFIG_FRONTEND_ENABLED=true
+  # Not 80: a non-root process cannot bind it on the host network.
+  - ZIGBEE2MQTT_CONFIG_FRONTEND_PORT=8080
+  - ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_DISCOVERY_TOPIC=homeassistant
+  - ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_ENABLED=true
+  - ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_STATUS_TOPIC=homeassistant/status
+  - ZIGBEE2MQTT_CONFIG_MQTT_INCLUDE_DEVICE_INFORMATION=true
+  - ZIGBEE2MQTT_CONFIG_MQTT_KEEPALIVE=60
+  - ZIGBEE2MQTT_CONFIG_MQTT_REJECT_UNAUTHORIZED=true
+  - ZIGBEE2MQTT_CONFIG_MQTT_SERVER=mqtt://127.0.0.1:1883
+  - ZIGBEE2MQTT_CONFIG_MQTT_VERSION=5
+  - ZIGBEE2MQTT_CONFIG_PERMIT_JOIN=false
+  - ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER=ember
+  - ZIGBEE2MQTT_CONFIG_SERIAL_BAUDRATE=460800
+  - ZIGBEE2MQTT_CONFIG_SERIAL_DISABLE_LED=false
+  - ZIGBEE2MQTT_CONFIG_SERIAL_PORT=/dev/serial/by-id/usb-Nabu_Casa_ZBT-2_E072A1D7AD60-if00
+  - ZIGBEE2MQTT_CONFIG_SERIAL_RTSCTS=true
+network: { mode: host } # the frontend on 8080
+mounts:
+  - volume: { name: zigbee2mqtt, destination: /config }
+  # privileged allows every device but creates no device nodes
+  - hostPath:
+      source: /dev/serial/by-id/usb-Nabu_Casa_ZBT-2_E072A1D7AD60-if00
+      destination: /dev/serial/by-id/usb-Nabu_Casa_ZBT-2_E072A1D7AD60-if00
+security:
+  # Only for the device: restricted allows none, and no capability is kept.
+  profile: privileged
+  capabilities:
+    drop: [ALL]
+resources:
+  limits: { memory: 256MiB }
+lifecycle:
+  dependsOn:
+    paths:
+      - /dev/serial/by-id/usb-Nabu_Casa_ZBT-2_E072A1D7AD60-if00
+      - /var/mnt/zigbee2mqtt/database.db
+    containers:
+      - name: volume-perms
+        condition: succeeded
+      - mosquitto
+  healthCheck:
+    http: { port: 8080 }
+    initialDelay: 30s
+  stopTimeout: 30s
+  restart: { policy: always }
