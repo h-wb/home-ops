@@ -62,8 +62,6 @@ lifecycle:
       - /dev/serial/by-id/usb-Nabu_Casa_ZBT-2_E072A1D7AD60-if00
       - /var/mnt/zigbee2mqtt/database.db
     containers:
-      - name: volume-perms
-        condition: succeeded
       - mosquitto
   healthCheck:
     http: { port: 8080 }

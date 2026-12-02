@@ -33,9 +33,6 @@ resources:
 lifecycle:
   dependsOn:
     network: [addresses, etcfiles]
-    containers:
-      - name: volume-perms
-        condition: succeeded
   healthCheck:
     tcp: { port: 1883 }
   restart: { policy: always }
