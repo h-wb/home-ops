@@ -66,7 +66,8 @@ spec:
               # environment when it has one (/secrets). A container that is
               # not listed is not on the node.
               - --config-patch=@/config/backup.yaml
-              - --config-patch=@/config/home-assistant.yaml
+              # Repair: restore.yaml in place of home-assistant.yaml.
+              - --config-patch=@/config/restore.yaml
               - --config-patch=@/config/mosquitto.yaml
               - --config-patch=@/config/node-exporter.yaml
               - --config-patch=@/config/tailscale.yaml
