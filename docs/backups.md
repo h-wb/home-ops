@@ -45,6 +45,5 @@ Secrets are not in these backups: they live in Bitwarden Secrets Manager and Pro
 
 - The bulk data on the NAS's `tank` pool (media, personal files), and the details of the offsite copy: this repo does not describe them (HOMEL-93).
 - An edge volume comes back only by hand: a temporary `kopia restore` container on the node, with the app that owns the volume taken off the node first. Tried once on the test node (#5357, #5358), over existing files, not onto an empty node. The Home Assistant database is copied while it runs.
-- Mosquitto on the edge cluster keeps its data outside its volume (the volume is mounted at `/config`, the data is written to `/data`), so its backups are empty and its retained messages do not survive a restart.
 - A failed snapshot or a failed database backup raises no alert; the one alert, `KopiurControllerScaledToZero`, covers the controller being stopped (HOMEL-92).
 - No restore has been tested with these tools (HOMEL-94).
