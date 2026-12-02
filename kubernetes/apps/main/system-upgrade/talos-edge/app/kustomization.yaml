@@ -13,6 +13,9 @@ configMapGenerator:
       - ../../../../../../talos/edge-next/machineconfig.yaml
       - ../../../../../../talos/edge-next/containers/backup.yaml
       - ../../../../../../talos/edge-next/containers/node-exporter.yaml
+      # The switch: restore.yaml is listed while the apps and the backup are
+      # off the node.
+      - ../../../../../../talos/edge-next/containers/restore.yaml
       - ../../../../../../talos/edge-next/containers/mosquitto.yaml
       - ../../../../../../talos/edge-next/containers/tailscale.yaml
       - ../../../../../../talos/edge-next/containers/vector.yaml

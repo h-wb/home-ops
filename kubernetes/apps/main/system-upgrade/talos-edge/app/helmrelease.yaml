@@ -58,25 +58,21 @@ spec:
               - apply-config
               - --talosconfig=/secrets/talosconfig
               - --nodes
-              - &node 192.168.18.26 # the talos-test VM
+              - &node 192.168.18.44
               - --endpoints
               - *node
               - --file=/config/machineconfig.yaml
               # One patch per container (/config), followed by its secret
               # environment when it has one (/secrets). A container that is
               # not listed is not on the node.
-              - --config-patch=@/config/backup.yaml
+              # The switch: restore.yaml in place of the backup and the apps
+              # (home-assistant, mosquitto, zigbee2mqtt with its secrets).
               - --config-patch=@/config/node-exporter.yaml
-              # home-assistant.yaml is left out on talos-test: since the restore
-              # test its volume holds a copy of production's config, and a second
-              # Home Assistant would talk to the real devices and accounts.
-              - --config-patch=@/config/mosquitto.yaml
+              - --config-patch=@/config/restore.yaml
               - --config-patch=@/config/tailscale.yaml
               - --config-patch=@/secrets/tailscale.yaml
               - --config-patch=@/config/vector.yaml
               - --config-patch=@/config/volume-perms.yaml
-              - --config-patch=@/config/zigbee2mqtt.yaml
-              - --config-patch=@/secrets/zigbee2mqtt.yaml
               - --config-patch=@/secrets/secrets.yaml
             securityContext:
               allowPrivilegeEscalation: false
