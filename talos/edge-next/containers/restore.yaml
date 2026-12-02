@@ -4,6 +4,8 @@
 # apps that own these volumes are off the node while this file is listed
 # (kubernetes/apps/main/system-upgrade/talos-edge/app). Remove it right
 # after: a run-once container runs again at every boot.
+# /data is a tmpfs because kopia removes a marker file next to the folder it
+# restores, and fails when that place is read-only.
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: restore-home-assistant
@@ -16,6 +18,7 @@ environment:
   - KOPIA_USE_KEYRING=false
 network: { mode: host }
 mounts:
+  - tmpfs: { destination: /data, size: 1MiB }
   - volume: { name: home-assistant, destination: /data/home-assistant }
   - tmpfs: { destination: /app/config, size: 1MiB }
   - tmpfs: { destination: /app/logs, size: 32MiB }
@@ -54,6 +57,7 @@ environment:
   - KOPIA_USE_KEYRING=false
 network: { mode: host }
 mounts:
+  - tmpfs: { destination: /data, size: 1MiB }
   - volume: { name: mosquitto, destination: /data/mosquitto }
   - tmpfs: { destination: /app/config, size: 1MiB }
   - tmpfs: { destination: /app/logs, size: 32MiB }
@@ -92,6 +96,7 @@ environment:
   - KOPIA_USE_KEYRING=false
 network: { mode: host }
 mounts:
+  - tmpfs: { destination: /data, size: 1MiB }
   - volume: { name: zigbee2mqtt, destination: /data/zigbee2mqtt }
   - tmpfs: { destination: /app/config, size: 1MiB }
   - tmpfs: { destination: /app/logs, size: 32MiB }
