@@ -1,7 +1,7 @@
 # The edge node's own tasks (README.md). The node is a CLUSTER for the shared
 # //talos tasks too: `CLUSTER=edge mise run //talos:renew-certs`. Its Talos keys
-# are its own, in the Bitwarden item talos-edge, and never touch the disk; the
-# talosconfig issued from them is a file here, like main's.
+# are its own, in the Bitwarden item talos-edge (fnox.toml here), and never
+# touch the disk; the talosconfig issued from them is a file here, like main's.
 [env]
 CLUSTER = "edge"
 TALOS_DIR = "{{config_root}}"
@@ -10,6 +10,7 @@ TALOSCONFIG = "{{config_root}}/talosconfig"
 [tools]
 # The node's Talos version: the main cluster's talosctl rejects its config.
 "aqua:siderolabs/talos" = "1.15.0-beta.1"
+# fnox reaches Bitwarden through the bws CLI.
 "aqua:bitwarden/sdk-sm" = "2.1.0"
 
 [secrets.fnox]
@@ -76,17 +77,19 @@ talosctl apply-config "${args[@]}" \
 
 [tasks."keys:create"]
 description = "Create the node's Talos keys in Bitwarden, then its talosconfig; for a node built from nothing"
+depends = ["//:pass:login"]
+secrets = ["BWS_ACCESS_TOKEN", "TALOS_EDGE"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-item="$(mise run //talos/edge:item:read)"
-if jq -e 'has("MACHINE_CA_KEY")' <<<"$item" >/dev/null; then
+if [[ -n "${TALOS_EDGE:-}" ]] && jq -e 'has("MACHINE_CA_KEY")' <<<"${TALOS_EDGE}" >/dev/null; then
     mise //:log fatal "talos-edge already holds the node's keys; a new talosconfig is CLUSTER=edge mise run //talos:renew-certs"
 fi
 bundle="$(talosctl gen secrets --output-file -)"
 jq -cn --arg crt "$(yq '.certs.os.crt' <<<"$bundle")" --arg key "$(yq '.certs.os.key' <<<"$bundle")" \
     --arg token "$(yq '.trustdinfo.token' <<<"$bundle")" \
-    '{MACHINE_CA_CRT: $crt, MACHINE_CA_KEY: $key, MACHINE_TOKEN: $token}' | mise run //talos/edge:item:save
+    '{MACHINE_CA_CRT: $crt, MACHINE_CA_KEY: $key, MACHINE_TOKEN: $token}' |
+    fnox -c "{{config_root}}/fnox.toml" set TALOS_EDGE >/dev/null
 mise //:log info "Created the node's keys" item talos-edge
 # A talosconfig left here from older keys would otherwise be kept.
 rm -f "${TALOSCONFIG}"
@@ -94,33 +97,34 @@ CLUSTER=edge mise run --force //talos:renew-certs
 '''
 
 # The edge's steps of //talos:renew-certs. What matters is the CronJob's copy,
-# in main's Secret; this workstation's file is renewed when it runs short.
+# in Bitwarden; this workstation's file is renewed when it runs short.
 [tasks."certs:valid"]
 description = "Succeed when the CronJob's talosconfig lasts 30 more days"
 hide = true
 quiet = true
+depends = ["//:pass:login"]
+secrets = ["TALOS_EDGE_TALOSCONFIG"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-mise run //talos/edge:node:secret talosconfig | yq -r '.contexts[].crt' | head -1 | mise run //talos:cert:fresh 2>/dev/null
+yq -r '.contexts[].crt' <<<"${TALOS_EDGE_TALOSCONFIG:-}" | head -1 | mise run //talos:cert:fresh 2>/dev/null
 '''
 
 [tasks."certs:gen"]
 description = "Issue a talosconfig for this workstation from the node's keys, valid a year; skipped while this one lasts 30 more days"
 skip_if = "yq -r '.contexts[].crt' \"${TALOSCONFIG}\" 2>/dev/null | head -1 | mise run //talos:cert:fresh 2>/dev/null"
+depends = ["//:pass:login"]
+secrets = ["TALOS_EDGE_CA_CRT", "TALOS_EDGE_CA_KEY", "TALOS_EDGE_TOKEN"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-item="$(mise run //talos/edge:item:read)"
-jq -e 'has("MACHINE_CA_KEY")' <<<"$item" >/dev/null ||
-    mise //:log fatal "talos-edge holds no keys: mise run //talos/edge:keys:create"
+[[ -n "${TALOS_EDGE_CA_KEY:-}" ]] || mise //:log fatal "talos-edge holds no keys: mise run //talos/edge:keys:create"
 # talosctl only signs a talosconfig from a full bundle: a fresh one, with the
 # node's CA and token in place.
-bundle="$(talosctl gen secrets --output-file - | ITEM="$item" yq '
-    env(ITEM) as $item
-    | .certs.os.crt = $item.MACHINE_CA_CRT
-    | .certs.os.key = $item.MACHINE_CA_KEY
-    | .trustdinfo.token = $item.MACHINE_TOKEN')"
+bundle="$(talosctl gen secrets --output-file - | yq '
+    .certs.os.crt = strenv(TALOS_EDGE_CA_CRT)
+    | .certs.os.key = strenv(TALOS_EDGE_CA_KEY)
+    | .trustdinfo.token = strenv(TALOS_EDGE_TOKEN)')"
 node="$(mise run //talos/edge:node:address)"
 talosctl gen config edge "https://${node}:6443" --with-secrets <(printf '%s\n' "$bundle") \
     --output-types talosconfig --output "${TALOSCONFIG}" --force >/dev/null
@@ -133,10 +137,14 @@ mise //:log info "Issued a talosconfig" file "${TALOSCONFIG}"
 description = "Save this workstation's talosconfig in Bitwarden, where the CronJob on main reads it"
 hide = true
 confirm = "Replace the CronJob's talosconfig in Bitwarden (item talos-edge)?"
+depends = ["//:pass:login"]
+secrets = ["BWS_ACCESS_TOKEN", "TALOS_EDGE"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-jq -cn --rawfile talosconfig "${TALOSCONFIG}" '{TALOSCONFIG: $talosconfig}' | mise run //talos/edge:item:save
+[[ -n "${TALOS_EDGE:-}" ]] || mise //:log fatal "talos-edge holds no keys: mise run //talos/edge:keys:create"
+jq -c --rawfile talosconfig "${TALOSCONFIG}" '.TALOSCONFIG = $talosconfig' <<<"${TALOS_EDGE}" |
+    fnox -c "{{config_root}}/fnox.toml" set TALOS_EDGE >/dev/null
 mise //:log info "Saved; the CronJob uses it within half an hour" item talos-edge
 '''
 
@@ -155,36 +163,4 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath="{.data.${usage_key//./\\.}}" | base64 -d
-'''
-
-# The only two that talk to Bitwarden. bws echoes what it stores, so its output
-# is dropped.
-[tasks."item:read"]
-description = "The Bitwarden item talos-edge as JSON, {} when there is none"
-hide = true
-quiet = true
-depends = ["//:pass:login"]
-secrets = ["BWS_ACCESS_TOKEN"]
-run = '''bws secret list "${BWS_PROJECT_ID}" | jq -c '[.[] | select(.key == "talos-edge") | .value | fromjson][0] // {}' '''
-
-[tasks."item:save"]
-description = "Merge the JSON on stdin into the Bitwarden item talos-edge, creating it the first time"
-hide = true
-quiet = true
-depends = ["//:pass:login"]
-secrets = ["BWS_ACCESS_TOKEN"]
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-change="$(cat)"
-items="$(bws secret list "${BWS_PROJECT_ID}")"
-id="$(jq -r '[.[] | select(.key == "talos-edge") | .id][0] // empty' <<<"$items")"
-old="$(jq -c '[.[] | select(.key == "talos-edge") | .value | fromjson][0] // {}' <<<"$items")"
-value="$(jq -cn --argjson old "$old" --argjson change "$change" '$old + $change')"
-if [[ -n "$id" ]]; then
-    bws secret edit "$id" --value "$value" >/dev/null
-else
-    bws secret create talos-edge "$value" "${BWS_PROJECT_ID}" \
-        --note "The edge node's Talos keys and talosconfig (talos/edge/README.md)" >/dev/null
-fi
 '''

@@ -219,7 +219,9 @@ came back next to the journal files of an older copy and was unreadable.
 ## Keys and talosconfig
 
 The node has its own Talos keys, apart from the main cluster's, in the
-Bitwarden item `talos-edge`; they never touch the disk. A talosconfig issued
+Bitwarden item `talos-edge`; they never touch the disk. The tasks read and
+write it through fnox ([`fnox.toml`](fnox.toml)), with the Bitwarden token
+from Proton Pass. A talosconfig issued
 from them lives in two places: `talos/edge/talosconfig` on your workstation
 (ignored by Git), and the same item, where the CronJob reads it. The CronJob
 also sends the CA and token inside every config.
@@ -232,8 +234,8 @@ also sends the CA and token inside every config.
 
 `renew-certs` is the same task as main's: each cluster's folder supplies its
 `certs:valid`, `certs:gen` and `certs:save`. Main's checks the talosconfig and
-kubeconfig on this workstation; the edge's checks the copy in main's Secret,
-the one the CronJob uses. When the talosconfig in Bitwarden expires, every
+kubeconfig on this workstation; the edge's checks the copy in Bitwarden, the
+one the CronJob uses. When the talosconfig in Bitwarden expires, every
 CronJob run fails with `KubeJobFailed`. These tasks need the Bitwarden token
 from Proton Pass, so they run on a workstation only.
 
