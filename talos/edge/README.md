@@ -118,11 +118,12 @@ first use, and work while main is down.
 
 The `backup` container snapshots the three data volumes every hour as
 `edge@edge` ([backups](../../docs/backups.md)). Nothing restores by itself:
-take the app and `backup.yaml` off the CronJob's list, add a one-off restore
-container from [`restore.example.yaml`](restore.example.yaml), and remove it
-once its log shows the restore. A restore writes over what is there and
-removes nothing: a database next to journal files of an older copy can come
-back unreadable, as Home Assistant's history did at the switch.
+take the app and `backup.yaml` off the CronJob's list, add a one-off container
+running `kopia restore`, and remove it once its log shows the restore. The ones
+used at the switch from the edge cluster are in Git history
+(`talos/edge-next/containers/restore.yaml` at 89dff69c7). A restore writes over
+what is there and removes nothing: a database next to journal files of an older
+copy can come back unreadable, as Home Assistant's history did at the switch.
 
 ## Rebuild the node
 
