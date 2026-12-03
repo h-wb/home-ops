@@ -1,9 +1,7 @@
 ---
-# Talos logs (machine.logging sends them to 127.0.0.1:6050) to main's
-# VictoriaLogs, and node metrics to main's Prometheus, both over the tailnet.
-# Disk buffers keep what the node produces while the link is down. The node is
-# named in the config, not read from the container: a container keeps the
-# hostname the node had when the container was created.
+# Talos logs and node metrics to main (VictoriaLogs, Prometheus), buffered on
+# disk while the link is down. After a change to its config file, restart it:
+# `mise run //talos/edge:restart vector`.
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: vector
@@ -40,8 +38,8 @@ contents: |
       type: remap
       inputs: [node]
       source: |
-        # node-exporter has labels with empty values; Prometheus's remote
-        # write receiver rejects the whole request for one of them.
+        # Prometheus rejects a whole request for one empty label, and
+        # node-exporter has some.
         .tags = filter(object(.tags) ?? {}) -> |_key, value| { value != "" }
         .tags.cluster = "edge"
         .tags.job = "node-exporter"
@@ -64,7 +62,7 @@ contents: |
       type: prometheus_remote_write
       inputs: [node_labels]
       endpoint: http://192.168.1.205:9090/api/v1/write
-      # The check is a GET, which a write-only endpoint answers with 405.
+      # Its check is a GET, which the write endpoint answers with 405.
       healthcheck:
         enabled: false
       buffer:
@@ -76,10 +74,8 @@ apiVersion: v1alpha1
 kind: ContainerConfig
 name: vector
 image: docker.io/timberio/vector:0.62.0-alpine@sha256:149c77c09aabf16a3aa543abf9cea2e2152c1d9a7d4a45669fe7ad05f4ed8b27
-# Talos rewrites the config file without restarting the container, so vector
-# watches it and reloads.
-args: [--config, /etc/vector/vector.yaml, --watch-config]
-runAs: { uid: 0, gid: 0 } # owns the root-owned vector volume; no capabilities
+args: [--config, /etc/vector/vector.yaml]
+runAs: { uid: 0, gid: 0 } # root owns the vector volume
 network: { mode: host }
 mounts:
   - volume: { name: vector, destination: /var/lib/vector }

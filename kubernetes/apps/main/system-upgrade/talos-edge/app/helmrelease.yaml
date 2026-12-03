@@ -1,12 +1,8 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# GitOps for the edge node (talos/edge/README.md). Every 10 minutes one
-# `talosctl apply-config` sends the node the config Flux delivers (the
-# talos-edge-config ConfigMap) with the secret patches on top
-# (externalsecret.yaml). An unchanged config is a no-op on the node, so a
-# merged change, a rotated secret and drift all converge the same way, and a
-# failed run raises KubeJobFailed. To run it now:
-# `kubectl -n system-upgrade create job --from=cronjob/talos-edge talos-edge-now`.
+# Applies the edge node's config from Git every 10 minutes
+# (talos/edge/README.md). An unchanged config is a no-op, and a failed run
+# raises KubeJobFailed.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -31,12 +27,11 @@ spec:
           activeDeadlineSeconds: 300
           successfulJobsHistory: 1
           failedJobsHistory: 1
-          # A failed Job goes after 30 minutes, so the alert clears once runs
-          # succeed again.
+          # So the alert clears 30 minutes after a failed run.
           ttlSecondsAfterFinished: 1800
         initContainers:
-          # The tailscale Component's container, as a sidecar: it stops when
-          # talosctl is done, and talosctl waits until it is connected.
+          # The tailscale Component's container as a sidecar: talosctl waits
+          # for it, and it stops with the job.
           tailscale:
             restartPolicy: Always
             probes:
@@ -51,7 +46,7 @@ spec:
         containers:
           app:
             image:
-              # The node's Talos version (talos/edge/machineconfig.yaml).
+              # The node's Talos version.
               repository: ghcr.io/siderolabs/talosctl
               tag: v1.15.0-beta.1@sha256:0d065732406aba493f41f28e8c8a58d3a987b6ca5afbc31bba6f9f2a538a0c58
             args:
@@ -61,9 +56,8 @@ spec:
               - &node 192.168.18.44
               - --endpoints
               - *node
-              # This list is what is on the node: each file of talos/edge
-              # (/config), followed by its secret patch when it has one
-              # (/secrets). A container that is not listed is not on the node.
+              # What is on the node: each file of talos/edge, then its secret
+              # patch. A container that is not listed is not on the node.
               - --file=/config/machineconfig.yaml
               - --config-patch=@/secrets/machine.yaml
               - --config-patch=@/config/backup.yaml

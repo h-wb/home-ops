@@ -99,9 +99,9 @@ sequenceDiagram
   all converge the same way.
 - A failed run raises `KubeJobFailed`. To run it now:
   `kubectl -n system-upgrade create job --from=cronjob/talos-edge talos-edge-now`.
-- Talos rewrites a config file (`EtcFileConfig`) without restarting the
-  container that reads it. Vector watches its file; Mosquitto has to be
-  restarted (`mise run //talos/edge:talosctl -- restart --namespace taloscontainers mosquitto`).
+- A change to a config file (`EtcFileConfig`) does not reach a running
+  container: it keeps the file it started with. Restart it:
+  `mise run //talos/edge:restart vector`.
 
 ## Add a container
 
@@ -115,7 +115,8 @@ sequenceDiagram
    [ExternalSecret](../../kubernetes/apps/main/system-upgrade/talos-edge/app/externalsecret.yaml)
    and list it right after the container's file. Its values come from a
    Bitwarden item.
-4. `mise run //talos/edge:apply --dry-run` shows what the node would change.
+4. `mise run //talos/edge:apply --dry-run` shows what the node would change,
+   before the merge.
 
 What a Talos Container cannot do today: more than one group, a network of its
 own (it is the host's or none), a schedule. A device needs the `privileged`
@@ -130,9 +131,16 @@ never starts while the internet is down.
 - Health: Gatus probes Home Assistant, Mosquitto and Zigbee2MQTT in its `edge`
   group; `GatusEndpointDown` fires when one stays down.
 - From a workstation, with the node's own talosconfig:
-  `mise run //talos/edge:talosctl -- dashboard`, `-- containers --namespace taloscontainers`,
-  `-- logs --namespace taloscontainers home-assistant`. The VM has no display,
-  so this is the only console.
+
+  | Task                                       | Shows or does                                     |
+  | ------------------------------------------ | ------------------------------------------------- |
+  | `mise run //talos/edge:status`             | The containers and their state                    |
+  | `mise run //talos/edge:logs <name>`        | A container's logs; `-f` follows them             |
+  | `mise run //talos/edge:restart <name>`     | Restarts a container                              |
+  | `mise run //talos/edge:talosctl -- <args>` | Anything else, e.g. `-- dashboard`                |
+  | `mise run //talos/edge:apply --dry-run`    | What the node would change if the CronJob ran now |
+
+  The VM has no display, so `-- dashboard` is the only console.
 
 ## Backups and restore
 

@@ -1,9 +1,6 @@
 ---
-# Subnet router for the edge LAN: tailnet clients (Paseo on main) reach the
-# node, its apps and the Mac. It accepts routes so this node reaches main's
-# Prometheus, VictoriaLogs and Garage (main advertises only those three
-# /32s). TS_AUTHKEY comes with its secrets patch; it is only used while
-# logged out, and the state volume keeps the login.
+# Subnet router: the tailnet reaches the edge LAN through it, and the node
+# reaches what main advertises (Prometheus, VictoriaLogs, Garage).
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: tailscale
@@ -15,8 +12,7 @@ name: tailscale
 image: mirror.gcr.io/tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
 runAs: { uid: 0, gid: 0 }
 environment:
-  # Named here: a container keeps the hostname the node had when the container
-  # was created, so a renamed node would keep its old name on the tailnet.
+  # Set here: a container keeps the hostname the node had at its creation.
   - TS_HOSTNAME=edge
   - TS_AUTH_ONCE=true
   - TS_ROUTES=192.168.18.0/24
@@ -24,14 +20,13 @@ environment:
   - TS_ACCEPT_DNS=false
   - TS_STATE_DIR=/var/lib/tailscale
   - TS_USERSPACE=false
-  # Talos's kernel has nftables only: in the default (legacy iptables) mode
-  # tailscale cannot install its rules, so the subnet route forwards without
-  # SNAT and LAN hosts reply past it.
+  # Talos has nftables only. In the default iptables mode there is no SNAT,
+  # and LAN hosts reply past the tailnet.
   - TS_DEBUG_FIREWALL_MODE=nftables
 network: { mode: host }
 mounts:
   - volume: { name: tailscale, destination: /var/lib/tailscale }
-  # privileged allows every device but creates no device nodes
+  # privileged allows devices but creates no device node.
   - hostPath: { source: /dev/net/tun, destination: /dev/net/tun }
 security: { profile: privileged }
 lifecycle:

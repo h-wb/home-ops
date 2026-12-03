@@ -1,6 +1,5 @@
 ---
-# Node metrics on localhost only; vector scrapes them and remote-writes to
-# main's Prometheus.
+# Node metrics on localhost, for vector to scrape.
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: node-exporter
@@ -8,7 +7,7 @@ image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12c5bff759b90804bda
 args:
   - --path.rootfs=/host
   - --web.listen-address=127.0.0.1:9100
-  # The defaults plus tmpfs: Talos mounts /run twice, which fails every scrape.
+  # The defaults plus tmpfs: Talos mounts /run twice, which fails the scrape.
   - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|erofs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tmpfs|tracefs)$
 runAs: { uid: 65534, gid: 65534 }
 network: { mode: host }

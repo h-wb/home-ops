@@ -1,12 +1,12 @@
-# The edge Mac itself, applied by `mise run //hosts/edge-mac:apply`.
+# What the edge Mac gets from `mise run //hosts/edge-mac:apply` (README.md).
 
 [vars]
 vm_name = "edge" # the Talos-only node (talos/edge)
 usb_device = "303A:831A" # the ZBT-2 Zigbee dongle, as VID:PID
 
 # Pinned GitHub releases; sha256 is the asset's `digest` in the release API.
-# An app already in /Applications is adopted only when identical to the pin,
-# otherwise apply stops before changing anything (README, "First apply").
+# An app already installed is adopted only when identical to the pin (README,
+# "First apply").
 [bootstrap.packages."macos-app:utm"]
 version = "4.7.5"
 url = "https://github.com/utmapp/UTM/releases/download/v{{version}}/UTM.dmg"
@@ -41,8 +41,7 @@ owner = "root"
 group = "wheel"
 
 # Key-only ssh: with FileVault off and auto-login, the account password would
-# otherwise be all that guards it. macOS starts sshd per connection, so this
-# holds from the next one. `apply` checks a key login works before it runs.
+# otherwise be all that guards it. apply checks a key login works first.
 [bootstrap.directories."/etc/ssh/sshd_config.d"]
 
 [bootstrap.files."/etc/ssh/sshd_config.d/200-key-only.conf"]
@@ -53,17 +52,16 @@ KbdInteractiveAuthentication no
 owner = "root"
 group = "wheel"
 
-# UTM's own preferences. The quit policy only exists from UTM 5: there, a
-# macOS restart or logout powers Talos down instead of saving VM state. Never
-# set NoQuitConfirmation: it makes UTM kill running VMs on quit.
+# The quit policy only exists from UTM 5: a macOS restart or logout then
+# powers Talos down instead of saving VM state. Never set NoQuitConfirmation:
+# it makes UTM kill running VMs on quit.
 [bootstrap.settings.macos.defaults."com.utmapp.UTM"]
 KeepRunningAfterLastWindowClosed = true
 PreventIdleSleep = true
 NoUsbPrompt = true
 QuitRunningVirtualMachinesPolicy = 1 # request power down
 
-# Lock the auto-logged-in session after a minute (with "require password
-# immediately", which only System Settings can set).
+# Lock the auto-logged-in session after a minute.
 [[bootstrap.settings.macos.defaults_entries]]
 domain = "com.apple.screensaver"
 key = "idleTime"
@@ -71,7 +69,7 @@ value = 60
 host = "current"
 
 # utmctl refuses to work over ssh, so the three vm.sh agents run in the desktop
-# session. Every minute: start the VM if it is not running.
+# session. This one starts the VM whenever it is not running.
 [bootstrap.macos.launchd.agents.edge-vm]
 program = "/bin/sh"
 args = ["/usr/local/libexec/edge-mac/vm.sh", "up"]
@@ -80,15 +78,15 @@ start_interval = 60
 stdout_path = "~/Library/Logs/edge-mac.log"
 stderr_path = "~/Library/Logs/edge-mac.log"
 
-# On demand only: `vm.sh request-stop` kickstarts it from ssh.
+# On demand: `mise run //hosts/edge-mac:vm:stop` kickstarts it.
 [bootstrap.macos.launchd.agents.edge-vm-stop]
 program = "/bin/sh"
 args = ["/usr/local/libexec/edge-mac/vm.sh", "stop"]
 stdout_path = "~/Library/Logs/edge-mac.log"
 stderr_path = "~/Library/Logs/edge-mac.log"
 
-# On demand only: `mise run //hosts/edge-mac:reboot` kickstarts it. It restarts
-# through the one sudoers rule the final hook installs.
+# On demand: `mise run //hosts/edge-mac:reboot` kickstarts it. It restarts the
+# Mac through the sudoers rule of the final hook.
 [bootstrap.macos.launchd.agents.edge-reboot]
 program = "/bin/sh"
 args = ["/usr/local/libexec/edge-mac/vm.sh", "reboot"]
@@ -102,8 +100,7 @@ args = ["-W", "-g", "-j", "-a", "/Applications/BlueBubbles.app"]
 keep_alive = true
 throttle_interval = 60
 
-# mise has no power or system-wide settings. One pmset key per call: a key this
-# model lacks must not drop the others.
+# One pmset key per call: a key this model lacks must not drop the others.
 [bootstrap.hooks.final]
 description = "Never sleep (lid closed included); no self-installing macOS updates; passwordless restart"
 run = '''

@@ -6,8 +6,7 @@ resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
 configMapGenerator:
-  # The edge node's config, as Flux has it. A new file is listed here and in
-  # the CronJob's arguments (helmrelease.yaml), which decide what is applied.
+  # A new file is listed here and in the CronJob's arguments.
   - name: talos-edge-config
     files:
       - ../../../../../../talos/edge/machineconfig.yaml

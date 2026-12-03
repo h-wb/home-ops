@@ -1,7 +1,6 @@
 ---
-# The UTM VM on the edge Mac: no extensions needed, only the clock fixes a
-# VM on that host needs.
+# A UTM VM on an Intel Mac: without these the clock falls back to acpi_pm.
 customization:
   extraKernelArgs:
-    - tsc=nowatchdog # UTM/HVF VM: host stalls trip the watchdog and pin acpi_pm
-    - tsc_early_khz=2903960 # UTM/HVF VM: boot-time TSC calibration fails and falls back to acpi_pm
+    - tsc=nowatchdog # host stalls trip the watchdog
+    - tsc_early_khz=2903960 # boot-time calibration fails
