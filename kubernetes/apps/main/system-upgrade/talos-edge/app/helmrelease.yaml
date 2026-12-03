@@ -1,8 +1,8 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# GitOps for the Talos-only edge node (talos/edge). Every 10 minutes one
+# GitOps for the edge node (talos/edge/README.md). Every 10 minutes one
 # `talosctl apply-config` sends the node the config Flux delivers (the
-# talos-edge-config ConfigMap) with the secrets patch on top
+# talos-edge-config ConfigMap) with the secret patches on top
 # (externalsecret.yaml). An unchanged config is a no-op on the node, so a
 # merged change, a rotated secret and drift all converge the same way, and a
 # failed run raises KubeJobFailed. To run it now:
@@ -61,11 +61,13 @@ spec:
               - &node 192.168.18.44
               - --endpoints
               - *node
+              # This list is what is on the node: each file of talos/edge
+              # (/config), followed by its secret patch when it has one
+              # (/secrets). A container that is not listed is not on the node.
               - --file=/config/machineconfig.yaml
-              # One patch per container (/config), followed by its secret
-              # environment when it has one (/secrets). A container that is
-              # not listed is not on the node.
+              - --config-patch=@/secrets/machine.yaml
               - --config-patch=@/config/backup.yaml
+              - --config-patch=@/secrets/kopia.yaml
               - --config-patch=@/config/home-assistant.yaml
               - --config-patch=@/config/mosquitto.yaml
               - --config-patch=@/config/node-exporter.yaml
@@ -75,7 +77,6 @@ spec:
               - --config-patch=@/config/volumes.yaml
               - --config-patch=@/config/zigbee2mqtt.yaml
               - --config-patch=@/secrets/zigbee2mqtt.yaml
-              - --config-patch=@/secrets/secrets.yaml
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true

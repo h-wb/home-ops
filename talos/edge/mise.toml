@@ -1,7 +1,7 @@
-# Edge as Talos only. Not a CLUSTER for the //talos tasks: the node has its
-# own Talos keys and no Kubernetes, and the CronJob on main applies its config
-# (kubernetes/apps/main/system-upgrade/talos-edge). These tasks are the
-# workstation side: create the keys, install the node, look at it.
+# The workstation side of the edge node (README.md): create its keys, install
+# it, look at it. Not a CLUSTER for the //talos tasks: the node has its own
+# Talos keys and no Kubernetes, and the CronJob on main applies its config
+# (kubernetes/apps/main/system-upgrade/talos-edge).
 #
 # The keys and the admin talosconfig live in the BWS item talos-edge; the
 # tasks read them back from the Secret External Secrets makes of it on main,
@@ -26,11 +26,9 @@ root="$(git rev-parse --show-toplevel)"
 item=talos-edge
 BWS_ACCESS_TOKEN="$(fnox get -c "$root/fnox.toml" BWS_ACCESS_TOKEN)"
 export BWS_ACCESS_TOKEN
-secrets="$(bws secret list)"
-project="$(jq -r '.[] | select(.key == "litellm") | .projectId' <<<"$secrets" | head -1)"
+secrets="$(bws secret list "${BWS_PROJECT_ID}")"
 existing="$(jq -r --arg k "$item" '.[] | select(.key == $k) | .id' <<<"$secrets" | head -1)"
 old="$(jq -c --arg k "$item" '[.[] | select(.key == $k) | .value | fromjson][0] // {}' <<<"$secrets")"
-[ -n "$project" ] || { mise //:log error "Could not find the BWS project (via the litellm item)"; exit 1; }
 
 # A fresh bundle, with the node's existing keys put back when there are any.
 bundle="$(talosctl gen secrets --output-file - | OLD="$old" yq '
@@ -47,16 +45,16 @@ value="$(jq -cn --argjson old "$old" --arg talosconfig "$talosconfig" \
 if [ -n "$existing" ]; then
     bws secret edit "$existing" --value "$value" >/dev/null
 else
-    bws secret create "$item" "$value" "$project" \
+    bws secret create "$item" "$value" "${BWS_PROJECT_ID}" \
         --note "The edge node's Talos keys and admin talosconfig (mise run //talos/edge:secrets)" >/dev/null
 fi
 mise //:log info "Stored BWS item" item "$item" keys "$([ "$old" = "{}" ] && echo new || echo kept)" talosconfig "valid one year"
 '''
 
 [tasks.apply]
-description = "Apply the edge node's config by hand, exactly as the CronJob does: the first install (--insecure), or a diff (--dry-run)"
+description = "Apply the edge node's config by hand, exactly as the CronJob does: a diff (--dry-run), or the first install (--insecure, with the address the new machine got)"
 usage = '''
-arg "<node>" help="Node IP"
+arg "[node]" help="Node IP (default: the node's address in machineconfig.yaml)"
 flag "--insecure" help="Apply over a maintenance-mode (insecure) connection"
 flag "--dry-run" help="Show what would change"
 '''
@@ -64,10 +62,11 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 cd "{{config_root}}"
+node="${usage_node:-$(mise run //talos/edge:_node)}"
 secret() { kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath="{.data.$1}" | base64 -d; }
 # The CronJob's own arguments are the list of what is on the node: its
 # /config files are the ones here, its /secrets files are keys of the Secret.
-args=(--nodes "${usage_node}" --endpoints "${usage_node}")
+args=(--nodes "${node}" --endpoints "${node}")
 keys=()
 while read -r arg; do
     case "${arg}" in
@@ -83,10 +82,18 @@ talosctl apply-config --talosconfig <(secret talosconfig) "${args[@]}" \
 '''
 
 [tasks.talosctl]
-description = "talosctl against the edge node with its own talosconfig, e.g. -- -n <node> -e <node> dashboard"
+description = "talosctl against the edge node with its own talosconfig, e.g. -- dashboard"
 raw_args = true
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-talosctl --talosconfig <(kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath='{.data.talosconfig}' | base64 -d) "$@"
+node="$(mise run //talos/edge:_node)"
+talosctl --talosconfig <(kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath='{.data.talosconfig}' | base64 -d) \
+    --nodes "${node}" --endpoints "${node}" "$@"
 '''
+
+[tasks._node]
+description = "The node's own address, from machineconfig.yaml (private)"
+hide = true
+quiet = true
+run = '''yq 'select(.machine) | .machine.network.interfaces[0].addresses[0] | sub("/.*"; "")' "{{config_root}}/machineconfig.yaml"'''

@@ -1,7 +1,9 @@
 ---
 # Talos logs (machine.logging sends them to 127.0.0.1:6050) to main's
 # VictoriaLogs, and node metrics to main's Prometheus, both over the tailnet.
-# Disk buffers keep what the node produces while the link is down.
+# Disk buffers keep what the node produces while the link is down. The node is
+# named in the config, not read from the container: a container keeps the
+# hostname the node had when the container was created.
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: vector
@@ -33,7 +35,7 @@ contents: |
     talos_host:
       type: remap
       inputs: [talos]
-      source: .host = get_hostname!()
+      source: .host = "edge"
     node_labels:
       type: remap
       inputs: [node]
@@ -43,7 +45,7 @@ contents: |
         .tags = filter(object(.tags) ?? {}) -> |_key, value| { value != "" }
         .tags.cluster = "edge"
         .tags.job = "node-exporter"
-        .tags.instance = get_hostname!()
+        .tags.instance = "edge"
   sinks:
     victorialogs:
       type: http

@@ -125,7 +125,7 @@ The alternative solution to these two problems would be to host a Kubernetes clu
 
 ### Edge Node
 
-A single Talos VM runs in UTM on an [Intel Mac](hosts/edge-mac/README.md), with no Kubernetes: its apps are [Talos Containers](talos/edge/containers), applied from Git by a [CronJob](kubernetes/apps/main/system-upgrade/talos-edge/app/helmrelease.yaml) on `main`.
+A single Talos VM runs in UTM on an [Intel Mac](hosts/edge-mac/README.md), with no Kubernetes: its apps are Talos Containers, applied from Git by a CronJob on `main`. See [talos/edge](talos/edge/README.md).
 
 ### Supporting Hardware
 

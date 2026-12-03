@@ -12,7 +12,7 @@ Private data only reaches trusted models. This repository is public and general:
 - [`.mise.toml`](.mise.toml): tool versions, environment and tasks; [bootstrap and secret tools](kubernetes/apps/main/external-secrets/external-secrets/app/README.md#bootstrap-and-local-secret-tools): fnox, Proton Pass, Bitwarden and local `age.key`.
 - See the [README](README.md#kubernetes) for the cluster topology and platform stack.
 
-`CLUSTER` selects `KUBECONFIG`, `TALOSCONFIG` and the apps tree seen by mise; `main` is the default and the only cluster. The edge site is one Talos node with no Kubernetes ([talos/edge](talos/edge/mise.toml)): its apps are Talos Containers, and the `talos-edge` CronJob on main applies its config from Git.
+`CLUSTER` selects `KUBECONFIG`, `TALOSCONFIG` and the apps tree seen by mise; `main` is the default and the only cluster. The edge site is one Talos node with no Kubernetes ([talos/edge](talos/edge/README.md)): its apps are Talos Containers, and the `talos-edge` CronJob on main applies its config from Git.
 
 ## GitOps
 

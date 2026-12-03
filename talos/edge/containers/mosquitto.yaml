@@ -1,7 +1,9 @@
 ---
-# Talos rewrites this file without restarting the container, and mosquitto
-# does not reload it: after a change here, restart the container
-# (`talosctl restart --namespace taloscontainers mosquitto`) or reboot.
+# Mosquitto, the MQTT broker between Zigbee2MQTT and Home Assistant, on 1883.
+# Talos rewrites its config file without restarting the container, and
+# mosquitto does not reload it: after a change to the file, restart the
+# container (`talosctl restart --namespace taloscontainers mosquitto`) or
+# reboot.
 apiVersion: v1alpha1
 kind: EtcFileConfig
 name: mosquitto.conf
@@ -22,7 +24,7 @@ image: public.ecr.aws/docker/library/eclipse-mosquitto:2.0.23@sha256:6a332cc7a8d
 runAs: { uid: 1000, gid: 100 }
 environment:
   - TZ=America/Toronto
-network: { mode: host } # 1883 on the node IP
+network: { mode: host }
 mounts:
   - volume: { name: mosquitto, destination: /data }
   - hostPath:

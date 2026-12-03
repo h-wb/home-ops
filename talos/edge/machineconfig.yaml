@@ -1,10 +1,8 @@
 ---
-# Edge as Talos only: no Kubernetes, no etcd. The apps run as Talos Containers
-# (containers/), so they start from the node's own config with or without the
-# internet. Plain YAML with no secrets: the node's Talos keys and the apps'
-# secrets are one more patch, rendered by the talos-edge ExternalSecret on
-# main, whose CronJob applies all of it
-# (kubernetes/apps/main/system-upgrade/talos-edge).
+# The edge node: Talos with no Kubernetes and no etcd. Its apps are Talos
+# Containers (containers/), so they start from the node's own config with or
+# without the internet. Plain YAML with no secrets: those are patches rendered
+# on main, where a CronJob applies all of it. See README.md.
 version: v1alpha1
 machine:
   type: controlplane
@@ -22,7 +20,6 @@ machine:
     diskSelector:
       model: QEMU HARDDISK
     image: factory.talos.dev/metal-installer/8749f901226c7d7aaf15258fff026f84c0a6db306a70c95af8653b2b11ade74f:v1.15.0-beta.1
-    wipe: false
   network:
     hostname: edge
     # One address each for the node itself (.44), Home Assistant (.77) and
@@ -44,16 +41,14 @@ machine:
       - 1.0.0.1
     disableSearchDomain: true
   sysctls:
-    fs.inotify.max_user_instances: "8192"
-    fs.inotify.max_user_watches: "1048576"
-    net.core.default_qdisc: fq
-    net.ipv4.ip_forward: "1" # tailscale subnet router
-    net.ipv6.conf.all.forwarding: "1" # tailscale subnet router
-    net.ipv4.tcp_congestion_control: bbr
+    # The tailscale container routes the LAN (containers/tailscale.yaml).
+    net.ipv4.ip_forward: "1"
+    net.ipv6.conf.all.forwarding: "1"
   udev:
     rules:
-      # The Zigbee dongle (ZBT-2), for zigbee2mqtt: group 100, the apps' group,
-      # so it can open the dongle and write its data with the same group.
+      # The Zigbee dongle (ZBT-2) belongs to group 100, the apps' group: a
+      # Talos Container has one group, and zigbee2mqtt needs it for both the
+      # dongle and its data.
       - SUBSYSTEM=="tty", ATTRS{serial}=="E072A1D7AD60", GROUP="100", MODE="0660"
 # Empty, with no Kube* documents: Talos runs without Kubernetes or etcd.
 cluster: {}

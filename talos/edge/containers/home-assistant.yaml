@@ -1,6 +1,6 @@
 ---
-# Never depend on `time`: without the internet NTP never syncs and the
-# container would never start (tested on the edge VM, 2026-11-30).
+# Home Assistant, on 8123. It does not wait for `time`: without the internet
+# NTP never syncs, and the container would never start.
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: home-assistant
@@ -8,7 +8,7 @@ image: ghcr.io/joryirving/home-assistant:2026.12.0@sha256:9a258838288dabdd0306a9
 runAs: { uid: 1000, gid: 100 }
 environment:
   - TZ=America/Toronto
-network: { mode: host } # 8123 on the node IP; discovery sees the LAN
+network: { mode: host } # discovery sees the LAN
 mounts:
   - volume: { name: home-assistant, destination: /config }
   - volume: { name: home-assistant-venv, destination: /config/.venv }
