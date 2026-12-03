@@ -129,27 +129,6 @@ gum confirm "Shutdown node ${usage_node}?" --default="No" && \
     talosctl -n "${usage_node}" shutdown --force "$@" || exit 0
 '''
 
-[tasks.upgrade-k8s]
-description = "Upgrade Kubernetes version on the cluster"
-usage = '''
-arg "<version>" help="Kubernetes version to upgrade to (e.g. 1.33.1)"
-'''
-run = '''
-controller=$(talosctl config info -o yaml | yq -e '.endpoints[0]')
-talosctl -n "${controller}" upgrade-k8s --to "${usage_version}"
-'''
-
-[tasks."node:upgrade"]
-description = "Upgrade Talos version on a node"
-usage = '''
-arg "<node>" env="NODE" help="Node IP/hostname to upgrade"
-complete "node" run="talosctl config info -o yaml | yq '.nodes[]'"
-'''
-run = '''
-image=$(mise run "//talos:machine:image")
-talosctl -n "${usage_node}" upgrade -i "${image}" -m powercycle --timeout=10m "$@"
-'''
-
 [tasks."machine:controller"]
 description = "Check if node is a controller"
 hide = true
@@ -170,12 +149,4 @@ for n in ${endpoints}; do
     mise //:log info "Defragmenting etcd..." stage "$0" node "$n"
     talosctl -n "$n" etcd defrag
 done
-'''
-
-[tasks."machine:image"]
-description = "Get machine image from config"
-hide = true
-run = '''
-mise run //:template "${TALOS_DIR}/machineconfig.yaml.j2" | \
-    yq -e 'select(.machine) | .machine.install.image'
 '''
