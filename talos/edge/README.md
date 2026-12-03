@@ -240,7 +240,8 @@ from Proton Pass, so they run on a workstation only.
 From the repository root, `CLUSTER=edge` points the other shared `//talos`
 tasks at the node too (`node:reboot`, `node:shutdown`, `download-image`). They
 use main's talosctl (1.14); the edge's own tasks, and a shell in this folder,
-use 1.15. `node:upgrade` is not for the edge yet (HOMEL-185).
+use 1.15. Upgrades of Talos and Kubernetes on main are tuppr's
+(`system-upgrade/tuppr`); the edge node has no upgrade path yet (HOMEL-185).
 
 ## What it does not do yet
 
