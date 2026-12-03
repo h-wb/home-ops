@@ -7,6 +7,17 @@ TALOS_DIR = "{{config_root}}"
 TALOSCONFIG = "{{config_root}}/talosconfig"
 KUBECONFIG = "{{env.HOME}}/.kube/main.yaml"
 
+[tasks."certs:valid"]
+description = "Succeed when this workstation's talosconfig and kubeconfig last 30 more days"
+hide = true
+quiet = true
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+yq -r '.contexts[].crt' "${TALOSCONFIG}" | head -1 | mise run //talos:cert:fresh 2>/dev/null
+yq -r '.users[0].user."client-certificate-data"' "${KUBECONFIG}" | mise run //talos:cert:fresh 2>/dev/null
+'''
+
 [tasks."certs:gen"]
 description = "Issue a talosconfig and a kubeconfig for this workstation"
 run = [{ task = "//talos:gen-talosconfig" }, { task = "//bootstrap:kubeconfig" }]
