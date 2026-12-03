@@ -48,7 +48,7 @@ spec:
           routines:
             image: &image
               repository: docker.io/nousresearch/hermes-agent
-              tag: v0.23.4@sha256:ef0650d523ee1b5ab32c779acabc446d9936869a9932591553688a62bcf0c42f
+              tag: v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
             command: ["/bin/sh", "/opt/hermes-routines/src/sync.sh"]
             env:
               HERMES_HOME: &home /data/hermes
