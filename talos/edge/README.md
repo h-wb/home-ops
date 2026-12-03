@@ -212,8 +212,21 @@ came back next to the journal files of an older copy and was unreadable.
 5. Restore the three volumes as above. Zigbee2MQTT does not start on an empty
    volume: it would form a new Zigbee network.
 
-`mise run //talos/edge:secrets` is only for new keys or a new admin
-certificate, which lasts a year.
+## Keys and talosconfig
+
+The node has its own Talos keys, apart from the main cluster's, in the
+Bitwarden item `talos-edge`. The CronJob reads them through External Secrets:
+it sends the CA and token inside every config, and connects with the
+talosconfig signed by that CA.
+
+| Task                                | When                                                       |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `mise run //talos/edge:renew-certs` | Before the talosconfig expires, once a year (HOMEL-186)    |
+| `mise run //talos/edge:keys:create` | Only for a node built from nothing; it never replaces keys |
+
+The talosconfig is yours and the CronJob's: when it expires, every run fails
+with `KubeJobFailed`. Both tasks need the Bitwarden token from Proton Pass, so
+they run on a workstation only.
 
 ## What it does not do yet
 
