@@ -7,10 +7,10 @@ enabled = true
 [providers.protonpass]
 type = "proton-pass"
 vault = "Machines"
-# Offered when there is no session, in a terminal only: logs this repo's
-# session in with its own agent token from the macOS Keychain. Pods are
-# logged in by dotfiles when they start.
-auth_command = 'PROTON_PASS_PERSONAL_ACCESS_TOKEN="$(security find-generic-password -s pass-cli-home-ops -a "$(id -un)" -w)" pass-cli login'
+# Offered when there is no session, in a terminal only: dotfiles logs in the
+# repo's session (PROTON_PASS_LOGIN_SESSION in .mise.toml) with that
+# session's own token. Pods are logged in by dotfiles when they start.
+auth_command = "mise run proton:login"
 
 [secrets]
 BITWARDEN_KUBERNETES_TOKEN = { provider = "protonpass", value = "pass://Machines/homeops-bootstrap/bitwarden-kubernetes-token" }
