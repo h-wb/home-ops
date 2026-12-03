@@ -130,9 +130,9 @@ never starts while the internet is down.
 - Metrics: Prometheus, `cluster="edge"`, from node-exporter.
 - Health: Gatus probes Home Assistant, Mosquitto and Zigbee2MQTT in its `edge`
   group; `GatusEndpointDown` fires when one stays down.
-- From a workstation, with the talosconfig in this folder (`certs:gen` issues
-  one, once per workstation). They do not go through main, so they work while
-  main is down:
+- From a workstation, with the talosconfig in this folder. The first of them
+  issues it (`certs:gen`, skipped while the file lasts 30 more days). They do
+  not go through main, so they work while main is down:
 
   | Task                                       | Shows or does                                     |
   | ------------------------------------------ | ------------------------------------------------- |
@@ -224,14 +224,16 @@ from them lives in two places: `talos/edge/talosconfig` on your workstation
 (ignored by Git), and the same item, where the CronJob reads it. The CronJob
 also sends the CA and token inside every config.
 
-| Task                                        | When                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `mise run //talos/edge:certs:gen`           | Once per workstation, to get a talosconfig here                                             |
-| `CLUSTER=edge mise run //talos:renew-certs` | Once a year, before it expires (HOMEL-186): issue, show the expiry, save it for the CronJob |
-| `mise run //talos/edge:keys:create`         | Only for a node built from nothing; it never replaces keys                                  |
+| Task                                                | When                                                                              |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `CLUSTER=edge mise run //talos:renew-certs`         | Any time: it does nothing while the CronJob's copy lasts 30 more days (HOMEL-186) |
+| `CLUSTER=edge mise run --force //talos:renew-certs` | To replace a talosconfig before then                                              |
+| `mise run //talos/edge:keys:create`                 | Only for a node built from nothing; it never replaces keys                        |
 
 `renew-certs` is the same task as main's: each cluster's folder supplies its
-`certs:gen` and `certs:save`. When the talosconfig in Bitwarden expires, every
+`certs:valid`, `certs:gen` and `certs:save`. Main's checks the talosconfig and
+kubeconfig on this workstation; the edge's checks the copy in main's Secret,
+the one the CronJob uses. When the talosconfig in Bitwarden expires, every
 CronJob run fails with `KubeJobFailed`. These tasks need the Bitwarden token
 from Proton Pass, so they run on a workstation only.
 

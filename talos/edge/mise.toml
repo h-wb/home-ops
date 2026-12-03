@@ -36,18 +36,17 @@ description = "Restart a container on the edge node, e.g. after a change to its 
 usage = 'arg "<container>" help="Its name, e.g. mosquitto"'
 run = 'mise run //talos/edge:talosctl -- restart --namespace taloscontainers "${usage_container}"'
 
+# The other node tasks go through this one, so a workstation without a
+# talosconfig gets one on first use.
 [tasks.talosctl]
 description = "Run talosctl against the edge node, e.g. -- dashboard"
+depends = [":certs:gen"]
 raw_args = true
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-[[ -f "${TALOSCONFIG}" ]] || mise //:log fatal "No talosconfig on this workstation: mise run //talos/edge:certs:gen"
-talosctl "$@"
-'''
+run = "talosctl"
 
 [tasks.apply]
 description = "Apply the node's config by hand, as the CronJob does: --dry-run for a diff, --insecure with an address for a first install"
+depends = [":certs:gen"]
 usage = '''
 arg "[node]" help="Node IP (default: the node's address in machineconfig.yaml)"
 flag "--insecure" help="Apply over a maintenance-mode (insecure) connection"
@@ -89,12 +88,26 @@ jq -cn --arg crt "$(yq '.certs.os.crt' <<<"$bundle")" --arg key "$(yq '.certs.os
     --arg token "$(yq '.trustdinfo.token' <<<"$bundle")" \
     '{MACHINE_CA_CRT: $crt, MACHINE_CA_KEY: $key, MACHINE_TOKEN: $token}' | mise run //talos/edge:item:save
 mise //:log info "Created the node's keys" item talos-edge
-CLUSTER=edge mise run //talos:renew-certs
+# A talosconfig left here from older keys would otherwise be kept.
+rm -f "${TALOSCONFIG}"
+CLUSTER=edge mise run --force //talos:renew-certs
 '''
 
-# certs:gen and certs:save are the edge's steps of //talos:renew-certs.
+# The edge's steps of //talos:renew-certs. What matters is the CronJob's copy,
+# in main's Secret; this workstation's file is renewed when it runs short.
+[tasks."certs:valid"]
+description = "Succeed when the CronJob's talosconfig lasts 30 more days"
+hide = true
+quiet = true
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+mise run //talos/edge:node:secret talosconfig | yq -r '.contexts[].crt' | head -1 | mise run //talos:cert:fresh 2>/dev/null
+'''
+
 [tasks."certs:gen"]
-description = "Issue a talosconfig for this workstation from the node's keys, valid a year"
+description = "Issue a talosconfig for this workstation from the node's keys, valid a year; skipped while this one lasts 30 more days"
+skip_if = "yq -r '.contexts[].crt' \"${TALOSCONFIG}\" 2>/dev/null | head -1 | mise run //talos:cert:fresh 2>/dev/null"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
