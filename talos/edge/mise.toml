@@ -81,7 +81,6 @@ talosctl apply-config "${args[@]}" \
 description = "Succeed when the CronJob's talosconfig lasts 30 more days"
 hide = true
 quiet = true
-depends = ["//:pass:login"]
 secrets = ["TALOS_EDGE_TALOSCONFIG"]
 run = '''
 #!/usr/bin/env bash
@@ -92,7 +91,6 @@ yq -r '.contexts[].crt' <<<"${TALOS_EDGE_TALOSCONFIG:-}" | head -1 | mise run //
 [tasks."certs:gen"]
 description = "Issue a talosconfig for this workstation from the node's keys, valid a year; skipped while this one lasts 30 more days"
 skip_if = "yq -r '.contexts[].crt' \"${TALOSCONFIG}\" 2>/dev/null | head -1 | mise run //talos:cert:fresh 2>/dev/null"
-depends = ["//:pass:login"]
 secrets = ["TALOS_EDGE_CA_CRT", "TALOS_EDGE_CA_KEY", "TALOS_EDGE_TOKEN"]
 run = [{ task = "//talos/edge:keys:check" }, '''
 #!/usr/bin/env bash
@@ -115,7 +113,6 @@ gum log -sl info "Issued a talosconfig" file "${TALOSCONFIG}"
 description = "Save this workstation's talosconfig in Bitwarden, where the CronJob on main reads it"
 hide = true
 confirm = "Replace the CronJob's talosconfig in Bitwarden (item talos-edge)?"
-depends = ["//:pass:login"]
 secrets = ["BWS_ACCESS_TOKEN", "TALOS_EDGE"]
 run = [{ task = "//talos/edge:keys:check" }, '''
 #!/usr/bin/env bash
@@ -131,7 +128,6 @@ gum log -sl info "Saved; the CronJob uses it within half an hour" item talos-edg
 description = "Fail unless the Bitwarden item talos-edge holds the node's keys"
 hide = true
 quiet = true
-depends = ["//:pass:login"]
 secrets = ["TALOS_EDGE"]
 run = '''
 #!/usr/bin/env bash
