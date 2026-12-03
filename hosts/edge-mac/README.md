@@ -91,14 +91,13 @@ not set them. The steps here still need a person.
 
 ## First apply
 
-The apps on the Mac were installed by hand, and the pins match them (UTM
-4.7.5, BlueBubbles 1.9.12). mise takes an app over only when it is identical
-to the pinned release; otherwise `apply` stops at the packages step with
-`cannot adopt`, before anything else changes. A BlueBubbles that has updated
-itself always differs: its updater uses another archive than the release's
-`.dmg`. Then quit the app,
-move it out of `/Applications` under a name not ending in `.app`, and apply
-again (for UTM, shut the VM down first). The VMs
+mise takes over a manually installed app only when it is identical to the
+pinned release; otherwise `apply` stops at the packages step with `cannot
+adopt`. A hand-installed UTM 4.7.5 will not match the 5.0.9 pin. A BlueBubbles
+that has updated itself also differs: its updater uses another archive than
+the release's `.dmg`. If adoption fails, quit the app, move it out of
+`/Applications` under a name not ending in `.app`, and apply again (for UTM,
+shut the VM down first). The VMs
 (`~/Library/Containers/com.utmapp.UTM`) and the BlueBubbles data
 (`~/Library/Application Support/bluebubbles-server`) are not in the bundle.
 A replaced app may need its permissions granted again.
@@ -109,11 +108,15 @@ override stays in the `final` hook because `SleepDisabled` is reported by
 
 ## Upgrading an app
 
-Change `version` and `sha256`, then:
+Change `version` and `sha256`, and verify that `url` resolves to the intended
+release tag. UTM 5.0.9 uses the reissued `v5.0.9-2` DMG.
 
-- UTM: `mise run //hosts/edge-mac:vm:stop`, then
-  `mise run //hosts/edge-mac:ssh -- killall UTM`, then `apply`. It reloads the agent, which opens the
-  new UTM and starts the VM. From UTM 5 the quit policy in the defaults
-  applies: a plain macOS restart then powers Talos down by itself.
+- UTM: run from the Mac's LAN, not through the VM's tailnet route. Run
+  `mise run //hosts/edge-mac:vm:stop`, then
+  `mise run //hosts/edge-mac:ssh -- killall UTM`, then
+  `mise run //hosts/edge-mac:apply`. It reloads the agent, which opens the new
+  UTM and starts the VM. Run `mise run //hosts/edge-mac:check` and confirm
+  Zigbee2MQTT is back online. UTM 5's quit policy requests a clean Talos
+  shutdown when UTM quits.
 - BlueBubbles: `apply`, then `mise run //hosts/edge-mac:ssh -- killall BlueBubbles`.
   The agent reopens it within a minute.
