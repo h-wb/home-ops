@@ -61,15 +61,23 @@ talosctl --talosconfig "${TALOS_DIR}/talosconfig" config node "${nodes[@]}"
 mise //:log info "Generated talosconfig" cluster "${CLUSTER}"
 '''
 
-# Each cluster's folder has its own two steps: certs:gen issues the
-# certificates on this workstation, certs:save puts them where they are read.
+# Each cluster's folder has its own steps: certs:valid says whether the
+# certificates in use last another 30 days, certs:gen issues new ones on this
+# workstation, certs:save puts them where they are read.
 [tasks.renew-certs]
-description = "Renew the admin certificates of $CLUSTER and save them where they are read from"
+description = "Renew the admin certificates of $CLUSTER and save them where they are read; skipped while they last 30 more days (mise run --force renews anyway)"
+skip_if = "mise run //talos/{{env.CLUSTER}}:certs:valid 2>/dev/null"
 run = [
   { task = "//talos/{{env.CLUSTER}}:certs:gen" },
   { task = "//talos:certs:expiry" },
   { task = "//talos/{{env.CLUSTER}}:certs:save" },
 ]
+
+[tasks."cert:fresh"]
+description = "Succeed when the base64 certificate on stdin lasts 30 more days; callers drop mise's error line"
+hide = true
+quiet = true
+run = "base64 -d | openssl x509 -noout -checkend 2592000 >/dev/null 2>&1"
 
 [tasks."certs:expiry"]
 description = "Print when the admin certificates of $CLUSTER expire"
