@@ -26,7 +26,6 @@ run = [{ task = "//talos:gen-talosconfig" }, { task = "//bootstrap:kubeconfig" }
 description = "Save the kubeconfig of $CLUSTER to Proton Pass, where the workstations render it from"
 hide = true
 confirm = "Write the new kubeconfig to Proton Pass (Machines/kubeconfig, field {{env.CLUSTER}})?"
-depends = ["//:pass:login"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail

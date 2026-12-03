@@ -89,7 +89,6 @@ run = """
 [tasks."ssh:agent"]
 description = "Serve the Proton Pass ssh keys on SSH_AUTH_SOCK"
 hide = true
-depends = ["//:pass:login"]
 run = """
 ssh-add -l >/dev/null 2>&1 && exit 0
 pass-cli ssh-agent daemon stop >/dev/null 2>&1 || true

@@ -17,7 +17,7 @@ SOPS_AGE_KEY_FILE = "{{config_root}}/age.key"
 TALOSCONFIG = "{{config_root}}/talos/{{env.CLUSTER}}/talosconfig"
 TALOS_DIR = "{{config_root}}/talos/{{env.CLUSTER}}"
 # This repo's Proton Pass session: the machine's when it names one (a pod's),
-# else home-ops. dotfiles' proton:login logs it in (fnox.toml, auth_command).
+# else home-ops. dotfiles' proton:login logs it in (the enter hook below).
 PROTON_PASS_LOGIN_SESSION = "{{ vars.pass_session | default(value='home-ops') }}"
 PROTON_PASS_SESSION_DIR = "{{env.HOME}}/.local/state/pass-cli/{{ vars.pass_session | default(value='home-ops') }}"
 PROTON_PASS_AGENT_REASON = "home-ops fnox"
@@ -69,6 +69,10 @@ uv = "latest"
 
 [hooks]
 postinstall = "hk install --mise"
+# Logs this repo's Proton Pass session in when a shell with `mise activate`
+# enters the repo; dotfiles' proton:login reads PROTON_PASS_LOGIN_SESSION and
+# does nothing while the session is valid. Pods are logged in when they start.
+enter = { task = "proton:login" }
 
 [tasks.lint]
 description = "Check formatting and lint everything with hk"
@@ -80,7 +84,6 @@ run = "hk fix --all"
 
 [tasks.template]
 description = "Render a minijinja template with fnox/ProtonPass secrets injected"
-depends = ["pass:login"]
 quiet = true
 dir = "{{config_root}}"
 run = '''
@@ -90,17 +93,6 @@ usage = '''
 arg "<input>" help="Template file to render"
 arg "[args]" help="Extra args passed to minijinja-cli" var=#true
 '''
-
-# Until fnox offers its own login (auth_command in fnox.toml) for pass-cli's
-# "there is no session", which it does not recognise yet: secret-reading tasks
-# log the session in first. Does nothing when the session is valid.
-[tasks."pass:login"]
-description = "Log this repo's Proton Pass session in with dotfiles' proton:login, if present"
-depends = [
-  { task = "proton:login", args = [
-    "{{ env.PROTON_PASS_LOGIN_SESSION }}",
-  ], optional = true },
-]
 
 [tasks.encrypt]
 description = "Encrypt SOPS file(s) in place (skips already-encrypted)"
