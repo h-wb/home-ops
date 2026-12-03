@@ -28,17 +28,19 @@ and no mise of its own. `diff` shows what `apply` would change.
 | macOS defaults          | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs |
 | macOS host checks       | FileVault is off and the desktop user is set to log in automatically                                                 |
 | agent `edge-vm`         | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                             |
-| agent `edge-reboot`     | On demand, kickstarted over ssh: stop the VM cleanly, then restart the Mac                                           |
+| agent `edge-reboot`     | On demand, kickstarted over ssh: quit UTM (powers the VMs down), then restart the Mac                                |
 | agent `bluebubbles`     | Keeps BlueBubbles open                                                                                               |
 | sshd drop-in            | Key-only login                                                                                                       |
 | `final` hook            | Keep the Mac awake with the lid closed; install a validated sudoers rule for `reboot`                                |
 | `[doctor.checks]`       | Check the lid-closed override, SSH, the reboot rule and the running services                                         |
 
-`files/vm.sh` is installed to `/usr/local/libexec/edge-mac`; the VM name is a
-`[var]`. `utmctl` works over ssh once macOS allows ssh to control UTM (Once by
-hand, step 7), so `vm:stop` runs it directly. Restarting the Mac stays a
-LaunchAgent that ssh only kickstarts: from the tailnet the ssh session drops
-with the VM, and a detached process does not outlive an ssh session.
+No script is installed: the agents and `vm:stop` call `utmctl` and
+`osascript` directly. Both work over ssh once macOS allows ssh to control UTM
+(Once by hand, step 7). Quitting UTM is the clean stop: its quit policy powers
+the VMs down first, and cancels the quit with an alert on the Mac if they are
+still up after 45 seconds. Restarting the Mac stays an agent that ssh only
+kickstarts: from the tailnet the ssh session drops with the VM, and a detached
+process does not outlive an ssh session.
 
 | Task        | What it does                                                                     |
 | ----------- | -------------------------------------------------------------------------------- |
@@ -46,7 +48,7 @@ with the VM, and a detached process does not outlive an ssh session.
 | `logs`      | The end of the Mac's log of VM starts, stops and restarts                        |
 | `diff`      | What `apply` would change                                                        |
 | `apply`     | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
-| `vm:stop`   | Stops the VM cleanly; `apply` or a login starts it again                         |
+| `vm:stop`   | Quits UTM, which stops the VMs cleanly; `apply` or a login starts them again     |
 | `reboot`    | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes |
 | `ssh`       | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`              |
 | `ssh:setup` | Installs the ssh key on a Mac that does not have it yet                          |
@@ -117,10 +119,8 @@ release tag. UTM 5.0.9 uses the reissued `v5.0.9-2` DMG.
 
 - UTM: run from the Mac's LAN, not through the VM's tailnet route. Run
   `mise run //hosts/edge-mac:vm:stop`, then
-  `mise run //hosts/edge-mac:ssh -- killall UTM`, then
   `mise run //hosts/edge-mac:apply`. It reloads the agent, which opens the new
   UTM and starts the VM. Run `mise run //hosts/edge-mac:check` and confirm
-  Zigbee2MQTT is back online. UTM 5's quit policy requests a clean Talos
-  shutdown when UTM quits.
+  Zigbee2MQTT is back online.
 - BlueBubbles: `apply`, then `mise run //hosts/edge-mac:ssh -- killall BlueBubbles`.
   The agent reopens it within a minute.

@@ -41,13 +41,23 @@ secrets = ["EDGE_MAC"]
 usage = 'flag "-n --lines <lines>" default="30" help="How many lines"'
 run = '''{{ vars.ssh }} "$EDGE_MAC" "tail -n ${usage_lines} Library/Logs/edge-mac.log"'''
 
+# Quits UTM, which powers the VMs down first (its quit policy). Booting the
+# edge-vm agent out keeps it from opening UTM again.
 [tasks."vm:stop"]
-description = "Shut the Talos VM down cleanly; apply or a login starts it again"
+description = "Shut the VMs down cleanly and quit UTM; apply or a login starts them again"
 depends = [":ssh:agent"]
 secrets = ["EDGE_MAC"]
-run = '''{{ vars.ssh }} "$EDGE_MAC" 'sh /usr/local/libexec/edge-mac/vm.sh stop' '''
+run = """
+{{ vars.ssh }} "$EDGE_MAC" '
+launchctl bootout "gui/$(id -u)/dev.mise.edge-vm" 2>/dev/null
+osascript -e "quit app \\"UTM\\""
+for _ in $(seq 30); do pgrep -xq UTM || exit 0; sleep 2; done
+echo "UTM did not quit: see the alert on the Mac" >&2
+exit 1
+'
+"""
 
-# reboot kickstarts an agent: from the tailnet, ssh drops with the VM (files/vm.sh).
+# reboot kickstarts an agent: from the tailnet, ssh drops with the VM.
 [tasks.reboot]
 description = "Shut the Talos VM down cleanly, then restart the edge Mac"
 depends = [":ssh:agent"]

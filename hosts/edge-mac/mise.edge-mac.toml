@@ -4,6 +4,7 @@ min_version = { hard = "2026.11.16" }
 
 [vars]
 vm_name = "edge" # the Talos-only node (talos/edge)
+utmctl = "/Applications/UTM.app/Contents/MacOS/utmctl"
 
 # Pinned GitHub releases; sha256 is the asset's `digest` in the release API.
 # An app already installed is adopted only when identical to the pin (README,
@@ -23,23 +24,6 @@ url = "https://github.com/BlueBubblesApp/bluebubbles-server/releases/download/v{
 sha256 = "6858a914e3d2e7fd40b1ecf5d24ea4789ea0e33af6b3ad2bf1a940e090abff57"
 artifact = "BlueBubbles.app"
 adopt = true
-
-[bootstrap.directories."/usr/local/libexec"]
-[bootstrap.directories."/usr/local/libexec/edge-mac"]
-
-# What files/vm.sh sources.
-[bootstrap.files."/usr/local/libexec/edge-mac/config.env"]
-template = true
-content = """
-VM_NAME={{ vars.vm_name }}
-"""
-owner = "root"
-group = "wheel"
-
-[bootstrap.files."/usr/local/libexec/edge-mac/vm.sh"]
-source = "files/vm.sh"
-owner = "root"
-group = "wheel"
 
 # Key-only ssh: with FileVault off and auto-login, the account password would
 # otherwise be all that guards it. apply checks a key login works first.
@@ -93,20 +77,35 @@ value = 60
 host = "current"
 
 # UTM has no setting to start a VM, so this agent starts it whenever it is
-# not running.
+# not running. utmctl opens UTM if needed, and UTM reconnects the dongle it has
+# saved for the VM. `start` on a running VM is an error, hence the status.
 [bootstrap.macos.launchd.agents.edge-vm]
 program = "/bin/sh"
-args = ["/usr/local/libexec/edge-mac/vm.sh", "up"]
+args = [
+  "-c",
+  "[ \"$({{ vars.utmctl }} status {{ vars.vm_name }})\" = started ] || { {{ vars.utmctl }} start {{ vars.vm_name }} && date '+%F %T started {{ vars.vm_name }}'; }",
+]
 run_at_load = true
 start_interval = 60
 stdout_path = "~/Library/Logs/edge-mac.log"
 stderr_path = "~/Library/Logs/edge-mac.log"
 
-# On demand: `mise run //hosts/edge-mac:reboot` kickstarts it. It restarts the
-# Mac through the sudoers rule of the final hook.
+# On demand: `mise run //hosts/edge-mac:reboot` kickstarts it. An agent, not
+# ssh: from the tailnet the ssh session drops with the VM. Quitting UTM powers
+# the VMs down (the quit policy above) and is cancelled if they are still up
+# after 45 seconds; only then does the Mac restart, through the sudoers rule of
+# the final hook. `shutdown`, not System Events: that waits for an unlocked
+# session and any app (FaceTime) can veto it.
 [bootstrap.macos.launchd.agents.edge-reboot]
 program = "/bin/sh"
-args = ["/usr/local/libexec/edge-mac/vm.sh", "reboot"]
+args = ["-c", """
+launchctl bootout "gui/$(id -u)/dev.mise.edge-vm"
+date '+%F %T restarting: quitting UTM first'
+osascript -e 'quit app "UTM"'
+for _ in $(seq 30); do pgrep -xq UTM || exec sudo -n /sbin/shutdown -r now; sleep 2; done
+echo 'UTM did not quit: not restarting; apply or a login loads the edge-vm agent again' >&2
+exit 1
+"""]
 stdout_path = "~/Library/Logs/edge-mac.log"
 stderr_path = "~/Library/Logs/edge-mac.log"
 
@@ -168,9 +167,10 @@ run = "sudo -n -l /sbin/shutdown -r now"
 hint = "apply installs /etc/sudoers.d/edge-mac-reboot in the final hook"
 
 # Also fails when ssh may not control UTM: utmctl then reports error -1743.
+# pgrep first: utmctl would open a UTM that vm:stop quit.
 [doctor.checks.vm]
 description = "The VM is running"
-run = '[ "$(/Applications/UTM.app/Contents/MacOS/utmctl status {{ vars.vm_name }})" = started ]'
+run = 'pgrep -xq UTM && [ "$({{ vars.utmctl }} status {{ vars.vm_name }})" = started ]'
 hint = "error -1743: allow ssh to control UTM (README, Once by hand). Otherwise the edge-vm agent retries every minute and logs to ~/Library/Logs/edge-mac.log"
 
 [doctor.checks.usb]
