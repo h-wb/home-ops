@@ -2,7 +2,7 @@
 area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
-reviewed: 2026-11-24
+reviewed: 2026-12-03
 summary: How the Mac that hosts the edge node's VM is set up from this directory, reached over ssh, checked and upgraded.
 topics:
   - "[[Cluster]]"
@@ -21,16 +21,18 @@ over ssh: `mise run //hosts/edge-mac:apply` packs the directory, stages mise on
 the Mac for the run and applies `mise.edge-mac.toml`. The Mac needs no checkout
 and no mise of its own. `diff` shows what `apply` would change.
 
-| In `mise.edge-mac.toml`              | What it does                                                                                                                                              |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| packages                             | UTM and BlueBubbles, pinned to a GitHub release                                                                                                           |
-| macOS defaults                       | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute                                                                   |
-| agent `edge-vm`                      | Every minute: open UTM, start the VM if it is not running, reconnect the dongle after                                                                     |
-| agents `edge-vm-stop`, `edge-reboot` | On demand, kickstarted over ssh: stop the VM cleanly; stop it and restart the Mac                                                                         |
-| agent `bluebubbles`                  | Keeps BlueBubbles open                                                                                                                                    |
-| sshd drop-in                         | Key-only login                                                                                                                                            |
-| `final` hook                         | Never sleep (lid closed included); no self-installing macOS updates; a sudoers rule letting admins run `shutdown -r now` without a password, for `reboot` |
-| `[doctor.checks]`                    | What an unattended boot depends on, with the fix as each check's hint                                                                                     |
+| In `mise.edge-mac.toml`              | What it does                                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| packages                             | UTM and BlueBubbles, pinned to a GitHub release                                                                      |
+| macOS power settings                 | No idle sleep, display off after five minutes, wake for network access and restart after power loss                  |
+| macOS defaults                       | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs |
+| macOS host checks                    | FileVault is off and the desktop user is set to log in automatically                                                 |
+| agent `edge-vm`                      | Every minute: open UTM, start the VM if it is not running, reconnect the dongle after                                |
+| agents `edge-vm-stop`, `edge-reboot` | On demand, kickstarted over ssh: stop the VM cleanly; stop it and restart the Mac                                    |
+| agent `bluebubbles`                  | Keeps BlueBubbles open                                                                                               |
+| sshd drop-in                         | Key-only login                                                                                                       |
+| `final` hook                         | Keep the Mac awake with the lid closed; install a validated sudoers rule for `reboot`                                |
+| `[doctor.checks]`                    | Check the lid-closed override, SSH, the reboot rule and the running services                                         |
 
 `files/vm.sh` is installed to `/usr/local/libexec/edge-mac`; the VM name and
 the dongle's USB id are `[vars]`. `utmctl` refuses to work over ssh, and a
@@ -40,7 +42,7 @@ only kickstarts.
 
 | Task        | What it does                                                                     |
 | ----------- | -------------------------------------------------------------------------------- |
-| `check`     | Runs the doctor checks on the Mac: the VM, the dongle, what a restart needs      |
+| `check`     | Reports macOS settings and host checks, then runs the service checks             |
 | `logs`      | The end of the Mac's log of VM starts, stops and restarts                        |
 | `diff`      | What `apply` would change                                                        |
 | `apply`     | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
@@ -51,8 +53,9 @@ only kickstarts.
 
 From the tailnet (a Paseo pod), the route to this Mac is the subnet router
 inside the VM: while the VM is down, only a machine on the Mac's own LAN
-reaches it. Written against mise 2026.11.8: an older one ignores
-`[bootstrap.settings.macos]`.
+reaches it. The machine running the tasks needs mise 2026.11.16 or newer for
+[native power settings and host checks](https://mise.jdx.dev/bootstrap/macos-host.html).
+Remote bootstrap stages the caller's mise version on the Mac.
 
 ## ssh
 
@@ -69,7 +72,8 @@ typed over ssh. `sudo` on the Mac still asks for the password.
 
 ## Once, by hand
 
-macOS has no API for these without MDM. `check` reports the first one.
+`apply` and `check` report the FileVault and auto-login requirements but do
+not set them. The steps here still need a person.
 
 1. FileVault off, then Users & Groups → automatically log in. UTM and
    BlueBubbles are GUI apps, so both only start inside a login session.
@@ -99,8 +103,9 @@ again (for UTM, shut the VM down first). The VMs
 (`~/Library/Application Support/bluebubbles-server`) are not in the bundle.
 A replaced app may need its permissions granted again.
 
-Amphetamine is what kept this Mac awake before; the `final` hook makes it
-redundant.
+The power settings and lid-closed override make Amphetamine redundant. The
+override stays in the `final` hook because `SleepDisabled` is reported by
+`pmset -g`, not by `pmset -g custom` (the output mise compares).
 
 ## Upgrading an app
 

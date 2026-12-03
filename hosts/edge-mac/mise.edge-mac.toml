@@ -1,5 +1,7 @@
 # What the edge Mac gets from `mise run //hosts/edge-mac:apply` (README.md).
 
+min_version = { hard = "2026.11.16" }
+
 [vars]
 vm_name = "edge" # the Talos-only node (talos/edge)
 usb_device = "303A:831A" # the ZBT-2 Zigbee dongle, as VID:PID
@@ -52,6 +54,29 @@ KbdInteractiveAuthentication no
 owner = "root"
 group = "wheel"
 
+# Keep the host awake, but let the display turn off after five minutes.
+[bootstrap.settings.macos.power]
+sleep = 0
+disksleep = 0
+displaysleep = 5
+standby = 0
+autopoweroff = false
+powernap = false
+womp = true
+autorestart = true
+
+# These are prerequisites for the GUI apps to start after a reboot, not settings mise changes.
+[bootstrap.settings.macos.expect]
+filevault = false
+auto_login = true
+
+# macOS updates are installed during planned downtime, not automatically.
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.SoftwareUpdate"
+key = "AutomaticallyInstallMacOSUpdates"
+scope = "system"
+value = false
+
 # The quit policy only exists from UTM 5: a macOS restart or logout then
 # powers Talos down instead of saving VM state. Never set NoQuitConfirmation:
 # it makes UTM kill running VMs on quit.
@@ -100,15 +125,13 @@ args = ["-W", "-g", "-j", "-a", "/Applications/BlueBubbles.app"]
 keep_alive = true
 throttle_interval = 60
 
-# One pmset key per call: a key this model lacks must not drop the others.
 [bootstrap.hooks.final]
-description = "Never sleep (lid closed included); no self-installing macOS updates; passwordless restart"
+description = "Keep the Mac awake with the lid closed; allow passwordless restart"
 run = '''
-for setting in "sleep 0" "disksleep 0" "displaysleep 5" "standby 0" "autopoweroff 0" \
-	"powernap 0" "womp 1" "autorestart 1" "disablesleep 1"; do
-	sudo pmset -a $setting || echo "pmset: '$setting' not applied" >&2
-done
-sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool false
+# SleepDisabled appears in `pmset -g`, not the `pmset -g custom` that mise reads.
+if [ "$(pmset -g | awk '$1 == "SleepDisabled" { print $2 }')" != 1 ]; then
+	sudo pmset -a disablesleep 1 || echo "pmset: 'disablesleep 1' not applied" >&2
+fi
 # Lets the edge-reboot agent restart the Mac with no password and no prompt.
 # Through visudo, not [bootstrap.files]: a sudoers file that does not parse
 # takes sudo down with it.
@@ -122,18 +145,13 @@ rm -f "$rule"
 # ── Checks ──────────────────────────────────────────────────────────────────
 # `mise run //hosts/edge-mac:check` runs only this task on the Mac.
 [tasks.bootstrap]
-description = "Check what an unattended boot depends on"
-run = "{{ mise_bin }} doctor project"
-
-[doctor.checks.filevault]
-description = "FileVault is off (auto-login needs it)"
-run = "fdesetup status | grep -q 'FileVault is Off'"
-hint = "System Settings → Privacy & Security → FileVault"
-
-[doctor.checks.autologin]
-description = "Auto-login is set to this user"
-run = '[ "$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser)" = "$(id -un)" ]'
-hint = "System Settings → Users & Groups → Automatically log in as"
+description = "Check macOS settings and what an unattended boot depends on"
+run = '''
+status=0
+"{{ mise_bin }}" bootstrap macos defaults status --missing || status=$?
+"{{ mise_bin }}" doctor project || exit $?
+exit "$status"
+'''
 
 # A login with no method at all is refused with the list sshd still accepts.
 [doctor.checks.ssh-key-only]
@@ -150,12 +168,7 @@ run = '''
 [ "$(pmset -g | awk '$1 == "sleep" { print $2 }')" = 0 ] &&
 	[ "$(pmset -g | awk '$1 == "SleepDisabled" { print $2 }')" = 1 ]
 '''
-hint = "apply sets it in the final hook; look for 'pmset: ... not applied' in its output"
-
-[doctor.checks.os-updates]
-description = "macOS updates do not install themselves"
-run = '[ "$(defaults read /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates)" = 0 ]'
-hint = "apply sets it in the final hook"
+hint = "apply sets sleep in macOS power settings and the lid-closed override in the final hook"
 
 [doctor.checks.reboot-rule]
 description = "The reboot agent may restart the Mac without a password"
