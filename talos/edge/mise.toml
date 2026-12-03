@@ -75,27 +75,6 @@ talosctl apply-config "${args[@]}" \
     --config-patch @<(for key in "${keys[@]}"; do echo ---; mise run //talos/edge:node:secret "${key}"; done)
 '''
 
-[tasks."keys:create"]
-description = "Create the node's Talos keys in Bitwarden, then its talosconfig; for a node built from nothing"
-depends = ["//:pass:login"]
-secrets = ["BWS_ACCESS_TOKEN", "TALOS_EDGE"]
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-if [[ -n "${TALOS_EDGE:-}" ]] && jq -e 'has("MACHINE_CA_KEY")' <<<"${TALOS_EDGE}" >/dev/null; then
-    mise //:log fatal "talos-edge already holds the node's keys; a new talosconfig is CLUSTER=edge mise run //talos:renew-certs"
-fi
-bundle="$(talosctl gen secrets --output-file -)"
-jq -cn --arg crt "$(yq '.certs.os.crt' <<<"$bundle")" --arg key "$(yq '.certs.os.key' <<<"$bundle")" \
-    --arg token "$(yq '.trustdinfo.token' <<<"$bundle")" \
-    '{MACHINE_CA_CRT: $crt, MACHINE_CA_KEY: $key, MACHINE_TOKEN: $token}' |
-    fnox -c "{{config_root}}/fnox.toml" set TALOS_EDGE >/dev/null
-mise //:log info "Created the node's keys" item talos-edge
-# A talosconfig left here from older keys would otherwise be kept.
-rm -f "${TALOSCONFIG}"
-CLUSTER=edge mise run --force //talos:renew-certs
-'''
-
 # The edge's steps of //talos:renew-certs. What matters is the CronJob's copy,
 # in Bitwarden; this workstation's file is renewed when it runs short.
 [tasks."certs:valid"]
@@ -118,7 +97,7 @@ secrets = ["TALOS_EDGE_CA_CRT", "TALOS_EDGE_CA_KEY", "TALOS_EDGE_TOKEN"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-[[ -n "${TALOS_EDGE_CA_KEY:-}" ]] || mise //:log fatal "talos-edge holds no keys: mise run //talos/edge:keys:create"
+[[ -n "${TALOS_EDGE_CA_KEY:-}" ]] || mise //:log fatal "talos-edge holds no keys (talos/edge/README.md, Keys)"
 # talosctl only signs a talosconfig from a full bundle: a fresh one, with the
 # node's CA and token in place.
 bundle="$(talosctl gen secrets --output-file - | yq '
@@ -142,7 +121,7 @@ secrets = ["BWS_ACCESS_TOKEN", "TALOS_EDGE"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-[[ -n "${TALOS_EDGE:-}" ]] || mise //:log fatal "talos-edge holds no keys: mise run //talos/edge:keys:create"
+[[ -n "${TALOS_EDGE:-}" ]] || mise //:log fatal "talos-edge holds no keys (talos/edge/README.md, Keys)"
 jq -c --rawfile talosconfig "${TALOSCONFIG}" '.TALOSCONFIG = $talosconfig' <<<"${TALOS_EDGE}" |
     fnox -c "{{config_root}}/fnox.toml" set TALOS_EDGE >/dev/null
 mise //:log info "Saved; the CronJob uses it within half an hour" item talos-edge

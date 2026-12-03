@@ -44,6 +44,6 @@ Secrets are not in these backups: they live in Bitwarden Secrets Manager and Pro
 ## What is not covered today
 
 - The bulk data on the NAS's `tank` pool (media, personal files), and the details of the offsite copy: this repo does not describe them (HOMEL-93).
-- An edge volume comes back only by hand: [a temporary `kopia restore` container on the node](../talos/edge/README.md#backups-and-restore), with the app that owns the volume taken off the node first. Done once, when the node replaced the edge cluster (#5365): the app folders came back, and Home Assistant's history database did not and was started new. The Home Assistant database is copied while it runs.
+- An edge volume comes back only by hand: [a temporary `kopia restore` container on the node](../talos/edge/README.md#restore-a-volume), with the app that owns the volume taken off the node first. Done once, when the node replaced the edge cluster (#5365): the app folders came back, and Home Assistant's history database did not and was started new. The Home Assistant database is copied while it runs.
 - A failed snapshot, on the cluster or on the edge node, or a failed database backup raises no alert; the one alert, `KopiurControllerScaledToZero`, covers the controller being stopped (HOMEL-92).
 - No restore has been tested with these tools (HOMEL-94).

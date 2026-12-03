@@ -6,7 +6,7 @@
 type = "bitwarden-sm"
 
 [secrets]
-# The whole item as JSON, for keys:create and certs:save, which write it.
+# The whole item as JSON, for certs:save, which writes it.
 TALOS_EDGE = { provider = "bws", value = "talos-edge", if_missing = "ignore" }
 # Its fields, for reading. Writes go to TALOS_EDGE: a field written alone
 # would replace the whole item.
