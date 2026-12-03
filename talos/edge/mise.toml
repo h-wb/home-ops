@@ -108,7 +108,7 @@ talosctl gen config edge "https://${node}:6443" --with-secrets <(printf '%s\n' "
     --output-types talosconfig --output "${TALOSCONFIG}" --force >/dev/null
 talosctl config endpoint "${node}"
 talosctl config node "${node}"
-mise //:log info "Issued a talosconfig" file "${TALOSCONFIG}"
+gum log -sl info "Issued a talosconfig" file "${TALOSCONFIG}"
 ''']
 
 [tasks."certs:save"]
@@ -122,7 +122,7 @@ run = [{ task = "//talos/edge:keys:check" }, '''
 set -euo pipefail
 jq -c --rawfile talosconfig "${TALOSCONFIG}" '.TALOSCONFIG = $talosconfig' <<<"${TALOS_EDGE}" |
     fnox -c "{{config_root}}/fnox.toml" set TALOS_EDGE >/dev/null
-mise //:log info "Saved; the CronJob uses it within half an hour" item talos-edge
+gum log -sl info "Saved; the CronJob uses it within half an hour" item talos-edge
 ''']
 
 # The first step of certs:gen and certs:save, not a dependency: a dependency
@@ -137,7 +137,7 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ -z "${TALOS_EDGE:-}" ]] || ! jq -e 'has("MACHINE_CA_KEY")' <<<"${TALOS_EDGE}" >/dev/null; then
-    mise //:log fatal "talos-edge holds no keys (talos/edge/README.md, Keys)"
+    gum log -sl fatal "talos-edge holds no keys (talos/edge/README.md, Keys)"
 fi
 '''
 

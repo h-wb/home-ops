@@ -21,7 +21,7 @@ gum spin --title "Downloading Talos ${usage_version} ..." -- \
 curl -sfL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors \
     -o "${TALOS_DIR}/talos-${usage_version}-${schematic:0:8}.iso" \
     "https://factory.talos.dev/image/${schematic}/${usage_version}/metal-amd64.iso"
-mise //:log info "Downloaded Talos" version "${usage_version}" schematic "${schematic}"
+gum log -sl info "Downloaded Talos" version "${usage_version}" schematic "${schematic}"
 '''
 
 [tasks.gen-schematic-id]
@@ -58,7 +58,7 @@ for f in "${TALOS_DIR}"/nodes/*.yaml.j2; do
 done
 talosctl --talosconfig "${TALOS_DIR}/talosconfig" config endpoint "${nodes[@]}"
 talosctl --talosconfig "${TALOS_DIR}/talosconfig" config node "${nodes[@]}"
-mise //:log info "Generated talosconfig" cluster "${CLUSTER}"
+gum log -sl info "Generated talosconfig" cluster "${CLUSTER}"
 '''
 
 # Each cluster's folder has its own steps: certs:valid says whether the
@@ -146,7 +146,7 @@ run = '''
 #!/usr/bin/env bash
 endpoints=$(talosctl config info -o yaml | yq -e '.endpoints | join(" ")')
 for n in ${endpoints}; do
-    mise //:log info "Defragmenting etcd..." stage "$0" node "$n"
+    gum log -sl info "Defragmenting etcd..." stage "$0" node "$n"
     talosctl -n "$n" etcd defrag
 done
 '''

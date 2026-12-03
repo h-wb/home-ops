@@ -75,18 +75,6 @@ run = "hk check --all"
 description = "Format and autofix everything with hk"
 run = "hk fix --all"
 
-[tasks.log]
-description = "Log a structured message with gum"
-quiet = true
-run = 'gum log -t rfc3339 -s -l "${usage_lvl?}" "${usage_msg?}" ${usage_args}'
-usage = '''
-arg "<lvl>" help="Log level" {
-    choices "debug" "info" "warn" "error" "fatal"
-}
-arg "<msg>" help="Message to log"
-arg "[args]" help="Additional key/value pairs" var=#true
-'''
-
 [tasks.template]
 description = "Render a minijinja template with fnox/ProtonPass secrets injected"
 depends = ["pass:login"]
