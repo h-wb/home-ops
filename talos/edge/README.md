@@ -130,7 +130,9 @@ never starts while the internet is down.
 - Metrics: Prometheus, `cluster="edge"`, from node-exporter.
 - Health: Gatus probes Home Assistant, Mosquitto and Zigbee2MQTT in its `edge`
   group; `GatusEndpointDown` fires when one stays down.
-- From a workstation, with the node's own talosconfig:
+- From a workstation, with the talosconfig in this folder (`certs:gen` issues
+  one, once per workstation). They do not go through main, so they work while
+  main is down:
 
   | Task                                       | Shows or does                                     |
   | ------------------------------------------ | ------------------------------------------------- |
@@ -200,9 +202,11 @@ came back next to the journal files of an older copy and was unreadable.
 
 ## Rebuild the node
 
-1. On the Mac, create a UTM VM (4 GB, one QEMU disk, bridged network) and boot
-   it from the Talos ISO of the installer image in `machineconfig.yaml`. Name
-   it as `vm_name` in [hosts/edge-mac](../../hosts/edge-mac/mise.edge-mac.toml).
+1. Get the Talos ISO of the node's image:
+   `CLUSTER=edge mise run //talos:download-image v1.15.0-beta.1` (the version
+   in `machineconfig.yaml`). On the Mac, create a UTM VM (4 GB, one QEMU disk,
+   bridged network) booting from it. Name it as `vm_name` in
+   [hosts/edge-mac](../../hosts/edge-mac/mise.edge-mac.toml).
 2. From a workstation: `mise run //talos/edge:apply <the address it got> --insecure`.
    The node installs, restarts and takes its three addresses. Its keys are the
    same Bitwarden item, so the CronJob reaches it from then on.
@@ -215,18 +219,26 @@ came back next to the journal files of an older copy and was unreadable.
 ## Keys and talosconfig
 
 The node has its own Talos keys, apart from the main cluster's, in the
-Bitwarden item `talos-edge`. The CronJob reads them through External Secrets:
-it sends the CA and token inside every config, and connects with the
-talosconfig signed by that CA.
+Bitwarden item `talos-edge`; they never touch the disk. A talosconfig issued
+from them lives in two places: `talos/edge/talosconfig` on your workstation
+(ignored by Git), and the same item, where the CronJob reads it. The CronJob
+also sends the CA and token inside every config.
 
-| Task                                | When                                                       |
-| ----------------------------------- | ---------------------------------------------------------- |
-| `mise run //talos/edge:renew-certs` | Before the talosconfig expires, once a year (HOMEL-186)    |
-| `mise run //talos/edge:keys:create` | Only for a node built from nothing; it never replaces keys |
+| Task                                        | When                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `mise run //talos/edge:certs:gen`           | Once per workstation, to get a talosconfig here                                             |
+| `CLUSTER=edge mise run //talos:renew-certs` | Once a year, before it expires (HOMEL-186): issue, show the expiry, save it for the CronJob |
+| `mise run //talos/edge:keys:create`         | Only for a node built from nothing; it never replaces keys                                  |
 
-The talosconfig is yours and the CronJob's: when it expires, every run fails
-with `KubeJobFailed`. Both tasks need the Bitwarden token from Proton Pass, so
-they run on a workstation only.
+`renew-certs` is the same task as main's: each cluster's folder supplies its
+`certs:gen` and `certs:save`. When the talosconfig in Bitwarden expires, every
+CronJob run fails with `KubeJobFailed`. These tasks need the Bitwarden token
+from Proton Pass, so they run on a workstation only.
+
+From the repository root, `CLUSTER=edge` points the other shared `//talos`
+tasks at the node too (`node:reboot`, `node:shutdown`, `download-image`). They
+use main's talosctl (1.14); the edge's own tasks, and a shell in this folder,
+use 1.15. `node:upgrade` is not for the edge yet (HOMEL-185).
 
 ## What it does not do yet
 

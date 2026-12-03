@@ -61,13 +61,14 @@ talosctl --talosconfig "${TALOS_DIR}/talosconfig" config node "${nodes[@]}"
 mise //:log info "Generated talosconfig" cluster "${CLUSTER}"
 '''
 
+# Each cluster's folder has its own two steps: certs:gen issues the
+# certificates on this workstation, certs:save puts them where they are read.
 [tasks.renew-certs]
-description = "Renew the admin certificates of $CLUSTER and save its kubeconfig to Proton Pass"
+description = "Renew the admin certificates of $CLUSTER and save them where they are read from"
 run = [
-  { task = "//talos:gen-talosconfig" },
-  { task = "//bootstrap:kubeconfig" },
+  { task = "//talos/{{env.CLUSTER}}:certs:gen" },
   { task = "//talos:certs:expiry" },
-  { task = "//talos:certs:save" },
+  { task = "//talos/{{env.CLUSTER}}:certs:save" },
 ]
 
 [tasks."certs:expiry"]
@@ -79,20 +80,10 @@ run = '''
 set -euo pipefail
 expiry() { printf '%s' "$1" | base64 -d | openssl x509 -noout -enddate | cut -d= -f2; }
 printf '%s talosconfig expires %s\n' "${CLUSTER}" "$(expiry "$(yq -r '.contexts[].crt' "${TALOSCONFIG}" | head -1)")"
-printf '%s kubeconfig expires %s\n' "${CLUSTER}" "$(expiry "$(yq -r '.users[0].user."client-certificate-data"' "${KUBECONFIG}")")"
-'''
-
-[tasks."certs:save"]
-description = "Save the kubeconfig of $CLUSTER to Proton Pass, where the workstations render it from"
-hide = true
-confirm = "Write the new kubeconfig to Proton Pass (Machines/kubeconfig, field {{env.CLUSTER}})?"
-depends = ["//:pass:login"]
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-pass-cli item update --vault-name Machines --item-title kubeconfig --field "${CLUSTER}=$(cat "${KUBECONFIG}")" >/dev/null ||
-    mise //:log fatal "Proton Pass not updated: paste the file into the field by hand" file "${KUBECONFIG}" item "Machines/kubeconfig" field "${CLUSTER}"
-mise //:log info "Saved; next: mise run apply in dotfiles on the other workstations" item "Machines/kubeconfig" field "${CLUSTER}"
+# The edge has no Kubernetes, so no kubeconfig.
+if [[ -f "${KUBECONFIG}" ]]; then
+    printf '%s kubeconfig expires %s\n' "${CLUSTER}" "$(expiry "$(yq -r '.users[0].user."client-certificate-data"' "${KUBECONFIG}")")"
+fi
 '''
 
 [tasks.render-config]

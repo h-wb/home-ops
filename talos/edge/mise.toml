@@ -1,7 +1,12 @@
-# The workstation side of the edge node (README.md). The node is not a CLUSTER
-# for the //talos tasks: it has its own Talos keys, kept in the Bitwarden item
-# talos-edge. These tasks read them from Bitwarden or from the Secret on main,
-# only ever through pipes.
+# The edge node's own tasks (README.md). The node is a CLUSTER for the shared
+# //talos tasks too: `CLUSTER=edge mise run //talos:renew-certs`. Its Talos keys
+# are its own, in the Bitwarden item talos-edge, and never touch the disk; the
+# talosconfig issued from them is a file here, like main's.
+[env]
+CLUSTER = "edge"
+TALOS_DIR = "{{config_root}}"
+TALOSCONFIG = "{{config_root}}/talosconfig"
+
 [tools]
 # The node's Talos version: the main cluster's talosctl rejects its config.
 "aqua:siderolabs/talos" = "1.15.0-beta.1"
@@ -37,8 +42,8 @@ raw_args = true
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-node="$(mise run //talos/edge:node:address)"
-talosctl --talosconfig <(mise run //talos/edge:node:secret talosconfig) --nodes "${node}" --endpoints "${node}" "$@"
+[[ -f "${TALOSCONFIG}" ]] || mise //:log fatal "No talosconfig on this workstation: mise run //talos/edge:certs:gen"
+talosctl "$@"
 '''
 
 [tasks.apply]
@@ -54,7 +59,7 @@ set -euo pipefail
 cd "{{config_root}}"
 node="${usage_node:-$(mise run //talos/edge:node:address)}"
 # The CronJob's arguments are the list of what is on the node: /config files
-# are the ones here, /secrets files are keys of the Secret.
+# are the ones here, /secrets files are keys of the Secret on main.
 args=(--nodes "${node}" --endpoints "${node}")
 keys=()
 while read -r arg; do
@@ -66,33 +71,30 @@ while read -r arg; do
 done < <(yq '.spec.values.controllers.talos-edge.containers.app.args[]' ../../kubernetes/apps/main/system-upgrade/talos-edge/app/helmrelease.yaml)
 [[ "${usage_insecure:-false}" == true ]] && args+=(--insecure)
 [[ "${usage_dry_run:-false}" == true ]] && args+=(--dry-run)
-talosctl apply-config --talosconfig <(mise run //talos/edge:node:secret talosconfig) "${args[@]}" \
+talosctl apply-config "${args[@]}" \
     --config-patch @<(for key in "${keys[@]}"; do echo ---; mise run //talos/edge:node:secret "${key}"; done)
 '''
 
-# The node's keys are made once; renew-certs then issues the talosconfig, which
-# the CronJob on main uses too: it lasts a year.
 [tasks."keys:create"]
 description = "Create the node's Talos keys in Bitwarden, then its talosconfig; for a node built from nothing"
-run = [
-  '''
+run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 item="$(mise run //talos/edge:item:read)"
 if jq -e 'has("MACHINE_CA_KEY")' <<<"$item" >/dev/null; then
-    mise //:log fatal "talos-edge already holds the node's keys; a new talosconfig is renew-certs"
+    mise //:log fatal "talos-edge already holds the node's keys; a new talosconfig is CLUSTER=edge mise run //talos:renew-certs"
 fi
 bundle="$(talosctl gen secrets --output-file -)"
 jq -cn --arg crt "$(yq '.certs.os.crt' <<<"$bundle")" --arg key "$(yq '.certs.os.key' <<<"$bundle")" \
     --arg token "$(yq '.trustdinfo.token' <<<"$bundle")" \
     '{MACHINE_CA_CRT: $crt, MACHINE_CA_KEY: $key, MACHINE_TOKEN: $token}' | mise run //talos/edge:item:save
 mise //:log info "Created the node's keys" item talos-edge
-''',
-  { task = "renew-certs" },
-]
+CLUSTER=edge mise run //talos:renew-certs
+'''
 
-[tasks.renew-certs]
-description = "Issue a new talosconfig from the node's keys, valid a year, and save it in Bitwarden"
+# certs:gen and certs:save are the edge's steps of //talos:renew-certs.
+[tasks."certs:gen"]
+description = "Issue a talosconfig for this workstation from the node's keys, valid a year"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -106,11 +108,23 @@ bundle="$(talosctl gen secrets --output-file - | ITEM="$item" yq '
     | .certs.os.crt = $item.MACHINE_CA_CRT
     | .certs.os.key = $item.MACHINE_CA_KEY
     | .trustdinfo.token = $item.MACHINE_TOKEN')"
-talosconfig="$(talosctl gen config edge https://127.0.0.1:6443 --with-secrets <(printf '%s\n' "$bundle") \
-    --output-types talosconfig --output - 2>/dev/null)"
-expires="$(yq '.contexts[].crt' <<<"$talosconfig" | head -1 | base64 -d | openssl x509 -noout -enddate | cut -d= -f2)"
-jq -cn --arg talosconfig "$talosconfig" '{TALOSCONFIG: $talosconfig}' | mise run //talos/edge:item:save
-mise //:log info "Saved a new talosconfig; the CronJob uses it within half an hour" item talos-edge expires "$expires"
+node="$(mise run //talos/edge:node:address)"
+talosctl gen config edge "https://${node}:6443" --with-secrets <(printf '%s\n' "$bundle") \
+    --output-types talosconfig --output "${TALOSCONFIG}" --force >/dev/null
+talosctl config endpoint "${node}"
+talosctl config node "${node}"
+mise //:log info "Issued a talosconfig" file "${TALOSCONFIG}"
+'''
+
+[tasks."certs:save"]
+description = "Save this workstation's talosconfig in Bitwarden, where the CronJob on main reads it"
+hide = true
+confirm = "Replace the CronJob's talosconfig in Bitwarden (item talos-edge)?"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+jq -cn --rawfile talosconfig "${TALOSCONFIG}" '{TALOSCONFIG: $talosconfig}' | mise run //talos/edge:item:save
+mise //:log info "Saved; the CronJob uses it within half an hour" item talos-edge
 '''
 
 [tasks."node:address"]
