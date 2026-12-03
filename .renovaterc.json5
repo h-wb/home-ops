@@ -39,6 +39,15 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      customType: "regex",
+      description: "The Tailscale sidecar's image: Helm values kept in a ConfigMap, which no other manager reads",
+      managerFilePatterns: ["/kubernetes/components/tailscale/client/configmap\\.yaml$/"],
+      matchStrings: [
+        "repository:[ \\t]*(?<depName>\\S+)\\n[ \\t]*tag:[ \\t]*(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]+)",
+      ],
+      datasourceTemplate: "docker",
+    },
   ],
   packageRules: [
     {

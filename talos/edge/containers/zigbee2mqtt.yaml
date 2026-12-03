@@ -1,16 +1,15 @@
 ---
-# Zigbee2MQTT on the ZBT-2 dongle. It starts only when the dongle is on this
-# node and the volume holds the existing database: on an empty volume it could
-# form a new Zigbee network, and every device would have to be paired again.
-# The network key and PAN ids come with the secrets patch.
+# Zigbee2MQTT on the ZBT-2 dongle, with its frontend on 8080. It starts only
+# when the dongle is on this node and the volume holds the existing database:
+# on an empty volume it could form a new Zigbee network, and every device
+# would have to be paired again. The network key and PAN ids come with its
+# secrets patch.
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: zigbee2mqtt
 image: ghcr.io/koenkk/zigbee2mqtt:2.14.3@sha256:fb4a6b0f6868ad1cd6a9996479802b2420e599c3463b62bbff8c8cd9a908f43a
 # Group 100 owns both the dongle's tty (the udev rule in machineconfig.yaml)
-# and the data: Talos Containers take one group, no supplementary ones. With
-# group 20 it opened the dongle but could not write a restored database
-# (EACCES on database.db.tmp, the rehearsal on 2026-12-02).
+# and the data: a Talos Container takes one group, no supplementary ones.
 runAs: { uid: 1000, gid: 100 }
 environment:
   - TZ=America/Toronto
@@ -41,7 +40,7 @@ environment:
   - ZIGBEE2MQTT_CONFIG_SERIAL_DISABLE_LED=false
   - ZIGBEE2MQTT_CONFIG_SERIAL_PORT=/dev/serial/by-id/usb-Nabu_Casa_ZBT-2_E072A1D7AD60-if00
   - ZIGBEE2MQTT_CONFIG_SERIAL_RTSCTS=true
-network: { mode: host } # the frontend on 8080
+network: { mode: host }
 mounts:
   - volume: { name: zigbee2mqtt, destination: /config }
   # privileged allows every device but creates no device nodes

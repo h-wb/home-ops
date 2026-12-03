@@ -2,9 +2,8 @@
 # Hourly Kopia snapshot of the app volumes to Garage on the NAS (bucket
 # kopiur-edge), over the tailnet. No scheduler: the container exits when the
 # snapshot is done and Talos starts it again an hour later. The repository
-# file and its password file come with the secrets patch. Nothing restores by
-# itself: a restore is a temporary container, added for a migration or a
-# rebuild and removed after.
+# file and its password file come with the kopia secrets patch. Nothing
+# restores by itself: see README.md.
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: backup

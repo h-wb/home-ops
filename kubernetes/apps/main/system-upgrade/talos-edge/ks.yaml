@@ -12,6 +12,9 @@ spec:
   components:
     # The route to the edge LAN.
     - ../../../../../components/tailscale/client
+  dependsOn:
+    - name: external-secrets
+      namespace: external-secrets
   interval: 1h
   path: ./kubernetes/apps/main/system-upgrade/talos-edge/app
   postBuild:

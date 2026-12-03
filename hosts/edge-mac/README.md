@@ -12,7 +12,7 @@ created: 2026-11-16T22:05
 
 # Edge Mac
 
-The Intel Mac that hosts the edge node ([talos/edge](../../talos/edge/machineconfig.yaml)): Talos runs as a UTM VM with the
+The Intel Mac that hosts the [edge node](../../talos/edge/README.md): Talos runs as a UTM VM with the
 Zigbee dongle passed through, next to the BlueBubbles server. This directory
 makes the Mac come back on its own after a restart.
 

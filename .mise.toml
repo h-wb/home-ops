@@ -18,6 +18,8 @@ TALOSCONFIG = "{{config_root}}/talos/{{env.CLUSTER}}/talosconfig"
 TALOS_DIR = "{{config_root}}/talos/{{env.CLUSTER}}"
 PROTON_PASS_SESSION_DIR = "{{env.HOME}}/.local/state/pass-cli/{{ vars.pass_session | default(value='home-ops') }}"
 PROTON_PASS_AGENT_REASON = "home-ops fnox"
+# Bitwarden Secrets Manager project read by external-secrets and doco-cd
+BWS_PROJECT_ID = "99bcb77b-0b5a-4fa8-bc6b-b1ee001565a6"
 
 [plugins]
 krew = "https://github.com/soupglasses/mise-krew"

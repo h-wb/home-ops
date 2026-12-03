@@ -78,7 +78,8 @@ endpoints:
   # --- Edge node, probed directly over the tailnet ---
   # This pod carries the components/tailscale/client sidecar, so the edge LAN
   # (192.168.18.0/24) is reachable through the node's subnet router
-  # (talos/edge/containers/tailscale.yaml). Addresses: HA .77, mosquitto .78.
+  # (talos/edge/containers/tailscale.yaml). Addresses: the node .44, HA .77,
+  # mosquitto .78.
   - name: home-assistant
     group: edge
     url: http://192.168.18.77:8123/
@@ -92,6 +93,14 @@ endpoints:
     interval: 5m
     conditions:
       - "[CONNECTED] == true"
+
+  # Its frontend is up only while it holds the Zigbee dongle.
+  - name: zigbee2mqtt
+    group: edge
+    url: http://192.168.18.44:8080/
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
 
 metrics: true
 
