@@ -61,7 +61,7 @@ SOPS uses the locally managed root `age.key`; never commit it. `mise run encrypt
 
 Install or update dotfiles first: `mise run pass:login` runs its global `proton:login` task when it is there (an optional dependency, so the repo's config loads without dotfiles), and secret-consuming tasks depend on login. The session is the machine's when it names one (a Paseo pod's `paseo-<scope>`), else this repo's own, `home-ops` (`PROTON_PASS_SESSION_DIR` in [`.mise.toml`](../../../../../../.mise.toml)). On macOS the `home-ops` agent token is read from the `pass-cli-home-ops` Keychain item and needs viewer access to the `Machines` vault (not checked). When that token expires (2027-10, not checked), run `pass-cli agent renew` outside the repo, then `mise run pass:login` inside it. On Linux in the workshop pod, login reads `PROTON_PASS_TOKEN`; that token has no `Machines` grant, so bootstrap and Talos tasks fail there by design.
 
-For manual Bitwarden CLI use, run `mise run //docker/truenas:bws -- <args>`. The task reads `BWS_ACCESS_TOKEN` through fnox from the `Machines/bws-cli` Proton Pass item. Never put the token in `.mise.local.toml`.
+Workstation tasks read Bitwarden through fnox too: [`talos/edge/fnox.toml`](../../../../../../talos/edge/fnox.toml) declares the edge node's item, and its Bitwarden token comes from the root `fnox.toml`. For manual Bitwarden CLI use, run `mise run //docker/truenas:bws -- <args>`. The task reads `BWS_ACCESS_TOKEN` through fnox from the `Machines/bws-cli` Proton Pass item. Never put the token in `.mise.local.toml`.
 
 ## When every ExternalSecret fails with an expired certificate
 

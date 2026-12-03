@@ -1,0 +1,16 @@
+# The edge node's Bitwarden item, for the tasks in this folder (mise.toml).
+# fnox adds the root fnox.toml, where the Bitwarden token comes from Proton
+# Pass; the project is BWS_PROJECT_ID in .mise.toml. Main's //:template reads
+# only the root file, so none of this is needed there.
+[providers.bws]
+type = "bitwarden-sm"
+
+[secrets]
+# The whole item as JSON, for keys:create and certs:save, which write it.
+TALOS_EDGE = { provider = "bws", value = "talos-edge", if_missing = "ignore" }
+# Its fields, for reading. Writes go to TALOS_EDGE: a field written alone
+# would replace the whole item.
+TALOS_EDGE_CA_CRT = { provider = "bws", value = "talos-edge", json_path = "MACHINE_CA_CRT", if_missing = "ignore" }
+TALOS_EDGE_CA_KEY = { provider = "bws", value = "talos-edge", json_path = "MACHINE_CA_KEY", if_missing = "ignore" }
+TALOS_EDGE_TOKEN = { provider = "bws", value = "talos-edge", json_path = "MACHINE_TOKEN", if_missing = "ignore" }
+TALOS_EDGE_TALOSCONFIG = { provider = "bws", value = "talos-edge", json_path = "TALOSCONFIG", if_missing = "ignore" }
