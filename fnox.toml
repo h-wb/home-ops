@@ -1,6 +1,16 @@
+# Keeps resolved values in memory, so tasks run in a terminal read Proton
+# Pass, and ask to log in, once per session (mise reads it from fnox 1.51).
+# Pods and agents have no terminal: they read the providers every time.
+[daemon]
+enabled = true
+
 [providers.protonpass]
 type = "proton-pass"
 vault = "Machines"
+# Offered when there is no session, in a terminal only: logs this repo's
+# session in with its own agent token from the macOS Keychain. Pods are
+# logged in by dotfiles when they start.
+auth_command = 'PROTON_PASS_PERSONAL_ACCESS_TOKEN="$(security find-generic-password -s pass-cli-home-ops -a "$(id -un)" -w)" pass-cli login'
 
 [secrets]
 BITWARDEN_KUBERNETES_TOKEN = { provider = "protonpass", value = "pass://Machines/homeops-bootstrap/bitwarden-kubernetes-token" }
