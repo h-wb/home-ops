@@ -11,7 +11,7 @@ rules:
     resourceNames:
       - postgres-miroir-app
       - prefect-secret
-      - miroir-secret
+      - miroir-operator
     verbs:
       - get
 ---
