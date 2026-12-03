@@ -4,7 +4,7 @@
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: home-assistant
-image: ghcr.io/joryirving/home-assistant:2026.11.3@sha256:a5425d6c63720af3b091568709d5f3ec238164722fe5b47a124c2c5c314aae70
+image: ghcr.io/joryirving/home-assistant:2026.12.0@sha256:9a258838288dabdd0306a9def304991606255bc9607dac38105208b558bc88ee
 runAs: { uid: 1000, gid: 100 }
 environment:
   - TZ=America/Toronto
