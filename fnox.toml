@@ -4,7 +4,6 @@ enabled = true
 [providers.protonpass]
 type = "proton-pass"
 vault = "Machines"
-auth_command = "mise run proton:login"
 
 [secrets]
 BITWARDEN_KUBERNETES_TOKEN = { provider = "protonpass", value = "pass://Machines/homeops-bootstrap/bitwarden-kubernetes-token" }
