@@ -1,26 +1,81 @@
-# The workstation side of the edge node (README.md): create its keys, install
-# it, look at it. Not a CLUSTER for the //talos tasks: the node has its own
-# Talos keys and no Kubernetes, and the CronJob on main applies its config
-# (kubernetes/apps/main/system-upgrade/talos-edge).
-#
-# The keys and the admin talosconfig live in the BWS item talos-edge; the
-# tasks read them back from the Secret External Secrets makes of it on main,
-# only ever through pipes.
+# The workstation side of the edge node (README.md). The node is not a CLUSTER
+# for the //talos tasks: it has its own Talos keys, which these tasks read from
+# the Secret on main, only ever through pipes.
 [tools]
-# The containers use 1.15 fields that the 1.14 talosctl of the main cluster rejects.
+# The node's Talos version: the main cluster's talosctl rejects its config.
 "aqua:siderolabs/talos" = "1.15.0-beta.1"
 
+[tasks.status]
+description = "List the containers on the edge node and their state"
+run = "mise run //talos/edge:talosctl -- containers --namespace taloscontainers"
+
+[tasks.logs]
+description = "Show the logs of a container on the edge node"
+usage = '''
+arg "<container>" help="Its name, e.g. home-assistant"
+flag "-f --follow" help="Keep following the log"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+follow=(); [[ "${usage_follow:-false}" == true ]] && follow=(--follow)
+mise run //talos/edge:talosctl -- logs --namespace taloscontainers "${follow[@]}" "${usage_container}"
+'''
+
+[tasks.restart]
+description = "Restart a container on the edge node, e.g. after a change to its config file"
+usage = 'arg "<container>" help="Its name, e.g. mosquitto"'
+run = 'mise run //talos/edge:talosctl -- restart --namespace taloscontainers "${usage_container}"'
+
+[tasks.talosctl]
+description = "Run talosctl against the edge node, e.g. -- dashboard"
+raw_args = true
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+node="$(mise run //talos/edge:_node)"
+talosctl --talosconfig <(mise run //talos/edge:_secret talosconfig) --nodes "${node}" --endpoints "${node}" "$@"
+'''
+
+[tasks.apply]
+description = "Apply the node's config by hand, as the CronJob does: --dry-run for a diff, --insecure with an address for a first install"
+usage = '''
+arg "[node]" help="Node IP (default: the node's address in machineconfig.yaml)"
+flag "--insecure" help="Apply over a maintenance-mode (insecure) connection"
+flag "--dry-run" help="Show what would change"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cd "{{config_root}}"
+node="${usage_node:-$(mise run //talos/edge:_node)}"
+# The CronJob's arguments are the list of what is on the node: /config files
+# are the ones here, /secrets files are keys of the Secret.
+args=(--nodes "${node}" --endpoints "${node}")
+keys=()
+while read -r arg; do
+    case "${arg}" in
+        --file=/config/*) args+=(--file "${arg#--file=/config/}") ;;
+        --config-patch=@/config/*) args+=(--config-patch "@containers/${arg#--config-patch=@/config/}") ;;
+        --config-patch=@/secrets/*) keys+=("${arg#--config-patch=@/secrets/}") ;;
+    esac
+done < <(yq '.spec.values.controllers.talos-edge.containers.app.args[]' ../../kubernetes/apps/main/system-upgrade/talos-edge/app/helmrelease.yaml)
+[[ "${usage_insecure:-false}" == true ]] && args+=(--insecure)
+[[ "${usage_dry_run:-false}" == true ]] && args+=(--dry-run)
+talosctl apply-config --talosconfig <(mise run //talos/edge:_secret talosconfig) "${args[@]}" \
+    --config-patch @<(for key in "${keys[@]}"; do echo ---; mise run //talos/edge:_secret "${key}"; done)
+'''
+
 [tasks.secrets]
-description = "Create the edge node's Talos keys in the BWS item talos-edge, and issue its admin talosconfig for a year"
+description = "Create the node's Talos keys in Bitwarden (item talos-edge) and issue its admin talosconfig, valid a year"
 depends = ["//:pass:login"]
 quiet = true
 tools = { "aqua:bitwarden/sdk-sm" = "2.1.0" }
 run = '''
 #!/usr/bin/env bash
-# Run it again before the admin certificate expires: it keeps the keys and
-# the item's other values, and only issues a new talosconfig. Nothing is
-# printed or written to disk, and bws output is discarded because it echoes
-# the stored value.
+# Run again before the admin certificate expires: the keys stay, only the
+# talosconfig is new. Nothing is printed or written to disk (bws echoes what it
+# stores, so its output is dropped).
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 item=talos-edge
@@ -51,49 +106,19 @@ fi
 mise //:log info "Stored BWS item" item "$item" keys "$([ "$old" = "{}" ] && echo new || echo kept)" talosconfig "valid one year"
 '''
 
-[tasks.apply]
-description = "Apply the edge node's config by hand, exactly as the CronJob does: a diff (--dry-run), or the first install (--insecure, with the address the new machine got)"
-usage = '''
-arg "[node]" help="Node IP (default: the node's address in machineconfig.yaml)"
-flag "--insecure" help="Apply over a maintenance-mode (insecure) connection"
-flag "--dry-run" help="Show what would change"
-'''
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-cd "{{config_root}}"
-node="${usage_node:-$(mise run //talos/edge:_node)}"
-secret() { kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath="{.data.$1}" | base64 -d; }
-# The CronJob's own arguments are the list of what is on the node: its
-# /config files are the ones here, its /secrets files are keys of the Secret.
-args=(--nodes "${node}" --endpoints "${node}")
-keys=()
-while read -r arg; do
-    case "${arg}" in
-        --file=/config/*) args+=(--file "${arg#--file=/config/}") ;;
-        --config-patch=@/config/*) args+=(--config-patch "@containers/${arg#--config-patch=@/config/}") ;;
-        --config-patch=@/secrets/*) keys+=("${arg#--config-patch=@/secrets/}") ;;
-    esac
-done < <(yq '.spec.values.controllers.talos-edge.containers.app.args[]' ../../kubernetes/apps/main/system-upgrade/talos-edge/app/helmrelease.yaml)
-[[ "${usage_insecure:-false}" == true ]] && args+=(--insecure)
-[[ "${usage_dry_run:-false}" == true ]] && args+=(--dry-run)
-talosctl apply-config --talosconfig <(secret talosconfig) "${args[@]}" \
-    --config-patch @<(for key in "${keys[@]}"; do echo ---; secret "${key//./\\.}"; done)
-'''
-
-[tasks.talosctl]
-description = "talosctl against the edge node with its own talosconfig, e.g. -- dashboard"
-raw_args = true
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-node="$(mise run //talos/edge:_node)"
-talosctl --talosconfig <(kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath='{.data.talosconfig}' | base64 -d) \
-    --nodes "${node}" --endpoints "${node}" "$@"
-'''
-
 [tasks._node]
-description = "The node's own address, from machineconfig.yaml (private)"
+description = "The node's address, from machineconfig.yaml (private)"
 hide = true
 quiet = true
 run = '''yq 'select(.machine) | .machine.network.interfaces[0].addresses[0] | sub("/.*"; "")' "{{config_root}}/machineconfig.yaml"'''
+
+[tasks._secret]
+description = "One key of the node's Secret on main, to stdout (private)"
+hide = true
+quiet = true
+usage = 'arg "<key>"'
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+kubectl --kubeconfig "$HOME/.kube/main.yaml" -n system-upgrade get secret talos-edge -o jsonpath="{.data.${usage_key//./\\.}}" | base64 -d
+'''

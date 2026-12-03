@@ -1,19 +1,14 @@
 ---
-# The apps' data, apart from the apps: backup.yaml mounts these volumes too,
-# and taking an app off the node keeps its data. State that can be rebuilt
-# (tailscale's login, vector's buffers) is declared with its container.
-#
-# Talos owns each volume's folder (/var/mnt/<name>) and keeps it at the owner,
-# group and mode set here, root and 0o755 by default: a chown from a container
-# does not last. The apps run as 1000:100, so their folders are theirs.
+# The apps' data, apart from the apps: the backup mounts it too, and taking an
+# app off the node keeps it. Talos keeps each folder at the owner set here (a
+# chown from a container does not last); the apps run as 1000:100.
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: home-assistant
 volumeType: directory
 mount: { owner: 1000, group: 100 }
 ---
-# Python packages Home Assistant installs for its integrations. Not backed up:
-# it fills again at the next start.
+# Home Assistant's Python packages: not backed up, refilled at start.
 apiVersion: v1alpha1
 kind: UserVolumeConfig
 name: home-assistant-venv

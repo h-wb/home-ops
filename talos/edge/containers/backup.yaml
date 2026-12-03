@@ -1,9 +1,7 @@
 ---
-# Hourly Kopia snapshot of the app volumes to Garage on the NAS (bucket
-# kopiur-edge), over the tailnet. No scheduler: the container exits when the
-# snapshot is done and Talos starts it again an hour later. The repository
-# file and its password file come with the kopia secrets patch. Nothing
-# restores by itself: see README.md.
+# Hourly Kopia snapshot of the app volumes to Garage on the NAS. No scheduler:
+# it exits when done and Talos starts it again an hour later. Restoring is in
+# README.md.
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: backup
@@ -12,7 +10,7 @@ args: [snapshot, create, /data/home-assistant, /data/mosquitto, /data/zigbee2mqt
 runAs: { uid: 0, gid: 0 }
 environment:
   - TZ=America/Toronto
-  # Read the password from the file next to the repository file.
+  # The password is the file next to the repository file.
   - KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=true
   - KOPIA_USE_KEYRING=false
 network: { mode: host }
@@ -20,8 +18,7 @@ mounts:
   - volume: { name: home-assistant, destination: /data/home-assistant, options: [ro] }
   - volume: { name: mosquitto, destination: /data/mosquitto, options: [ro] }
   - volume: { name: zigbee2mqtt, destination: /data/zigbee2mqtt, options: [ro] }
-  # The image keeps its config, logs and cache under /app. Kopia writes a lock
-  # file next to its config, so that directory must be writable.
+  # Kopia writes a lock file next to its config, so /app/config is writable.
   - tmpfs: { destination: /app/config, size: 1MiB }
   - tmpfs: { destination: /app/logs, size: 32MiB }
   - tmpfs: { destination: /app/cache, size: 256MiB }
@@ -36,7 +33,7 @@ mounts:
 security:
   profile: restricted
   capabilities:
-    # Root with only this one: it can read the apps' files, and change nothing.
+    # Root that can read the apps' files and change nothing.
     add: [DAC_READ_SEARCH]
 resources:
   limits: { memory: 512MiB }

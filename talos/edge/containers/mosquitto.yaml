@@ -1,9 +1,6 @@
 ---
-# Mosquitto, the MQTT broker between Zigbee2MQTT and Home Assistant, on 1883.
-# Talos rewrites its config file without restarting the container, and
-# mosquitto does not reload it: after a change to the file, restart the
-# container (`talosctl restart --namespace taloscontainers mosquitto`) or
-# reboot.
+# Mosquitto, the MQTT broker, on 1883. After a change to its config file,
+# restart it: `mise run //talos/edge:restart mosquitto`.
 apiVersion: v1alpha1
 kind: EtcFileConfig
 name: mosquitto.conf

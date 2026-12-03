@@ -1,8 +1,6 @@
 ---
-# The edge node: Talos with no Kubernetes and no etcd. Its apps are Talos
-# Containers (containers/), so they start from the node's own config with or
-# without the internet. Plain YAML with no secrets: those are patches rendered
-# on main, where a CronJob applies all of it. See README.md.
+# The edge node: Talos with no Kubernetes, its apps in containers/. No secrets
+# here: main adds them as patches and applies everything (README.md).
 version: v1alpha1
 machine:
   type: controlplane
@@ -12,7 +10,7 @@ machine:
     rbac: true
     stableHostname: true
   logging:
-    # To vector (containers/vector.yaml), which ships to main's VictoriaLogs.
+    # To vector (containers/vector.yaml).
     destinations:
       - endpoint: tcp://127.0.0.1:6050/
         format: json_lines
@@ -23,9 +21,7 @@ machine:
     wipe: false
   network:
     hostname: edge
-    # One address each for the node itself (.44), Home Assistant (.77) and
-    # Mosquitto (.78), as everything on the LAN and on main knows them. The apps
-    # listen on every address of the host network.
+    # The node (.44), Home Assistant (.77) and Mosquitto (.78).
     interfaces:
       - deviceSelector:
           physical: true
@@ -42,19 +38,17 @@ machine:
       - 1.0.0.1
     disableSearchDomain: true
   sysctls:
-    # The tailscale container routes the LAN (containers/tailscale.yaml).
+    # For the tailscale subnet router.
     net.ipv4.ip_forward: "1"
     net.ipv6.conf.all.forwarding: "1"
   udev:
     rules:
-      # The Zigbee dongle (ZBT-2) belongs to group 100, the apps' group: a
-      # Talos Container has one group, and zigbee2mqtt needs it for both the
-      # dongle and its data.
+      # The Zigbee dongle, for the apps' group.
       - SUBSYSTEM=="tty", ATTRS{serial}=="E072A1D7AD60", GROUP="100", MODE="0660"
-# Empty, with no Kube* documents: Talos runs without Kubernetes or etcd.
+# Empty: no Kubernetes, no etcd.
 cluster: {}
 ---
-# Kernel messages to vector as well.
+# Kernel messages to vector too.
 apiVersion: v1alpha1
 kind: KmsgLogConfig
 name: remote-log

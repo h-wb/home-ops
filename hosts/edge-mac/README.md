@@ -40,9 +40,11 @@ only kickstarts.
 
 | Task        | What it does                                                                     |
 | ----------- | -------------------------------------------------------------------------------- |
-| `apply`     | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
+| `check`     | Runs the doctor checks on the Mac: the VM, the dongle, what a restart needs      |
+| `logs`      | The end of the Mac's log of VM starts, stops and restarts                        |
 | `diff`      | What `apply` would change                                                        |
-| `check`     | Runs the doctor checks on the Mac                                                |
+| `apply`     | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
+| `vm:stop`   | Stops the VM cleanly; `apply` or a login starts it again                         |
 | `reboot`    | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes |
 | `ssh`       | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`              |
 | `ssh:setup` | Installs the ssh key on a Mac that does not have it yet                          |
@@ -104,8 +106,8 @@ redundant.
 
 Change `version` and `sha256`, then:
 
-- UTM: `mise run //hosts/edge-mac:ssh -- sh /usr/local/libexec/edge-mac/vm.sh request-stop`,
-  then `-- killall UTM`, then `apply`. It reloads the agent, which opens the
+- UTM: `mise run //hosts/edge-mac:vm:stop`, then
+  `mise run //hosts/edge-mac:ssh -- killall UTM`, then `apply`. It reloads the agent, which opens the
   new UTM and starts the VM. From UTM 5 the quit policy in the defaults
   applies: a plain macOS restart then powers Talos down by itself.
 - BlueBubbles: `apply`, then `mise run //hosts/edge-mac:ssh -- killall BlueBubbles`.
