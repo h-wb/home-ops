@@ -16,6 +16,9 @@ MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
 SOPS_AGE_KEY_FILE = "{{config_root}}/age.key"
 TALOSCONFIG = "{{config_root}}/talos/{{env.CLUSTER}}/talosconfig"
 TALOS_DIR = "{{config_root}}/talos/{{env.CLUSTER}}"
+# This repo's Proton Pass session: the machine's when it names one (a pod's),
+# else home-ops. dotfiles' proton:login logs it in (fnox.toml, auth_command).
+PROTON_PASS_LOGIN_SESSION = "{{ vars.pass_session | default(value='home-ops') }}"
 PROTON_PASS_SESSION_DIR = "{{env.HOME}}/.local/state/pass-cli/{{ vars.pass_session | default(value='home-ops') }}"
 PROTON_PASS_AGENT_REASON = "home-ops fnox"
 # Bitwarden Secrets Manager project read by external-secrets and doco-cd
