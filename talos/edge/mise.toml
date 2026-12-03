@@ -94,10 +94,9 @@ description = "Issue a talosconfig for this workstation from the node's keys, va
 skip_if = "yq -r '.contexts[].crt' \"${TALOSCONFIG}\" 2>/dev/null | head -1 | mise run //talos:cert:fresh 2>/dev/null"
 depends = ["//:pass:login"]
 secrets = ["TALOS_EDGE_CA_CRT", "TALOS_EDGE_CA_KEY", "TALOS_EDGE_TOKEN"]
-run = '''
+run = [{ task = "//talos/edge:keys:check" }, '''
 #!/usr/bin/env bash
 set -euo pipefail
-[[ -n "${TALOS_EDGE_CA_KEY:-}" ]] || mise //:log fatal "talos-edge holds no keys (talos/edge/README.md, Keys)"
 # talosctl only signs a talosconfig from a full bundle: a fresh one, with the
 # node's CA and token in place.
 bundle="$(talosctl gen secrets --output-file - | yq '
@@ -110,7 +109,7 @@ talosctl gen config edge "https://${node}:6443" --with-secrets <(printf '%s\n' "
 talosctl config endpoint "${node}"
 talosctl config node "${node}"
 mise //:log info "Issued a talosconfig" file "${TALOSCONFIG}"
-'''
+''']
 
 [tasks."certs:save"]
 description = "Save this workstation's talosconfig in Bitwarden, where the CronJob on main reads it"
@@ -118,13 +117,28 @@ hide = true
 confirm = "Replace the CronJob's talosconfig in Bitwarden (item talos-edge)?"
 depends = ["//:pass:login"]
 secrets = ["BWS_ACCESS_TOKEN", "TALOS_EDGE"]
-run = '''
+run = [{ task = "//talos/edge:keys:check" }, '''
 #!/usr/bin/env bash
 set -euo pipefail
-[[ -n "${TALOS_EDGE:-}" ]] || mise //:log fatal "talos-edge holds no keys (talos/edge/README.md, Keys)"
 jq -c --rawfile talosconfig "${TALOSCONFIG}" '.TALOSCONFIG = $talosconfig' <<<"${TALOS_EDGE}" |
     fnox -c "{{config_root}}/fnox.toml" set TALOS_EDGE >/dev/null
 mise //:log info "Saved; the CronJob uses it within half an hour" item talos-edge
+''']
+
+# The first step of certs:gen and certs:save, not a dependency: a dependency
+# would run, and call Bitwarden, even when certs:gen skips itself.
+[tasks."keys:check"]
+description = "Fail unless the Bitwarden item talos-edge holds the node's keys"
+hide = true
+quiet = true
+depends = ["//:pass:login"]
+secrets = ["TALOS_EDGE"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ -z "${TALOS_EDGE:-}" ]] || ! jq -e 'has("MACHINE_CA_KEY")' <<<"${TALOS_EDGE}" >/dev/null; then
+    mise //:log fatal "talos-edge holds no keys (talos/edge/README.md, Keys)"
+fi
 '''
 
 [tasks."node:address"]
