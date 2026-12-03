@@ -28,12 +28,12 @@ garage() { ssh "${NAS_HOST}" sudo docker exec -e RUST_LOG=warn garage /garage "$
 # 1. Layout: give the node a role if it has none (fresh metadata).
 node_id=$(garage node id -q | cut -d@ -f1)
 if garage layout show | grep -q "^${node_id:0:16} "; then
-    mise //:log info "Layout already has a role" node "${node_id:0:16}"
+    gum log -sl info "Layout already has a role" node "${node_id:0:16}"
 else
     version=$(garage layout show | sed -n 's/^Current cluster layout version: //p')
     garage layout assign -z "${usage_zone?}" -c "${usage_capacity?}" "${node_id}"
     garage layout apply --version "$((version + 1))"
-    mise //:log info "Layout applied" node "${node_id:0:16}" version "$((version + 1))"
+    gum log -sl info "Layout applied" node "${node_id:0:16}" version "$((version + 1))"
 fi
 
 # 2. Access key: import the one consumers already use (BWS postgresql-bucket),
@@ -44,19 +44,19 @@ creds=$(bws secret list "${BWS_PROJECT_ID}" -o json | jq -er '.[] | select(.key 
 key_id=$(jq -er .AWS_ACCESS_KEY_ID <<<"${creds}")
 key_secret=$(jq -er .AWS_SECRET_ACCESS_KEY <<<"${creds}")
 if garage key info "${key_id}" &>/dev/null; then
-    mise //:log info "Key already present" key "${key_id}"
+    gum log -sl info "Key already present" key "${key_id}"
 else
     garage key import --yes -n admin_key "${key_id}" "${key_secret}" >/dev/null
-    mise //:log info "Key imported" key "${key_id}"
+    gum log -sl info "Key imported" key "${key_id}"
 fi
 
 # 3. Buckets consumed by the cluster: CNPG Barman and kopiur.
 for bucket in postgresql kopiur; do
     if garage bucket info "${bucket}" &>/dev/null; then
-        mise //:log info "Bucket already present" bucket "${bucket}"
+        gum log -sl info "Bucket already present" bucket "${bucket}"
     else
         garage bucket create "${bucket}" >/dev/null
-        mise //:log info "Bucket created" bucket "${bucket}"
+        gum log -sl info "Bucket created" bucket "${bucket}"
     fi
     garage bucket allow --read --write --owner "${bucket}" --key "${key_id}" >/dev/null
 done
@@ -67,19 +67,19 @@ miroir=$(bws secret list "${BWS_PROJECT_ID}" -o json | jq -er '.[] | select(.key
 media_id=$(jq -r '.MIROIR_MEDIA_ACCESS_KEY_ID // empty' <<<"${miroir}")
 media_secret=$(jq -r '.MIROIR_MEDIA_SECRET_ACCESS_KEY // empty' <<<"${miroir}")
 if [[ -z "${media_id}" || -z "${media_secret}" ]]; then
-    mise //:log info "No Miroir media key in BWS, skipping its bucket" item miroir
+    gum log -sl info "No Miroir media key in BWS, skipping its bucket" item miroir
 else
     if garage key info "${media_id}" &>/dev/null; then
-        mise //:log info "Key already present" key "${media_id}"
+        gum log -sl info "Key already present" key "${media_id}"
     else
         garage key import --yes -n miroir_media "${media_id}" "${media_secret}" >/dev/null
-        mise //:log info "Key imported" key "${media_id}"
+        gum log -sl info "Key imported" key "${media_id}"
     fi
     if garage bucket info miroir-media &>/dev/null; then
-        mise //:log info "Bucket already present" bucket miroir-media
+        gum log -sl info "Bucket already present" bucket miroir-media
     else
         garage bucket create miroir-media >/dev/null
-        mise //:log info "Bucket created" bucket miroir-media
+        gum log -sl info "Bucket created" bucket miroir-media
     fi
     garage bucket allow --read --write miroir-media --key "${media_id}" >/dev/null
 fi
@@ -93,21 +93,21 @@ if [[ "${edge}" == "{}" ]]; then
         '{KOPIA_S3_ACCESS_KEY_ID: $id, KOPIA_S3_SECRET_ACCESS_KEY: $secret, KOPIA_PASSWORD: $password}')
     bws secret create kopia-edge "${edge}" "${BWS_PROJECT_ID}" \
         --note "Key and password of the edge backups in the Garage bucket kopiur-edge (mise run //docker/truenas:garage:bootstrap)" >/dev/null
-    mise //:log info "Stored BWS item" item kopia-edge
+    gum log -sl info "Stored BWS item" item kopia-edge
 fi
 edge_id=$(jq -er .KOPIA_S3_ACCESS_KEY_ID <<<"${edge}")
 edge_secret=$(jq -er .KOPIA_S3_SECRET_ACCESS_KEY <<<"${edge}")
 if garage key info "${edge_id}" &>/dev/null; then
-    mise //:log info "Key already present" key "${edge_id}"
+    gum log -sl info "Key already present" key "${edge_id}"
 else
     garage key import --yes -n edge_backups "${edge_id}" "${edge_secret}" >/dev/null
-    mise //:log info "Key imported" key "${edge_id}"
+    gum log -sl info "Key imported" key "${edge_id}"
 fi
 if garage bucket info kopiur-edge &>/dev/null; then
-    mise //:log info "Bucket already present" bucket kopiur-edge
+    gum log -sl info "Bucket already present" bucket kopiur-edge
 else
     garage bucket create kopiur-edge >/dev/null
-    mise //:log info "Bucket created" bucket kopiur-edge
+    gum log -sl info "Bucket created" bucket kopiur-edge
 fi
 garage bucket allow --read --write kopiur-edge --key "${edge_id}" >/dev/null
 
@@ -123,10 +123,10 @@ repository=(--config-file "${work}/repository.config" --log-dir "${work}/logs" -
     --bucket kopiur-edge --endpoint 127.0.0.1:13900 --region "${usage_zone?}" --disable-tls
     --override-hostname edge --override-username edge)
 if kopia repository connect s3 "${repository[@]}" &>/dev/null; then
-    mise //:log info "Kopia repository already present" bucket kopiur-edge
+    gum log -sl info "Kopia repository already present" bucket kopiur-edge
 else
     kopia repository create s3 "${repository[@]}" >/dev/null
-    mise //:log info "Kopia repository created" bucket kopiur-edge
+    gum log -sl info "Kopia repository created" bucket kopiur-edge
 fi
-mise //:log info "Garage bootstrap complete"
+gum log -sl info "Garage bootstrap complete"
 '''

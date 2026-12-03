@@ -31,6 +31,6 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 pass-cli item update --vault-name Machines --item-title kubeconfig --field "${CLUSTER}=$(cat "${KUBECONFIG}")" >/dev/null ||
-    mise //:log fatal "Proton Pass not updated: paste the file into the field by hand" file "${KUBECONFIG}" item "Machines/kubeconfig" field "${CLUSTER}"
-mise //:log info "Saved; next: mise run apply in dotfiles on the other workstations" item "Machines/kubeconfig" field "${CLUSTER}"
+    gum log -sl fatal "Proton Pass not updated: paste the file into the field by hand" file "${KUBECONFIG}" item "Machines/kubeconfig" field "${CLUSTER}"
+gum log -sl info "Saved; next: mise run apply in dotfiles on the other workstations" item "Machines/kubeconfig" field "${CLUSTER}"
 '''
