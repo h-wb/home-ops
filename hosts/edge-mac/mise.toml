@@ -41,14 +41,13 @@ secrets = ["EDGE_MAC"]
 usage = 'flag "-n --lines <lines>" default="30" help="How many lines"'
 run = '''{{ vars.ssh }} "$EDGE_MAC" "tail -n ${usage_lines} Library/Logs/edge-mac.log"'''
 
-# vm:stop and reboot only kickstart an agent on the Mac: utmctl works in the
-# desktop session, not over ssh (files/vm.sh).
 [tasks."vm:stop"]
 description = "Shut the Talos VM down cleanly; apply or a login starts it again"
 depends = [":ssh:agent"]
 secrets = ["EDGE_MAC"]
-run = '''{{ vars.ssh }} "$EDGE_MAC" 'sh /usr/local/libexec/edge-mac/vm.sh request-stop' '''
+run = '''{{ vars.ssh }} "$EDGE_MAC" 'sh /usr/local/libexec/edge-mac/vm.sh stop' '''
 
+# reboot kickstarts an agent: from the tailnet, ssh drops with the VM (files/vm.sh).
 [tasks.reboot]
 description = "Shut the Talos VM down cleanly, then restart the edge Mac"
 depends = [":ssh:agent"]
