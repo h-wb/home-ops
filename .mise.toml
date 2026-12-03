@@ -77,7 +77,6 @@ run = "hk fix --all"
 
 [tasks.template]
 description = "Render a minijinja template with fnox/ProtonPass secrets injected"
-depends = ["pass:login"]
 quiet = true
 dir = "{{config_root}}"
 run = '''
@@ -87,14 +86,6 @@ usage = '''
 arg "<input>" help="Template file to render"
 arg "[args]" help="Extra args passed to minijinja-cli" var=#true
 '''
-
-[tasks."pass:login"]
-description = "Authenticate this repo's Proton Pass session with dotfiles' proton:login, if present"
-depends = [
-  { task = "proton:login", args = [
-    "{{ vars.pass_session | default(value='home-ops') }}",
-  ], optional = true },
-]
 
 [tasks.encrypt]
 description = "Encrypt SOPS file(s) in place (skips already-encrypted)"

@@ -167,7 +167,6 @@ done
 
 [tasks."obsidian:login"]
 description = "Log Obsidian Headless in to Obsidian Sync and store its token in the BWS item obsidian-headless"
-depends = ["//:pass:login"]
 quiet = true
 tools = { "aqua:bitwarden/sdk-sm" = "2.1.0" }
 run = '''
