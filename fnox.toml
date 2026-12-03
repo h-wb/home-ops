@@ -1,15 +1,9 @@
-# Keeps resolved values in memory, so tasks run in a terminal read Proton
-# Pass, and ask to log in, once per session (mise reads it from fnox 1.51).
-# Pods and agents have no terminal: they read the providers every time.
 [daemon]
 enabled = true
 
 [providers.protonpass]
 type = "proton-pass"
 vault = "Machines"
-# What fnox offers when it finds no session, in a terminal only: the same
-# login as the enter hook in .mise.toml, rather than a browser login. fnox
-# does not yet recognise pass-cli 2.7's "there is no session" (HOMEL-187).
 auth_command = "mise run proton:login"
 
 [secrets]

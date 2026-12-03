@@ -4,7 +4,6 @@
 # only the root file, so none of this is needed there.
 [providers.bws]
 type = "bitwarden-sm"
-# The tasks here write this item, so a cached copy could be out of date.
 daemon_cache = false
 
 [secrets]

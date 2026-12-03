@@ -16,8 +16,6 @@ MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
 SOPS_AGE_KEY_FILE = "{{config_root}}/age.key"
 TALOSCONFIG = "{{config_root}}/talos/{{env.CLUSTER}}/talosconfig"
 TALOS_DIR = "{{config_root}}/talos/{{env.CLUSTER}}"
-# This repo's Proton Pass session: the machine's when it names one (a pod's),
-# else home-ops. dotfiles' proton:login logs it in (the enter hook below).
 PROTON_PASS_LOGIN_SESSION = "{{ vars.pass_session | default(value='home-ops') }}"
 PROTON_PASS_SESSION_DIR = "{{env.HOME}}/.local/state/pass-cli/{{ vars.pass_session | default(value='home-ops') }}"
 PROTON_PASS_AGENT_REASON = "home-ops fnox"
@@ -69,9 +67,6 @@ uv = "latest"
 
 [hooks]
 postinstall = "hk install --mise"
-# Logs this repo's Proton Pass session in when a shell with `mise activate`
-# enters the repo; dotfiles' proton:login reads PROTON_PASS_LOGIN_SESSION and
-# does nothing while the session is valid. Pods are logged in when they start.
 enter = { task = "proton:login" }
 
 [tasks.lint]
