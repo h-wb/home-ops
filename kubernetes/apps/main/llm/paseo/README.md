@@ -140,11 +140,12 @@ Separation is enforced by what each pod can reach, not by request inspection:
 
 `common/helmrelease.yaml` disables token automounting for both environments. General
 projects one token, valid an hour, whose only grants are `get` on named Secrets:
-Miroir's three in `automation` (`postgres-miroir-app`, `prefect-secret`,
-`miroir-secret`; `automation/miroir/app/paseo-operator.yaml`) and `sento-secret` in
+Miroir's four in `automation` (`postgres-miroir-app`, `postgres-metabase-app`,
+`prefect-secret`, `miroir-secret`; `automation/miroir/app/paseo-operator.yaml`) and
+`sento-secret` in
 `downloads` (`downloads/sento/app/paseo-secret.yaml`). fnox's `kubernetes` provider
 reads them for the repos' tasks, so no vault keeps a copy. Each Secret is read whole,
-Miroir's API and metrics tokens included. Its Cilium policy
+Miroir's API and metrics tokens and the warehouse owner's login included. Its Cilium policy
 (`general/networkpolicy.yaml`) leaves the cluster's own API Service open and denies
 KubePrism (7445), the Talos API (50000) and the usual API port outside the cluster
 (6443 to `world`: the other cluster, VIPs);
@@ -159,7 +160,7 @@ credentials and GitOps writes are another operational path.
 
 In the pod there is **no kubeconfig**: the `~/.kube/<cluster>.yaml` files are rendered
 only on workstations, so the `KUBECONFIG` that `.mise.toml` sets points at nothing and
-bare `kubectl`/`flux` fail, and the projected token reads the three Secrets plus
+bare `kubectl`/`flux` fail, and the projected token reads those Secrets plus
 what every authenticated identity gets (discovery, self-reviews). Run cluster operations through the ToolHive MCP tools
 instead (`kubectl_kubectl_generic`, `flux_get_kubernetes_resources`,
 `flux_reconcile_flux_resource`, …). Reconciling an app is

@@ -10,6 +10,7 @@ rules:
       - secrets
     resourceNames:
       - postgres-miroir-app
+      - postgres-metabase-app
       - prefect-secret
       - miroir-secret
     verbs:
