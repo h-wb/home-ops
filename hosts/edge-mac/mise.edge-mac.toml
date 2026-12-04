@@ -123,7 +123,7 @@ content = """
 headless: true # no window; the menu bar icon stays
 hide_dock_icon: true
 auto_start: false # the bluebubbles LaunchAgent below starts it, alone
-auto_start_method: unset
+auto_start_method: unset # BlueBubbles then removes its own launch agent
 check_for_updates: false # the pin in mise.edge-mac.toml is the only updater
 auto_install_updates: false
 socket_port: 1234
@@ -135,12 +135,6 @@ facetime_calling: false
 open_findmy_on_startup: true
 webhook_api_allow_private_addresses: true
 """
-
-# BlueBubbles' own launch agent, from its "launch agent" start method. Settings
-# from the file above land before BlueBubbles reacts to changes, so it would
-# not remove this itself. It only restarts the app after a crash; ours always.
-[bootstrap.files."~/Library/LaunchAgents/com.bluebubbles.server.plist"]
-state = "absent"
 
 # `open -W` returns when the app exits, so launchd reopens it. Not the
 # executable itself: BlueBubbles relaunches itself (tunnel retries, FCM
