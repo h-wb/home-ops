@@ -74,7 +74,7 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/m1k1o/neko/intel-xfce
+              repository: ghcr.io/m1k1o/neko/intel-kde
               tag: "3.2.0"
             env:
               # The image's mise first: the shims point at it.
@@ -181,8 +181,8 @@ spec:
           gethomepage.dev/app: neko
           gethomepage.dev/group: Tools
           gethomepage.dev/name: Neko
-          gethomepage.dev/icon: xfce.png
-          gethomepage.dev/description: Remote XFCE desktop
+          gethomepage.dev/icon: kde.png
+          gethomepage.dev/description: Remote KDE desktop
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN}"
           # Short alias for typing on a phone. Both names hit the same route,
@@ -202,7 +202,7 @@ spec:
               - path: /etc/coredns/Corefile
                 readOnly: true
                 subPath: Corefile
-      # subPath: a whole ConfigMap over /etc/xdg/autostart would hide XFCE's entries.
+      # subPath: a whole ConfigMap over /etc/xdg/autostart would hide the desktop's entries.
       mise:
         type: image
         image: *mise
@@ -231,7 +231,7 @@ spec:
         existingClaim: *app
         globalMounts:
           - path: /home/neko
-      # Xorg/XFCE and the gstreamer pipeline both want real shared memory;
+      # Xorg/KWin and the gstreamer pipeline both want real shared memory;
       # the 64Mi default /dev/shm shows up as X errors under load.
       dshm:
         type: emptyDir
