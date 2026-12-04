@@ -37,7 +37,9 @@ KbdInteractiveAuthentication no
 owner = "root"
 group = "wheel"
 
-# Keep the host awake, but let the display turn off after five minutes.
+# Keep the host awake, but let the display turn off after five minutes. No
+# autorestart: a MacBook does not support it (`pmset -g cap`); its battery
+# covers short power cuts instead.
 [bootstrap.settings.macos.power]
 sleep = 0
 disksleep = 0
@@ -46,7 +48,6 @@ standby = 0
 autopoweroff = false
 powernap = false
 womp = true
-autorestart = true
 
 # These are prerequisites for the GUI apps to start after a reboot, not settings mise changes.
 [bootstrap.settings.macos.expect]
