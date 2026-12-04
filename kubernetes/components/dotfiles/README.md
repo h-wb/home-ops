@@ -21,7 +21,7 @@ and nothing else about what gets installed or configured:
    owner's approval (ruleset `default-branch`).
 2. **Which environment**: `DOTFILES_ENV` in the app's `ks.yaml`, a set from the
    dotfiles' `miserc.toml` `[env_sets]`, optionally followed by layers for this
-   pod only (`code-server`, `neko`, `neko,extra-layer`).
+   pod only (`code-server`, `desktop-pod`, `desktop-pod,extra-layer`).
 
 The Component adds a ConfigMap `${APP}-dotfiles` with `dotfiles-bootstrap` and
 `dotfiles-bootstrap.desktop`. The hook runs the dotfiles' two steps, the ones
@@ -29,8 +29,8 @@ every dotfiles machine runs ([dotfiles' docs/mise.md](https://github.com/h-wb/do
 The app mounts it at `/opt/dotfiles` and decides when each step runs:
 
 - `sh /opt/dotfiles/dotfiles-bootstrap fetch`: `mise -E $DOTFILES_ENV bootstrap
---from https://github.com/h-wb/dotfiles.git?ref=$DOTFILES_REF --update
---save-env --only final-hook` moves the `~/.dotfiles` clone to that ref
+  --from https://github.com/h-wb/dotfiles.git?ref=$DOTFILES_REF --update
+  --save-env --only final-hook` moves the `~/.dotfiles` clone to that ref
   (cloning it on an empty volume), links `~/.config/mise` to it and saves the
   environment. Local branches and ignored files (`*.local.toml`) stay. A local
   change in the way stops the move, and so does a failed fetch: the pod then
@@ -54,7 +54,7 @@ start applied another.
 | Pod         | `DOTFILES_ENV` | Trigger                                                                                                                                    |
 | ----------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | code-server | `code-server`  | the `bootstrap` init container, no argument                                                                                                |
-| neko        | `neko`         | `fetch` in the `dotfiles` init container; `run` from the system XDG autostart entry (the Plasma settings, apt and `/etc` need the session) |
+| neko        | `desktop-pod`  | `fetch` in the `dotfiles` init container; `run` from the system XDG autostart entry (the Plasma settings, apt and `/etc` need the session) |
 
 The Paseo pods run step 1 alone in their `tools` init container, `mise -E
 paseo,paseo-overlay bootstrap --from
