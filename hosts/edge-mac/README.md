@@ -24,7 +24,7 @@ and no mise of its own. `diff` shows what `apply` would change.
 | In `mise.edge-mac.toml` | What it does                                                                                                         |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | packages                | UTM and BlueBubbles, pinned to a GitHub release                                                                      |
-| macOS power settings    | No idle sleep, display off after five minutes, wake for network access and restart after power loss                  |
+| macOS power settings    | No idle sleep, display off after five minutes, wake for network access                                               |
 | macOS defaults          | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs |
 | macOS host checks       | FileVault is off and the desktop user is set to log in automatically                                                 |
 | agent `edge-vm`         | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                             |
