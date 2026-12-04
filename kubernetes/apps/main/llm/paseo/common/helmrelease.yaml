@@ -216,7 +216,7 @@ spec:
         type: image
         image:
           repository: ghcr.io/jdx/mise
-          tag: 2026.12.2-debian
+          tag: 2026.12.3-debian
         advancedMounts:
           ${APP}:
             tools: &mise
