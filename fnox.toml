@@ -33,3 +33,5 @@ CLUSTER_SERVICEACCOUNT_KEY = { provider = "protonpass", value = "pass://Machines
 # The Mac under the edge VM (hosts/edge-mac), as user@host; its ssh key is on
 # the same item, in the vault the Paseo pod can read.
 EDGE_MAC = { provider = "protonpass", value = "pass://Automation General/edge-mac/destination" }
+# Its account password, for sudo during an unattended apply (--sudo-askpass).
+EDGE_MAC_SUDO_PASSWORD = { provider = "protonpass", value = "pass://Automation General/edge-mac/sudo-password" }

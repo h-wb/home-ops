@@ -55,10 +55,12 @@ autopoweroff = false
 powernap = false
 womp = true
 
-# These are prerequisites for the GUI apps to start after a reboot, not settings mise changes.
+# Prerequisites mise checks but does not change: the GUI apps only start in a
+# login session, and that auto-logged-in session must lock.
 [bootstrap.settings.macos.expect]
 filevault = false
 auto_login = true
+screen_lock = true
 
 # macOS updates are installed during planned downtime, not automatically.
 [[bootstrap.settings.macos.defaults_entries]]
@@ -147,13 +149,11 @@ status=0
 exit "$status"
 '''
 
-[doctor.checks.no-sleep]
-description = "System sleep is off, lid closed included"
-run = '''
-[ "$(pmset -g | awk '$1 == "sleep" { print $2 }')" = 0 ] &&
-	[ "$(pmset -g | awk '$1 == "SleepDisabled" { print $2 }')" = 1 ]
-'''
-hint = "apply sets sleep in macOS power settings and the lid-closed override in the final hook"
+# `bootstrap status` covers the power settings; not this override.
+[doctor.checks.lid-closed]
+description = "The Mac stays awake with the lid closed"
+run = '''[ "$(pmset -g | awk '$1 == "SleepDisabled" { print $2 }')" = 1 ]'''
+hint = "apply sets the lid-closed override in the final hook"
 
 [doctor.checks.reboot-rule]
 description = "The reboot agent may restart the Mac without a password"

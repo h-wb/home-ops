@@ -26,7 +26,7 @@ and no mise of its own. `diff` shows what `apply` would change.
 | packages                | UTM and BlueBubbles, pinned to a GitHub release                                                                      |
 | macOS power settings    | No idle sleep, display off after five minutes, wake for network access                                               |
 | macOS defaults          | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs |
-| macOS host checks       | FileVault is off and the desktop user is set to log in automatically                                                 |
+| macOS host checks       | FileVault is off, the desktop user logs in automatically, and the screen locks with a password                       |
 | agent `edge-vm`         | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                             |
 | agent `edge-reboot`     | On demand, kickstarted over ssh: quit UTM (powers the VMs down), then restart the Mac                                |
 | agent `bluebubbles`     | Keeps BlueBubbles open                                                                                               |
@@ -48,7 +48,7 @@ process does not outlive an ssh session.
 | `check`   | Reports macOS settings and host checks, then runs the service checks             |
 | `logs`    | The end of the Mac's log of VM starts and agent errors                           |
 | `diff`    | What `apply` would change                                                        |
-| `apply`   | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
+| `apply`   | Applies `mise.edge-mac.toml`, unattended                                         |
 | `vm:stop` | Quits UTM, which stops the VMs cleanly; `apply` or a login starts them again     |
 | `reboot`  | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes |
 | `ssh`     | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`              |
@@ -63,7 +63,10 @@ Remote bootstrap stages the caller's mise version on the Mac.
 
 The tasks get the Mac from the Proton Pass item `edge-mac` (vault
 `Automation General`): its `destination` field (`user@host`) as the mise secret
-`EDGE_MAC`, and its ssh key from the Proton Pass ssh agent. A workstation
+`EDGE_MAC`, its `sudo-password` field as `EDGE_MAC_SUDO_PASSWORD`, and its ssh
+key from the Proton Pass ssh agent. `apply` hands the password to sudo on the
+Mac (`--sudo-askpass`), so it needs no terminal. Whoever can read that vault,
+a Paseo pod included, can run anything as root on the Mac. A workstation
 already runs that agent; on a pod the hidden `ssh:agent` task starts one. No
 `~/.ssh/config` entry and no key file anywhere.
 
@@ -73,17 +76,17 @@ password login off, in the same run. On a Mac that does not have the key yet,
 the first `apply` asks for the account password on each ssh connection it
 opens; after it, the key works. To change keys, declare both, `apply`, switch
 the agent to the new key, then drop the old one and `apply` again: mise refuses
-to remove the key the session logged in with. `sudo` on the Mac still asks for
-the password.
+to remove the key the session logged in with.
 
 ## Once, by hand
 
-`apply` and `check` report the FileVault and auto-login requirements but do
-not set them. The steps here still need a person.
+`apply` and `check` report the FileVault, auto-login and screen lock
+requirements but do not set them. The steps here still need a person.
 
 1. FileVault off, then Users & Groups → automatically log in. UTM and
    BlueBubbles are GUI apps, so both only start inside a login session.
-2. Sharing → Remote Login, and Screen Sharing for the prompt below.
+2. Sharing → Remote Login, and Screen Sharing for the prompt below. Put the
+   account password in the `edge-mac` item's hidden field `sudo-password`.
 3. Lock Screen → require password immediately after the screen saver starts.
 4. A firmware password (`sudo firmwarepasswd -setpasswd`), so the unencrypted
    disk cannot be read from Recovery or Target Disk Mode.
