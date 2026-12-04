@@ -142,7 +142,10 @@ webhook_api_allow_private_addresses: true
 [bootstrap.files."~/Library/LaunchAgents/com.bluebubbles.server.plist"]
 state = "absent"
 
-# `open -W` returns when the app exits, so launchd reopens it.
+# `open -W` returns when the app exits, so launchd reopens it. Not the
+# executable itself: BlueBubbles relaunches itself (tunnel retries, FCM
+# restarts, the API's restart), and `open` then attaches to the new copy where
+# a direct start would lose the single-instance race every minute.
 [bootstrap.macos.launchd.agents.bluebubbles]
 program = "/usr/bin/open"
 args = ["-W", "-g", "-j", "-a", "/Applications/BlueBubbles.app"]
