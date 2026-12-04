@@ -17,12 +17,13 @@ SSH_AUTH_SOCK = "{{ get_env(name='SSH_AUTH_SOCK', default=env.HOME ~ '/.ssh/prot
 ssh = "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3"
 bootstrap = "mise bootstrap remote --remote-env edge-mac --ssh-option StrictHostKeyChecking=accept-new"
 
+# sudo on the Mac gets the account password from Proton Pass, so apply runs
+# unattended, from a pod too.
 [tasks.apply]
-description = "Apply this directory to the edge Mac over ssh (asks the Mac's sudo password once)"
+description = "Apply this directory to the edge Mac over ssh"
 depends = [":ssh:agent"]
-secrets = ["EDGE_MAC"]
-raw = true # the sudo password prompt
-run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --skip task --ask-sudo-password"
+secrets = ["EDGE_MAC", "EDGE_MAC_SUDO_PASSWORD"]
+run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --skip task --yes --sudo-askpass 'printenv EDGE_MAC_SUDO_PASSWORD'"
 
 [tasks.diff]
 description = "Show what apply would change on the edge Mac"
