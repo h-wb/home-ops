@@ -117,11 +117,11 @@ class Hook(unittest.TestCase):
         return self.git("rev-parse", "HEAD", cwd=self.dir)
 
     def applied(self, ref, head):
-        return f'apply unattended=true ref={ref} head={head} env = ["code-server"]'
+        return f'apply unattended=true ref={ref} head={head} env = ["editor-pod"]'
 
     def test_inputs_are_the_pin_and_the_apps_environment(self):
         self.assertIn(f"ref={PIN}\n", self.hook)
-        self.assertIn("env=code-server\n", self.hook)
+        self.assertIn("env=editor-pod\n", self.hook)
         # A start must leave the checkout clean, or the next one cannot move it.
         self.assertIn("export MISE_LOCKED=1\n", self.hook)
 
@@ -198,7 +198,7 @@ class Hook(unittest.TestCase):
 class Pods(unittest.TestCase):
     def test_code_server(self):
         ks, docs = render("kubernetes/apps/main/default/code-server")
-        self.assertEqual(ks["spec"]["postBuild"]["substitute"]["DOTFILES_ENV"], "code-server")
+        self.assertEqual(ks["spec"]["postBuild"]["substitute"]["DOTFILES_ENV"], "editor-pod")
         release = one(docs, "HelmRelease", "code-server")
         values = release["spec"]["values"]
         controller = values["controllers"]["code-server"]

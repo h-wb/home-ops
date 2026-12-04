@@ -343,7 +343,7 @@ class PaseoRendering(unittest.TestCase):
                                   "mise"], tools["command"])
                 args = tools["args"]
                 # The environment is declared, and saved for the app container.
-                self.assertEqual(["-E", "paseo,paseo-overlay", "bootstrap"], args[:3])
+                self.assertEqual(["-E", "agent-pod,paseo-overlay", "bootstrap"], args[:3])
                 for flag in ("--from", "--from-dir", "--config-dir", "--save-env",
                              "--yes", "--force-dotfiles", "--skip-dirty", "--locked"):
                     self.assertIn(flag, args)
