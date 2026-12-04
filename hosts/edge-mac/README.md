@@ -45,7 +45,7 @@ process does not outlive an ssh session.
 | Task        | What it does                                                                     |
 | ----------- | -------------------------------------------------------------------------------- |
 | `check`     | Reports macOS settings and host checks, then runs the service checks             |
-| `logs`      | The end of the Mac's log of VM starts, stops and restarts                        |
+| `logs`      | The end of the Mac's log of VM starts and agent errors                           |
 | `diff`      | What `apply` would change                                                        |
 | `apply`     | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
 | `vm:stop`   | Quits UTM, which stops the VMs cleanly; `apply` or a login starts them again     |

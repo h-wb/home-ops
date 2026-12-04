@@ -92,20 +92,16 @@ stderr_path = "~/Library/Logs/edge-mac.log"
 
 # On demand: `mise run //hosts/edge-mac:reboot` kickstarts it. An agent, not
 # ssh: from the tailnet the ssh session drops with the VM. Quitting UTM powers
-# the VMs down (the quit policy above) and is cancelled if they are still up
-# after 45 seconds; only then does the Mac restart, through the sudoers rule of
-# the final hook. `shutdown`, not System Events: that waits for an unlocked
-# session and any app (FaceTime) can veto it.
+# the VMs down first (the quit policy above): osascript returns once they are
+# down, and fails if UTM cancels the quit after 45 seconds. Then the Mac
+# restarts through the sudoers rule of the final hook. `shutdown`, not System
+# Events: that waits for an unlocked session and any app (FaceTime) can veto it.
 [bootstrap.macos.launchd.agents.edge-reboot]
 program = "/bin/sh"
-args = ["-c", """
-launchctl bootout "gui/$(id -u)/dev.mise.edge-vm"
-date '+%F %T restarting: quitting UTM first'
-osascript -e 'quit app "UTM"'
-for _ in $(seq 30); do pgrep -xq UTM || exec sudo -n /sbin/shutdown -r now; sleep 2; done
-echo 'UTM did not quit: not restarting; apply or a login loads the edge-vm agent again' >&2
-exit 1
-"""]
+args = [
+  "-c",
+  "launchctl bootout gui/$(id -u)/dev.mise.edge-vm; osascript -e 'quit app \"UTM\"' && sudo -n /sbin/shutdown -r now",
+]
 stdout_path = "~/Library/Logs/edge-mac.log"
 stderr_path = "~/Library/Logs/edge-mac.log"
 
