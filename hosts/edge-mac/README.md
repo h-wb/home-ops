@@ -29,6 +29,7 @@ and no mise of its own. `diff` shows what `apply` would change.
 | macOS host checks       | FileVault is off, the desktop user logs in automatically, and the screen locks with a password                       |
 | agent `edge-vm`         | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                             |
 | agent `edge-reboot`     | On demand, kickstarted over ssh: quit UTM (powers the VMs down), then restart the Mac                                |
+| `~/bluebubbles.yml`     | BlueBubbles settings: headless, no updater, Private API; applied at its next start                                   |
 | agent `bluebubbles`     | Keeps BlueBubbles open                                                                                               |
 | authorized key          | The Proton Pass key, and no other                                                                                    |
 | sshd drop-in            | Key-only login                                                                                                       |
@@ -37,7 +38,7 @@ and no mise of its own. `diff` shows what `apply` would change.
 
 No script is installed: the agents and `vm:stop` call `utmctl` and
 `osascript` directly. Both work over ssh once macOS allows ssh to control UTM
-(Once by hand, step 7). Quitting UTM is the clean stop: its quit policy powers
+(Once by hand, step 6). Quitting UTM is the clean stop: its quit policy powers
 the VMs down first, and cancels the quit with an alert on the Mac if they are
 still up after 45 seconds. Restarting the Mac stays an agent that ssh only
 kickstarts: from the tailnet the ssh session drops with the VM, and a detached
@@ -92,8 +93,7 @@ requirements but do not set them. The steps here still need a person.
    disk cannot be read from Recovery or Target Disk Mode.
 5. BlueBubbles: sign Messages in, grant the app Full Disk Access and
    Accessibility.
-6. Turn off BlueBubbles' own auto-update: the pin here is its only updater.
-7. Let ssh and the agents control UTM: run
+6. Let ssh and the agents control UTM: run
    `mise run //hosts/edge-mac:ssh -- "osascript -e 'tell application \"UTM\" to get name of virtual machines'"`
    and, after the first `apply`, approve each "control UTM" prompt on the
    Mac's screen. A prompt denied once does not come back: allow it under
@@ -128,5 +128,6 @@ release tag. UTM 5.0.9 uses the reissued `v5.0.9-2` DMG.
   `mise run //hosts/edge-mac:apply`. It reloads the agent, which opens the new
   UTM and starts the VM. Run `mise run //hosts/edge-mac:check` and confirm
   Zigbee2MQTT is back online.
-- BlueBubbles: `apply`, then `mise run //hosts/edge-mac:ssh -- killall BlueBubbles`.
+- BlueBubbles, or a change to `~/bluebubbles.yml`: `apply`, then
+  `mise run //hosts/edge-mac:ssh -- killall BlueBubbles`.
   The agent reopens it within a minute.

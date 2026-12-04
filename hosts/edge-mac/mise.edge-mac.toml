@@ -114,6 +114,27 @@ args = [
 stdout_path = "~/Library/Logs/edge-mac.log"
 stderr_path = "~/Library/Logs/edge-mac.log"
 
+# BlueBubbles reads this at start and writes each setting into its own
+# database (config.db), over what was set in the app. No secrets: the
+# password and tunnel tokens stay in the app.
+[bootstrap.files."~/bluebubbles.yml"]
+content = """
+# Managed by home-ops (hosts/edge-mac); BlueBubbles applies it at each start.
+headless: true # no window; the menu bar icon stays
+hide_dock_icon: true
+auto_start: false # the bluebubbles LaunchAgent starts it
+check_for_updates: false # the pin in mise.edge-mac.toml is the only updater
+auto_install_updates: false
+socket_port: 1234
+proxy_service: cloudflare
+enable_private_api: true
+private_api_mode: process-dylib
+enable_ft_private_api: true
+facetime_calling: true
+open_findmy_on_startup: true
+webhook_api_allow_private_addresses: true
+"""
+
 # `open -W` returns when the app exits, so launchd reopens it.
 [bootstrap.macos.launchd.agents.bluebubbles]
 program = "/usr/bin/open"
