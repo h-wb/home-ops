@@ -26,7 +26,7 @@ and no mise of its own. `diff` shows what `apply` would change.
 | packages                | UTM and BlueBubbles, pinned to a GitHub release                                                                      |
 | macOS power settings    | No idle sleep, display off after five minutes, wake for network access                                               |
 | macOS defaults          | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs |
-| macOS host checks       | FileVault is off and the desktop user is set to log in automatically                                                 |
+| macOS host checks       | FileVault is off, the desktop user logs in automatically, and the screen locks with a password                       |
 | agent `edge-vm`         | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                             |
 | agent `edge-reboot`     | On demand, kickstarted over ssh: quit UTM (powers the VMs down), then restart the Mac                                |
 | agent `bluebubbles`     | Keeps BlueBubbles open                                                                                               |
@@ -48,7 +48,7 @@ process does not outlive an ssh session.
 | `check`   | Reports macOS settings and host checks, then runs the service checks             |
 | `logs`    | The end of the Mac's log of VM starts and agent errors                           |
 | `diff`    | What `apply` would change                                                        |
-| `apply`   | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
+| `apply`   | Applies `mise.edge-mac.toml`; asks the Mac's sudo password once                  |
 | `vm:stop` | Quits UTM, which stops the VMs cleanly; `apply` or a login starts them again     |
 | `reboot`  | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes |
 | `ssh`     | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`              |
@@ -78,8 +78,8 @@ the password.
 
 ## Once, by hand
 
-`apply` and `check` report the FileVault and auto-login requirements but do
-not set them. The steps here still need a person.
+`apply` and `check` report the FileVault, auto-login and screen lock
+requirements but do not set them. The steps here still need a person.
 
 1. FileVault off, then Users & Groups → automatically log in. UTM and
    BlueBubbles are GUI apps, so both only start inside a login session.

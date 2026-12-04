@@ -18,11 +18,11 @@ ssh = "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -o ServerAli
 bootstrap = "mise bootstrap remote --remote-env edge-mac --ssh-option StrictHostKeyChecking=accept-new"
 
 [tasks.apply]
-description = "Apply this directory to the edge Mac over ssh (asks for sudo there)"
+description = "Apply this directory to the edge Mac over ssh (asks the Mac's sudo password once)"
 depends = [":ssh:agent"]
 secrets = ["EDGE_MAC"]
-raw = true # sudo prompts on the Mac
-run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --skip task"
+raw = true # the sudo password prompt
+run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --skip task --ask-sudo-password"
 
 [tasks.diff]
 description = "Show what apply would change on the edge Mac"
