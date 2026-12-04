@@ -23,7 +23,7 @@ spec:
     substitute:
       APP: *app
       APP_NAMESPACE: *namespace
-      DOTFILES_ENV: neko
+      DOTFILES_ENV: desktop-pod
       KOPIUR_CAPACITY: 20Gi
       KOPIUR_SCHEDULE: "45 4 * * *"
       # k8s-gateway serves the internal records for ${SECRET_DOMAIN}; the DNS

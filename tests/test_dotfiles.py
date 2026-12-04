@@ -225,7 +225,7 @@ class Pods(unittest.TestCase):
 
     def test_neko(self):
         ks, docs = render("kubernetes/apps/main/default/neko")
-        self.assertEqual(ks["spec"]["postBuild"]["substitute"]["DOTFILES_ENV"], "neko")
+        self.assertEqual(ks["spec"]["postBuild"]["substitute"]["DOTFILES_ENV"], "desktop-pod")
         values = one(docs, "HelmRelease", "neko")["spec"]["values"]
         controller = values["controllers"]["neko"]
         app = controller["containers"]["app"]
