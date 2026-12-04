@@ -130,8 +130,8 @@ socket_port: 1234
 proxy_service: cloudflare
 enable_private_api: true
 private_api_mode: process-dylib
-enable_ft_private_api: true
-facetime_calling: true
+enable_ft_private_api: false # no FaceTime calling, so no helper in FaceTime
+facetime_calling: false
 open_findmy_on_startup: true
 webhook_api_allow_private_addresses: true
 """
