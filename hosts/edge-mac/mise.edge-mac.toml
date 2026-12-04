@@ -114,7 +114,38 @@ args = [
 stdout_path = "~/Library/Logs/edge-mac.log"
 stderr_path = "~/Library/Logs/edge-mac.log"
 
-# `open -W` returns when the app exits, so launchd reopens it.
+# BlueBubbles reads this at start and writes each setting into its own
+# database (config.db), over what was set in the app. No secrets: the
+# password and tunnel tokens stay in the app.
+[bootstrap.files."~/bluebubbles.yml"]
+content = """
+# Managed by home-ops (hosts/edge-mac); BlueBubbles applies it at each start.
+headless: true # no window; the menu bar icon stays
+hide_dock_icon: true
+auto_start: false # the bluebubbles LaunchAgent below starts it, alone
+auto_start_method: unset
+check_for_updates: false # the pin in mise.edge-mac.toml is the only updater
+auto_install_updates: false
+socket_port: 1234
+proxy_service: cloudflare
+enable_private_api: true
+private_api_mode: process-dylib
+enable_ft_private_api: false # no FaceTime calling, so no helper in FaceTime
+facetime_calling: false
+open_findmy_on_startup: true
+webhook_api_allow_private_addresses: true
+"""
+
+# BlueBubbles' own launch agent, from its "launch agent" start method. Settings
+# from the file above land before BlueBubbles reacts to changes, so it would
+# not remove this itself. It only restarts the app after a crash; ours always.
+[bootstrap.files."~/Library/LaunchAgents/com.bluebubbles.server.plist"]
+state = "absent"
+
+# `open -W` returns when the app exits, so launchd reopens it. Not the
+# executable itself: BlueBubbles relaunches itself (tunnel retries, FCM
+# restarts, the API's restart), and `open` then attaches to the new copy where
+# a direct start would lose the single-instance race every minute.
 [bootstrap.macos.launchd.agents.bluebubbles]
 program = "/usr/bin/open"
 args = ["-W", "-g", "-j", "-a", "/Applications/BlueBubbles.app"]
