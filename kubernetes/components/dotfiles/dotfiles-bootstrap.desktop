@@ -6,4 +6,3 @@ Exec=/bin/sh /opt/dotfiles/dotfiles-bootstrap run
 Icon=preferences-system
 Terminal=false
 StartupNotify=false
-X-XFCE-Autostart-Override=true
