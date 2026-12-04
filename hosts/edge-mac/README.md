@@ -33,7 +33,7 @@ and no mise of its own. `diff` shows what `apply` would change.
 | authorized key          | The Proton Pass key, and no other                                                                                    |
 | sshd drop-in            | Key-only login                                                                                                       |
 | `final` hook            | Keep the Mac awake with the lid closed; install a validated sudoers rule for `reboot`                                |
-| `[doctor.checks]`       | Check the lid-closed override, SSH, the reboot rule and the running services                                         |
+| `[doctor.checks]`       | Check the lid-closed override, the reboot rule and the running services                                              |
 
 No script is installed: the agents and `vm:stop` call `utmctl` and
 `osascript` directly. Both work over ssh once macOS allows ssh to control UTM
@@ -43,16 +43,15 @@ still up after 45 seconds. Restarting the Mac stays an agent that ssh only
 kickstarts: from the tailnet the ssh session drops with the VM, and a detached
 process does not outlive an ssh session.
 
-| Task        | What it does                                                                     |
-| ----------- | -------------------------------------------------------------------------------- |
-| `check`     | Reports macOS settings and host checks, then runs the service checks             |
-| `logs`      | The end of the Mac's log of VM starts and agent errors                           |
-| `diff`      | What `apply` would change                                                        |
-| `apply`     | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
-| `vm:stop`   | Quits UTM, which stops the VMs cleanly; `apply` or a login starts them again     |
-| `reboot`    | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes |
-| `ssh`       | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`              |
-| `ssh:setup` | Installs the ssh key on a Mac that does not have it yet                          |
+| Task      | What it does                                                                     |
+| --------- | -------------------------------------------------------------------------------- |
+| `check`   | Reports macOS settings and host checks, then runs the service checks             |
+| `logs`    | The end of the Mac's log of VM starts and agent errors                           |
+| `diff`    | What `apply` would change                                                        |
+| `apply`   | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
+| `vm:stop` | Quits UTM, which stops the VMs cleanly; `apply` or a login starts them again     |
+| `reboot`  | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes |
+| `ssh`     | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`              |
 
 From the tailnet (a Paseo pod), the route to this Mac is the subnet router
 inside the VM: while the VM is down, only a machine on the Mac's own LAN
@@ -68,13 +67,14 @@ The tasks get the Mac from the Proton Pass item `edge-mac` (vault
 already runs that agent; on a pod the hidden `ssh:agent` task starts one. No
 `~/.ssh/config` entry and no key file anywhere.
 
-`apply` leaves the Mac's sshd key-only and depends on `ssh:verify`, so it never
-runs before a key login works. On a Mac that does not have the key yet,
-`ssh:setup` copies it with `ssh-copy-id`, the one time the account password is
-typed over ssh. From then on `apply` keeps that key as the only one in the
-user's `authorized_keys` (`[bootstrap.ssh.authorized_keys]`, exact mode). A
-new key goes into that list, and is copied with `ssh:setup`, before the old one
-leaves the agent. `sudo` on the Mac still asks for the password.
+`apply` makes the Proton Pass key the only one in the user's
+`authorized_keys` (`[bootstrap.ssh.authorized_keys]`, exact mode) and turns
+password login off, in the same run. On a Mac that does not have the key yet,
+the first `apply` asks for the account password on each ssh connection it
+opens; after it, the key works. To change keys, declare both, `apply`, switch
+the agent to the new key, then drop the old one and `apply` again: mise refuses
+to remove the key the session logged in with. `sudo` on the Mac still asks for
+the password.
 
 ## Once, by hand
 
@@ -83,8 +83,7 @@ not set them. The steps here still need a person.
 
 1. FileVault off, then Users & Groups → automatically log in. UTM and
    BlueBubbles are GUI apps, so both only start inside a login session.
-2. Sharing → Remote Login, and Screen Sharing for the prompt below. Then
-   `ssh:setup` from the workstation.
+2. Sharing → Remote Login, and Screen Sharing for the prompt below.
 3. Lock Screen → require password immediately after the screen saver starts.
 4. A firmware password (`sudo firmwarepasswd -setpasswd`), so the unencrypted
    disk cannot be read from Recovery or Target Disk Mode.
