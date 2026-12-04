@@ -2,7 +2,7 @@
 area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
-reviewed: 2026-12-03
+reviewed: 2026-12-04
 summary: How the Mac that hosts the edge node's VM is set up from this directory, reached over ssh, checked and upgraded.
 topics:
   - "[[Cluster]]"
@@ -21,32 +21,34 @@ over ssh: `mise run //hosts/edge-mac:apply` packs the directory, stages mise on
 the Mac for the run and applies `mise.edge-mac.toml`. The Mac needs no checkout
 and no mise of its own. `diff` shows what `apply` would change.
 
-| In `mise.edge-mac.toml`              | What it does                                                                                                         |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| packages                             | UTM and BlueBubbles, pinned to a GitHub release                                                                      |
-| macOS power settings                 | No idle sleep, display off after five minutes, wake for network access and restart after power loss                  |
-| macOS defaults                       | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs |
-| macOS host checks                    | FileVault is off and the desktop user is set to log in automatically                                                 |
-| agent `edge-vm`                      | Every minute: open UTM, start the VM if it is not running, reconnect the dongle after                                |
-| agents `edge-vm-stop`, `edge-reboot` | On demand, kickstarted over ssh: stop the VM cleanly; stop it and restart the Mac                                    |
-| agent `bluebubbles`                  | Keeps BlueBubbles open                                                                                               |
-| sshd drop-in                         | Key-only login                                                                                                       |
-| `final` hook                         | Keep the Mac awake with the lid closed; install a validated sudoers rule for `reboot`                                |
-| `[doctor.checks]`                    | Check the lid-closed override, SSH, the reboot rule and the running services                                         |
+| In `mise.edge-mac.toml` | What it does                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| packages                | UTM and BlueBubbles, pinned to a GitHub release                                                                      |
+| macOS power settings    | No idle sleep, display off after five minutes, wake for network access and restart after power loss                  |
+| macOS defaults          | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs |
+| macOS host checks       | FileVault is off and the desktop user is set to log in automatically                                                 |
+| agent `edge-vm`         | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                             |
+| agent `edge-reboot`     | On demand, kickstarted over ssh: quit UTM (powers the VMs down), then restart the Mac                                |
+| agent `bluebubbles`     | Keeps BlueBubbles open                                                                                               |
+| sshd drop-in            | Key-only login                                                                                                       |
+| `final` hook            | Keep the Mac awake with the lid closed; install a validated sudoers rule for `reboot`                                |
+| `[doctor.checks]`       | Check the lid-closed override, SSH, the reboot rule and the running services                                         |
 
-`files/vm.sh` is installed to `/usr/local/libexec/edge-mac`; the VM name and
-the dongle's USB id are `[vars]`. `utmctl` refuses to work over ssh, and a
-detached process does not outlive an ssh session there, so everything that
-drives UTM or restarts the Mac is a LaunchAgent in the desktop session that ssh
-only kickstarts.
+No script is installed: the agents and `vm:stop` call `utmctl` and
+`osascript` directly. Both work over ssh once macOS allows ssh to control UTM
+(Once by hand, step 7). Quitting UTM is the clean stop: its quit policy powers
+the VMs down first, and cancels the quit with an alert on the Mac if they are
+still up after 45 seconds. Restarting the Mac stays an agent that ssh only
+kickstarts: from the tailnet the ssh session drops with the VM, and a detached
+process does not outlive an ssh session.
 
 | Task        | What it does                                                                     |
 | ----------- | -------------------------------------------------------------------------------- |
 | `check`     | Reports macOS settings and host checks, then runs the service checks             |
-| `logs`      | The end of the Mac's log of VM starts, stops and restarts                        |
+| `logs`      | The end of the Mac's log of VM starts and agent errors                           |
 | `diff`      | What `apply` would change                                                        |
 | `apply`     | Applies `mise.edge-mac.toml`; asks for sudo on the Mac                           |
-| `vm:stop`   | Stops the VM cleanly; `apply` or a login starts it again                         |
+| `vm:stop`   | Quits UTM, which stops the VMs cleanly; `apply` or a login starts them again     |
 | `reboot`    | Stops the VM cleanly, then restarts the Mac; returns at once, allow five minutes |
 | `ssh`       | A shell on the Mac, or `mise run //hosts/edge-mac:ssh -- <command>`              |
 | `ssh:setup` | Installs the ssh key on a Mac that does not have it yet                          |
@@ -85,8 +87,12 @@ not set them. The steps here still need a person.
 5. BlueBubbles: sign Messages in, grant the app Full Disk Access and
    Accessibility.
 6. Turn off BlueBubbles' own auto-update: the pin here is its only updater.
-7. After the first `apply`, approve the "control UTM" prompt on the Mac's
-   screen. `apply` has to run while that user is logged in at the desktop:
+7. Let ssh and the agents control UTM: run
+   `mise run //hosts/edge-mac:ssh -- "osascript -e 'tell application \"UTM\" to get name of virtual machines'"`
+   and, after the first `apply`, approve each "control UTM" prompt on the
+   Mac's screen. A prompt denied once does not come back: allow it under
+   Privacy & Security → Automation. Without it `utmctl` fails with error
+   -1743. `apply` has to run while that user is logged in at the desktop:
    LaunchAgents only load into a live login session.
 
 ## First apply
@@ -113,10 +119,8 @@ release tag. UTM 5.0.9 uses the reissued `v5.0.9-2` DMG.
 
 - UTM: run from the Mac's LAN, not through the VM's tailnet route. Run
   `mise run //hosts/edge-mac:vm:stop`, then
-  `mise run //hosts/edge-mac:ssh -- killall UTM`, then
   `mise run //hosts/edge-mac:apply`. It reloads the agent, which opens the new
   UTM and starts the VM. Run `mise run //hosts/edge-mac:check` and confirm
-  Zigbee2MQTT is back online. UTM 5's quit policy requests a clean Talos
-  shutdown when UTM quits.
+  Zigbee2MQTT is back online.
 - BlueBubbles: `apply`, then `mise run //hosts/edge-mac:ssh -- killall BlueBubbles`.
   The agent reopens it within a minute.

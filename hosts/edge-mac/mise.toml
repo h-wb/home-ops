@@ -35,20 +35,21 @@ secrets = ["EDGE_MAC"]
 run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --only task"
 
 [tasks.logs]
-description = "Show the end of the edge Mac's log of VM starts, stops and restarts"
+description = "Show the end of the edge Mac's log of VM starts and agent errors"
 depends = [":ssh:agent"]
 secrets = ["EDGE_MAC"]
 usage = 'flag "-n --lines <lines>" default="30" help="How many lines"'
 run = '''{{ vars.ssh }} "$EDGE_MAC" "tail -n ${usage_lines} Library/Logs/edge-mac.log"'''
 
-# vm:stop and reboot only kickstart an agent on the Mac: utmctl works in the
-# desktop session, not over ssh (files/vm.sh).
+# Quits UTM, which powers the VMs down first (its quit policy) and only then
+# returns. Booting the edge-vm agent out keeps it from opening UTM again.
 [tasks."vm:stop"]
-description = "Shut the Talos VM down cleanly; apply or a login starts it again"
+description = "Shut the VMs down cleanly and quit UTM; apply or a login starts them again"
 depends = [":ssh:agent"]
 secrets = ["EDGE_MAC"]
-run = '''{{ vars.ssh }} "$EDGE_MAC" 'sh /usr/local/libexec/edge-mac/vm.sh request-stop' '''
+run = '''{{ vars.ssh }} "$EDGE_MAC" 'launchctl bootout gui/$(id -u)/dev.mise.edge-vm; osascript -e "quit app \"UTM\""' '''
 
+# reboot kickstarts an agent: from the tailnet, ssh drops with the VM.
 [tasks.reboot]
 description = "Shut the Talos VM down cleanly, then restart the edge Mac"
 depends = [":ssh:agent"]
