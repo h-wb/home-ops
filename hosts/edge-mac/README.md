@@ -30,6 +30,7 @@ and no mise of its own. `diff` shows what `apply` would change.
 | agent `edge-vm`         | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                             |
 | agent `edge-reboot`     | On demand, kickstarted over ssh: quit UTM (powers the VMs down), then restart the Mac                                |
 | agent `bluebubbles`     | Keeps BlueBubbles open                                                                                               |
+| authorized key          | The Proton Pass key, and no other                                                                                    |
 | sshd drop-in            | Key-only login                                                                                                       |
 | `final` hook            | Keep the Mac awake with the lid closed; install a validated sudoers rule for `reboot`                                |
 | `[doctor.checks]`       | Check the lid-closed override, SSH, the reboot rule and the running services                                         |
@@ -70,7 +71,10 @@ already runs that agent; on a pod the hidden `ssh:agent` task starts one. No
 `apply` leaves the Mac's sshd key-only and depends on `ssh:verify`, so it never
 runs before a key login works. On a Mac that does not have the key yet,
 `ssh:setup` copies it with `ssh-copy-id`, the one time the account password is
-typed over ssh. `sudo` on the Mac still asks for the password.
+typed over ssh. From then on `apply` keeps that key as the only one in the
+user's `authorized_keys` (`[bootstrap.ssh.authorized_keys]`, exact mode). A
+new key goes into that list, and is copied with `ssh:setup`, before the old one
+leaves the agent. `sudo` on the Mac still asks for the password.
 
 ## Once, by hand
 

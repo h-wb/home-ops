@@ -9,10 +9,12 @@
 [env]
 SSH_AUTH_SOCK = "{{ get_env(name='SSH_AUTH_SOCK', default=env.HOME ~ '/.ssh/proton-pass-agent.sock') }}"
 
+# Keepalives end a session within 15 seconds when the route drops (the VM
+# stopping, from the tailnet); the command on the Mac carries on.
 # $EDGE_MAC (user@host) is the tasks' one secret, so the target is --host, not
 # an inventory entry. A var may not hold a $NAME: mise expands it at load.
 [vars]
-ssh = "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10"
+ssh = "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3"
 bootstrap = "mise bootstrap remote --remote-env edge-mac --ssh-option StrictHostKeyChecking=accept-new"
 
 [tasks.apply]

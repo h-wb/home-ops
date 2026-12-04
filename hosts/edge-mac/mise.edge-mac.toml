@@ -25,6 +25,13 @@ sha256 = "6858a914e3d2e7fd40b1ecf5d24ea4789ea0e33af6b3ad2bf1a940e090abff57"
 artifact = "BlueBubbles.app"
 adopt = true
 
+# The one key that may log in: the Proton Pass item `edge-mac` (README, ssh).
+# Exact: apply removes any other key. Its own lockout guard refuses to drop the
+# key the session logged in with.
+[bootstrap.ssh.authorized_keys.hugo]
+mode = "exact"
+keys = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEM+dz8DopMWiChBDJ34Ypldn1T1JxXEHz+mhHn96Old edge-mac"]
+
 # Key-only ssh: with FileVault off and auto-login, the account password would
 # otherwise be all that guards it. apply checks a key login works first.
 [bootstrap.directories."/etc/ssh/sshd_config.d"]
