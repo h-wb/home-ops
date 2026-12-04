@@ -64,9 +64,8 @@ description = "Run a command on the edge Mac (-- <command>), or open a shell"
 depends = [":ssh:agent"]
 secrets = ["EDGE_MAC"]
 raw = true
-usage = 'arg "[command]" var=#true'
-# usage hands the words over shell-quoted: eval reads them back.
-run = 'eval "{{ vars.ssh }} $EDGE_MAC ${usage_command:-}"'
+raw_args = true # the words reach ssh, which joins them for the Mac's shell
+run = '{{ vars.ssh }} "$EDGE_MAC"'
 
 # Leaves an agent that already serves keys alone (a workstation's own).
 [tasks."ssh:agent"]
