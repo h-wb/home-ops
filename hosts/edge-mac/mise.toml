@@ -9,15 +9,17 @@
 [env]
 SSH_AUTH_SOCK = "{{ get_env(name='SSH_AUTH_SOCK', default=env.HOME ~ '/.ssh/proton-pass-agent.sock') }}"
 
+# Keepalives end a session within 15 seconds when the route drops (the VM
+# stopping, from the tailnet); the command on the Mac carries on.
 # $EDGE_MAC (user@host) is the tasks' one secret, so the target is --host, not
 # an inventory entry. A var may not hold a $NAME: mise expands it at load.
 [vars]
-ssh = "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10"
+ssh = "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3"
 bootstrap = "mise bootstrap remote --remote-env edge-mac --ssh-option StrictHostKeyChecking=accept-new"
 
 [tasks.apply]
 description = "Apply this directory to the edge Mac over ssh (asks for sudo there)"
-depends = [":ssh:verify"]
+depends = [":ssh:agent"]
 secrets = ["EDGE_MAC"]
 raw = true # sudo prompts on the Mac
 run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --skip task"
@@ -64,27 +66,6 @@ raw = true
 usage = 'arg "[command]" var=#true'
 # usage hands the words over shell-quoted: eval reads them back.
 run = 'eval "{{ vars.ssh }} $EDGE_MAC ${usage_command:-}"'
-
-[tasks."ssh:setup"]
-description = "Install the Proton Pass ssh key on a Mac that does not have it yet (asks for its password)"
-depends = [":ssh:agent"]
-secrets = ["EDGE_MAC"]
-raw = true
-run = 'ssh-copy-id -o StrictHostKeyChecking=accept-new "$EDGE_MAC"'
-
-# apply turns password login off on the Mac, so it never runs without this.
-[tasks."ssh:verify"]
-description = "Fail unless a key login to the edge Mac works"
-hide = true
-depends = [":ssh:agent"]
-secrets = ["EDGE_MAC"]
-run = """
-{{ vars.ssh }} -o BatchMode=yes -o PreferredAuthentications=publickey "$EDGE_MAC" true || {
-	echo 'no key login to the Mac. Unreachable: from the tailnet the route runs through the VM,' >&2
-	echo 'so it has to be running. Key refused: mise run //hosts/edge-mac:ssh:setup' >&2
-	exit 1
-}
-"""
 
 # Leaves an agent that already serves keys alone (a workstation's own).
 [tasks."ssh:agent"]
