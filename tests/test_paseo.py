@@ -144,17 +144,20 @@ class PaseoRendering(unittest.TestCase):
                 key = next(d for d in self.rendered[scope] if d.get("kind") == "LiteLLMVirtualKey")["spec"]
                 # Offering a model the key cannot call only fails at the first prompt.
                 self.assertFalse(set(config["providers"]["litellm"]["models"]) - set(key["models"]))
-                secret = self.resource(scope, "ExternalSecret", app)["spec"]["target"]["template"]["data"]
-                self.assertNotIn("MISTRAL_API_KEY", secret)
-        # OpenCode's own free hosted models need no key, so private names the gateway alone.
+        # The pods hold Vibe's MISTRAL_API_KEY: OpenCode's built-in Mistral provider must not
+        # pick it up. Its own free hosted models need no key, so private names the gateway alone.
+        general = json.loads(self.resource("general", "ConfigMap", "paseo-config")["data"]["opencode.json"])
+        self.assertIn("mistral", general["disabled_providers"])
         private = json.loads(self.resource("private", "ConfigMap", "paseo-private-config")["data"]["opencode.json"])
         self.assertEqual(["litellm"], private["enabled_providers"])
 
     def test_vibe_runs_over_acp_in_both_scopes(self):
         # Vibe is in Paseo's ACP catalogue, not its built-in providers: without the
-        # definition Paseo skips the enabled entry. dotfiles renders its servers and
-        # model gateway; the blank VIBE_MCP_SERVERS overrides a value an older config
-        # left in the pods' merged config.json, since a merge never removes a key.
+        # definition Paseo skips the enabled entry. dotfiles renders its servers; its
+        # models are its own Mistral provider with a Vibe CLI key, billed to the Vibe
+        # plan, not the gateway's API key. The blank VIBE_MCP_SERVERS overrides a value
+        # an older config left in the pods' merged config.json, since a merge never
+        # removes a key.
         for scope, app in (("general", "paseo"), ("private", "paseo-private")):
             with self.subTest(scope=scope):
                 data = self.resource(scope, "ConfigMap", f"{app}-config")["data"]
@@ -162,6 +165,8 @@ class PaseoRendering(unittest.TestCase):
                 self.assertEqual(("acp", ["vibe-acp"], True), (vibe["extends"], vibe["command"], vibe["enabled"]))
                 self.assertTrue(vibe["label"])
                 self.assertEqual({"VIBE_MCP_SERVERS": ""}, vibe["env"])
+                secret = self.resource(scope, "ExternalSecret", app)["spec"]["target"]["template"]["data"]
+                self.assertEqual("{{ .MISTRAL_API_KEY }}", secret["MISTRAL_API_KEY"])
 
     def test_profiles_name_only_what_the_workshop_can_run(self):
         # An orchestrating agent launches a worker from a profile's provider, model
