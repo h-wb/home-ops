@@ -30,14 +30,6 @@ spec:
         - workload: excel
         # No private data in this list.
         - workload: orbit
-        # TEMPORARY (2026-11): cross-check of the Miroir imports (browser history,
-        # Messages) from a general Paseo session, counts and schema only. Revert
-        # this block once the checks are done; the warehouse is private-tier data.
-        - workload: metabase
-        # TEMPORARY (2026-11): the vault's Notes/ folder, read-only
-        # (default/obsidian-vault/app/seekstone-review.yaml), to sort the homelab notes
-        # between the vault and this repo. Remove with that file.
-        - workload: vault-review
     optimizer:
       embeddingModel: embed
       embeddingProvider: openai

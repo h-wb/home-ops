@@ -7,8 +7,6 @@ resources:
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
   - ./seekstone.yaml
-  # TEMPORARY (2026-11), see the file.
-  - ./seekstone-review.yaml
 configMapGenerator:
   # Referenced by literal name inside the MCPServers: no hash suffix.
   - name: seekstone-src

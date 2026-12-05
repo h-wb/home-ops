@@ -46,7 +46,7 @@ class ObsidianVault(unittest.TestCase):
     def test_the_gateways_list_the_servers_under_their_old_names(self):
         # Same workload names, so every tool name agents and routines use stays.
         entries = {d["metadata"]["name"]: d["spec"] for d in yaml_all(f"{ENTRIES}/mcpserverentry.yaml")}
-        self.assertEqual({"vault-ro", "vault-inbox", "vault-review"}, set(entries))
+        self.assertEqual({"vault-ro", "vault-inbox"}, set(entries))
         for name, spec in entries.items():
             with self.subTest(name=name):
                 self.assertEqual(f"http://mcp-{name}-proxy.default.svc.cluster.local:8080/mcp", spec["remoteUrl"])
@@ -58,7 +58,7 @@ class ObsidianVault(unittest.TestCase):
                          sorted(p.name for p in (ROOT / ENTRIES).iterdir()))
 
     def test_every_server_shares_the_vault_volume_and_is_in_no_group(self):
-        self.assertEqual({"vault-ro", "vault-inbox", "vault-n8n", "vault-review"}, set(self.servers))
+        self.assertEqual({"vault-ro", "vault-inbox", "vault-n8n"}, set(self.servers))
         for name, spec in self.servers.items():
             with self.subTest(name=name):
                 self.assertNotIn("groupRef", spec)
@@ -87,9 +87,6 @@ class ObsidianVault(unittest.TestCase):
         self.assertEqual([{"from": [gateways("mcp-private", "mcp-assistant")], "ports": port}], ingress("vault-private"))
         self.assertEqual(["vault-ro", "vault-inbox"], self.resource("NetworkPolicy", "vault-private")["spec"]
                          ["podSelector"]["matchExpressions"][0]["values"])
-        general = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "llm"}},
-                   "podSelector": {"matchLabels": {"app.kubernetes.io/instance": "mcp-general"}}}
-        self.assertEqual([{"from": [general], "ports": port}], ingress("vault-review"))
         n8n = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "automation"}},
                "podSelector": {"matchLabels": {"app.kubernetes.io/name": "n8n", "app.kubernetes.io/controller": "n8n"}}}
         self.assertEqual([{"from": [n8n], "ports": port}], ingress("vault-n8n"))

@@ -84,30 +84,6 @@ spec:
         - port: 8080
           protocol: TCP
 ---
-# TEMPORARY (2026-11), with seekstone-review.yaml.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: vault-review
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: mcpserver
-      app.kubernetes.io/instance: vault-review
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: llm
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: mcp-general
-      ports:
-        - port: 8080
-          protocol: TCP
----
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
