@@ -2,7 +2,7 @@
 area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
-reviewed: 2026-11-25
+reviewed: 2026-12-05
 summary: The Component that moves a workstation pod's dotfiles clone to the cluster's DOTFILES_REF and bootstraps it, when it runs, and how it fails safe.
 topics:
   - "[[Workshop]]"
@@ -56,13 +56,13 @@ start applied another.
 | code-server | `editor-pod`   | the `bootstrap` init container, no argument                                                                                                |
 | neko        | `desktop-pod`  | `fetch` in the `dotfiles` init container; `run` from the system XDG autostart entry (the Plasma settings, apt and `/etc` need the session) |
 
-The Paseo pods run step 1 alone in their `tools` init container, `mise -E
-agent-pod,paseo-overlay bootstrap --from
-https://github.com/h-wb/dotfiles.git?ref=${DOTFILES_REF} --save-env` without
-`--only`, into an `emptyDir` that is fresh at every start and read-only in the
-app container. They hold no secrets, so there is no step 2. `tests/test_dotfiles.py`
-renders the hook as Flux does and runs it with real mise and git against a
-local remote; `tests/test_paseo.py` checks the Paseo arguments.
+The Paseo pods don't use this Component. Their `tools` init container runs
+step 1 alone, a full `mise bootstrap --from` at `DOTFILES_REF` into an
+`emptyDir` that is fresh at every start and read-only in the app container
+([its arguments](../../apps/main/llm/paseo/common/helmrelease.yaml)). They have
+no secrets step, so there is no step 2. `tests/test_dotfiles.py` renders the
+hook as Flux does and runs it with real mise and git against a local remote;
+`tests/test_paseo.py` checks the Paseo arguments.
 
 ## When dotfiles goes bad
 
@@ -74,12 +74,3 @@ on neko the n8n workflow "Anki → Nextcloud: Korean Vocabulary" (hourly at :10)
 Revert the change in dotfiles: each pod takes it at its next start. To hold
 every pod on a known-good commit meanwhile, set `DOTFILES_REF` to that commit;
 this rolls every consumer.
-
-Before this hook, the old ones ran a `scripts/pod-bootstrap` without
-arguments from a clone on `master`. To go back to them, revert both pull
-requests (dotfiles first: Paseo and neko read its `master`), then on neko and
-code-server, before the old hooks run:
-
-```sh
-git -C ~/.dotfiles switch master && git -C ~/.dotfiles pull --ff-only
-```

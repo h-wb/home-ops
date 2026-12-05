@@ -2,7 +2,7 @@
 area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
-reviewed: 2026-11-24
+reviewed: 2026-12-05
 summary: Explains how the two Paseo environments are configured and how to check their access, credentials and storage.
 topics:
   - "[[Workshop]]"
@@ -15,8 +15,9 @@ created: 2026-11-03T15:44
 
 The [workshops](https://github.com/h-wb/handbook/blob/main/Systems/Workshop.md), one per scope. Two Paseo pods in the
 `llm` namespace, **general** and **private**, with separate homes, credentials
-and agent config. `PASEO_DATA_SCOPE` names the scope; both use dotfiles' `paseo`
-mise class for CLIs, repos and shell only.
+and agent config. `PASEO_DATA_SCOPE` names the scope; both declare dotfiles'
+`agent-pod` set and its `paseo-overlay` module for CLIs, repos, shell and agent
+config.
 
 ```text
 paseo/
@@ -42,7 +43,7 @@ settings; `common/helmrelease.yaml` for shared pod settings; the overlay's
 ## Agent config
 
 The agents' MCP servers (ToolHive, Memini, the Chromium sidecar) are defined in
-dotfiles (`conf.d/ai/`), the same definitions every workstation uses, and
+dotfiles (`conf.d/agents/`), the same definitions every workstation uses, and
 rendered by the pod-start bootstrap for this pod's `PASEO_DATA_SCOPE`. The
 private pod also gets general memory as a read-only server (`MEMINI_GENERAL_URL`
 and a read-only key). Each
@@ -77,7 +78,8 @@ Plan mode is the read-only one in both agents.
 - Orchestrate is [flow H](../docs/flows.md#h-a-larger-change-orchestrated): the
   strongest model takes the few turns that plan and decide, and starts Explore,
   Build and Review for the many turns of reading, editing and checking. The
-  order is the `orchestrate` skill in dotfiles (`conf.d/paseo/skills`). A small
+  order is the `orchestrate` skill ([h-wb/skills](https://github.com/h-wb/skills), declared in
+  dotfiles' `conf.d/agents/`). A small
   change does not need it: start Build, or any agent, directly.
 - Orchestrate comes in three: Fable for a hard or vague change, Opus for the
   everyday one (it draws less of the Claude window), and Sol, which is OpenCode's
@@ -111,12 +113,12 @@ agent-pod,paseo-overlay bootstrap --from` the dotfiles at the cluster's `DOTFILE
 bootstrap logs one line and the pod starts. mise itself is the `ghcr.io/jdx/mise`
 image mounted at `/opt/mise` in both containers, so its shims resolve
 everywhere. Work on dotfiles in `~/Repositories/dotfiles`. Dotfiles does the
-merge (`conf.d/paseo/mise.paseo-overlay.toml`), and that mount path is the only
+merge (`conf.d/paseo-overlay/mise.paseo-overlay.toml`), and that mount path is the only
 thing the two repos share. Private adds `--skip=repos,task`: it has no GitHub
 credential, and no Proton Pass secrets to log in for. The workstation pods
 (code-server, neko) use `components/dotfiles`; this stays on mise's own
-`--from` because there is no secrets session to protect, the checkout is
-already fresh and read-only, and mise comes from an image rather than the volume.
+`--from` because it has no secrets step for `mise run apply` to run, and the
+checkout is already fresh and read-only.
 
 The files hold no secrets. Credentials come from ExternalSecrets as environment
 variables and are referenced by name (`{env:LITELLM_API_KEY}` for OpenCode). The

@@ -37,7 +37,7 @@ explained under [Differs from the design](#differs-from-the-design).
 In the pods the tool gateways need no key: a network rule admits only that
 scope's pods, and the tool servers behind them answer the gateways only. From a workstation they are reached through Envoy with a key per
 scope. Memory always needs the client's own key. The agents' tool and memory
-servers are defined once, in dotfiles (`conf.d/ai/`), and rendered per scope.
+servers are defined once, in dotfiles (`conf.d/agents/`), and rendered per scope.
 
 ## The assistant
 
