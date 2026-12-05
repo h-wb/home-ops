@@ -33,7 +33,7 @@ spec:
       repository: mirror.gcr.io/crowdsecurity/crowdsec
     config:
       simulation.yaml: |
-        simulation: true
+        simulation: false
       parsers:
         s02-enrich:
           own-apps-whitelist.yaml: |
