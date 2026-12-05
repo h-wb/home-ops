@@ -128,9 +128,8 @@ spec:
                       started without a complete dotfiles bootstrap.
                     description: >-
                       Read the pod's init container log, then ~/.local/state/dotfiles.log
-                      in the pod (`mise doctor project` reports the same). Revert
-                      the pin only to a revision using the same bootstrap contract.
-                      For the first rollout, use components/dotfiles/README.md to
-                      roll back both repos and restore the pod checkouts.
+                      in the pod (`mise doctor project` reports the same). To revert
+                      or hold every pod on a known-good commit, see "When dotfiles
+                      goes bad" in components/dotfiles/README.md.
     serviceMonitor:
       enabled: true

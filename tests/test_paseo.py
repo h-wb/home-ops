@@ -61,7 +61,7 @@ class PaseoRendering(unittest.TestCase):
         for scope, app in (("general", "paseo"), ("private", "paseo-private")):
             with self.subTest(scope=scope):
                 data = self.resource(scope, "ConfigMap", f"{app}-config")["data"]
-                # MCP servers are dotfiles' (conf.d/ai), rendered at pod start.
+                # MCP servers are dotfiles' (conf.d/agents), rendered at pod start.
                 self.assertEqual({"paseo.json", "opencode.json"}, set(data))
                 opencode = json.loads(data["opencode.json"])
                 self.assertNotIn("mcp", opencode)
