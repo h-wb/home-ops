@@ -14,6 +14,8 @@ from providers.base import ProviderProfile
 LAUNCHER = ("/bin/sh", str(Path(__file__).absolute().parent / "launcher.sh"))
 # Vibe's session default too (config.toml), so a model it does not offer lands here.
 MODEL = "mistral-medium-3.5"
+# Context windows as Vibe 3.2.1 defines them; Hermes cannot ask Vibe over ACP.
+WINDOWS = {MODEL: 262_144, "mistral-large-4-0": 1_048_576}
 # Vibe's working directory, kept empty: its own tools are off and it has nothing to read.
 WORKSPACE = Path("/data/hermes/vibe/workspace")
 
@@ -35,9 +37,12 @@ class VibeProfile(ProviderProfile):
     def create_client(self, **kwargs):
         return VibeACPClient(**kwargs)
 
+    def get_model_context_length(self, model):
+        return WINDOWS.get(model)
+
 
 # No model listing: the models are static, and the acp:// marker has no HTTP catalog to ask.
 register_provider(VibeProfile(
     name="vibe", display_name="Mistral Vibe", base_url="acp://vibe", auth_type="external_process",
-    process_command=LAUNCHER[0], process_args=LAUNCHER[1:], static_models=(MODEL,),
+    process_command=LAUNCHER[0], process_args=LAUNCHER[1:], static_models=tuple(WINDOWS),
     supports_model_listing=False))
