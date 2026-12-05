@@ -133,7 +133,7 @@ images are analyzed to text by Mistral Large 4 through the same proxy. Answers
 are text. The audio/image content is sent to Mistral's API to process it.
 
 The bot's crypto store lives on Hermes's data volume
-(`platforms/matrix/store/`). Losing it means a new token (a new device); old
+(`platforms/matrix/store/`), which kopiur backs up hourly. Losing it means a new token (a new device); old
 messages stay unreadable to the bot.
 
 Inbox, Chat and Homelab are free-response rooms (`MATRIX_FREE_RESPONSE_ROOMS`):
