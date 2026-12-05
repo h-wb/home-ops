@@ -10,3 +10,4 @@ resources:
   - ./paperless-gpt.yaml
   - ./paperless.yaml
   - ./toolhive.yaml
+  - ./workstation.yaml
