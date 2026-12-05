@@ -154,9 +154,7 @@ so `prefect-secret` brings the Prefect server's auth string too, and `sento-secr
 KubePrism (7445), the Talos API (50000) and the usual API port outside the cluster
 (6443 to `world`: the other cluster, VIPs);
 other egress stays open. Private projects one token, for `exec` into
-`hermes-private-0` and `get` on `obsidian-headless` in `default`
-(`default/obsidian-vault/app/paseo-private-secret.yaml`), which obsidian-workspace's
-`sync:setup` reads.
+`hermes-private-0` only.
 
 ToolHive keeps its own `mcp-readonly` and `flux-mcp` service accounts. Flux MCP can
 update Flux resource specs, so it is still administrative in effect. GitHub

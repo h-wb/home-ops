@@ -255,10 +255,6 @@ class PaseoRendering(unittest.TestCase):
             granted[app] = rule["resourceNames"]
         return granted
 
-    def test_private_reads_only_the_obsidian_secret(self):
-        self.assertEqual({"default/obsidian-vault/app": ["obsidian-headless"]},
-                         self.secrets_granted_to("paseo-private", ("default/obsidian-vault/app",)))
-
     def test_general_mounts_a_fresh_bot_tintin_installation_token(self):
         # The generator's permission map stays narrow and never holds workflows.
         generator = self.resource("general", "GithubAccessToken", "bot-tintin")["spec"]
