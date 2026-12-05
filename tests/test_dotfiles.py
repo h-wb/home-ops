@@ -190,7 +190,7 @@ class Hook(unittest.TestCase):
         self.run_hook()
         first = log.read_text()
         self.run_hook("fetch")
-        self.run_hook("run")  # neko's in-session run adds to its start's log
+        self.run_hook("run")  # neko's later run adds to its start's log
         self.assertEqual((self.home / ".local/state/dotfiles.log.1").read_text(), first)
         self.assertIn("apply unattended=true", log.read_text())
         self.assertNotIn(first, log.read_text())
@@ -217,9 +217,8 @@ class Hook(unittest.TestCase):
         result, _ = self.run_hook()
         self.assertIn("starting anyway", result.stdout)
 
-    def test_desktop_entry_runs_only_the_bootstrap(self):
-        entry = self.data["dotfiles-bootstrap.desktop"]
-        self.assertIn("\nExec=/bin/sh /opt/dotfiles/dotfiles-bootstrap run\n", entry)
+    def test_the_component_ships_only_the_hook(self):
+        self.assertEqual(list(self.data), ["dotfiles-bootstrap"])
 
 
 class Pods(unittest.TestCase):
@@ -271,11 +270,22 @@ class Pods(unittest.TestCase):
         mounts = values["persistence"]["dotfiles"]
         self.assertEqual(mounts["name"], "neko-dotfiles")
         self.assertEqual(mounts["advancedMounts"]["neko"]["dotfiles"], [{"path": "/opt/dotfiles", "readOnly": True}])
-        # Run inside the session, by one system entry not named like the old user entry.
-        self.assertEqual(mounts["advancedMounts"]["neko"]["app"], [
-            {"path": "/opt/dotfiles", "readOnly": True},
-            {"path": "/etc/xdg/autostart/dotfiles-bootstrap.desktop", "readOnly": True,
-             "subPath": "dotfiles-bootstrap.desktop"}])
+        self.assertEqual(mounts["advancedMounts"]["neko"]["app"], [{"path": "/opt/dotfiles", "readOnly": True}])
+        # Step 2 in the app container, once per start: one supervisord program
+        # beside the image's own, as the desktop's user, after X and to the pod's log.
+        supervisord = values["persistence"]["supervisord"]
+        self.assertEqual(supervisord["name"], "neko-supervisord")
+        self.assertEqual(supervisord["advancedMounts"]["neko"]["app"], [
+            {"path": "/etc/neko/supervisord/dotfiles.conf", "readOnly": True, "subPath": "dotfiles.conf"}])
+        conf = one(docs, "ConfigMap", "neko-supervisord")["data"]["dotfiles.conf"]
+        program = dict(line.split("=", 1) for line in conf.splitlines() if "=" in line and not line.startswith(";"))
+        self.assertEqual(program["command"], "/bin/sh /opt/dotfiles/dotfiles-bootstrap run")
+        self.assertEqual(program["user"], "%(ENV_USER)s")
+        self.assertIn('DISPLAY="%(ENV_DISPLAY)s"', program["environment"])
+        self.assertEqual((program["autorestart"], program["startsecs"]), ("false", "0"))
+        self.assertTrue(300 < int(program["priority"]) < 500)  # after X, before Plasma
+        self.assertEqual((program["stdout_logfile"], program["stdout_logfile_maxbytes"]), ("/dev/fd/1", "0"))
+        self.assertNotIn("xdg", json.dumps(values))
         self.assertNotIn("provision", values["persistence"])
         self.assertFalse(any("provision" in d["metadata"]["name"] for d in docs))
         self.assertEqual(controller["annotations"]["reloader.stakater.com/auto"], "true")

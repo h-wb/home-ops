@@ -202,7 +202,6 @@ spec:
               - path: /etc/coredns/Corefile
                 readOnly: true
                 subPath: Corefile
-      # subPath: a whole ConfigMap over /etc/xdg/autostart would hide the desktop's entries.
       mise:
         type: image
         image: *mise
@@ -222,9 +221,16 @@ spec:
             app:
               - path: /opt/dotfiles
                 readOnly: true
-              - path: /etc/xdg/autostart/dotfiles-bootstrap.desktop
+      # subPath: a whole ConfigMap over /etc/neko/supervisord would hide the image's programs.
+      supervisord:
+        name: neko-supervisord
+        type: configMap
+        advancedMounts:
+          neko:
+            app:
+              - path: /etc/neko/supervisord/dotfiles.conf
                 readOnly: true
-                subPath: dotfiles-bootstrap.desktop
+                subPath: dotfiles.conf
       # Only /home/neko survives a restart. Anything apt installs lands in
       # /usr and is lost on the next roll.
       home:

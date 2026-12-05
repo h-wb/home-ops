@@ -15,7 +15,7 @@ export MISE_LOCKED=1
 export PATH="/opt/mise/usr/local/bin:$HOME/.local/share/mise/shims:$PATH"
 mkdir -p "$state"
 
-# A start begins the log; neko's in-session run adds to it.
+# A start begins the log; neko's later run adds to it.
 rotate() {
 	[ ! -f "$log" ] || mv -f "$log" "$log.1"
 }
