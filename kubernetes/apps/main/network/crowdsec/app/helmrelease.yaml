@@ -84,6 +84,16 @@ spec:
           value: yanis-kouidri/envoy crowdsecurity/http-cve
         - name: PARSERS
           value: crowdsecurity/nextcloud-whitelist
+      podAnnotations:
+        secret.reloader.stakater.com/reload: crowdsec-trusted-ips
+      extraVolumes:
+        - name: trusted-ips-whitelist
+          secret:
+            secretName: crowdsec-trusted-ips
+      extraVolumeMounts:
+        - name: trusted-ips-whitelist
+          mountPath: /etc/crowdsec/parsers/s02-enrich/trusted-ips-whitelist.yaml
+          subPath: trusted-ips-whitelist.yaml
       resources:
         requests:
           cpu: 10m
