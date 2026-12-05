@@ -18,3 +18,14 @@ enable_notifications = false
 [session_logging]
 enabled = false
 generate_titles = false
+
+# Vibe runs both models at thinking "high". Hermes sends each step as a fresh prompt, so long
+# reasoning made every call slow, and Medium often ended a turn with reasoning and no reply
+# (Hermes then retries it). Medium can stop thinking; Large 4's lowest level is "low".
+[[models]]
+alias = "mistral-medium-3.5"
+thinking = "off"
+
+[[models]]
+alias = "mistral-large-4-0"
+thinking = "low"
