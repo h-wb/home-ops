@@ -3,6 +3,11 @@ min_version = { hard = "2026.11.16" }
 [vars]
 vm_name = "edge"
 utmctl = "/Applications/UTM.app/Contents/MacOS/utmctl"
+network_service = "Wi-Fi"
+miroir_gateway = "192.168.1.202"
+edge_node = "192.168.18.44"
+miroir_connection = "messages_edge_mac"
+collector_dir = "{{ env.HOME }}/.config/miroir-collector"
 
 [bootstrap.packages."macos-app:utm"]
 version = "5.0.9"
@@ -106,8 +111,63 @@ args = ["-W", "-g", "-j", "-a", "/Applications/BlueBubbles.app"]
 keep_alive = true
 throttle_interval = 60
 
+[bootstrap.directories."~/.config/miroir-collector"]
+mode = "0700"
+
+[bootstrap.files."~/.config/miroir-collector/mise.toml"]
+template = true
+mode = "0600"
+content = '''
+[tools]
+uv = "0.13.13"
+"pipx:git+https://github.com/h-wb/miroir#subdirectory=collector" = "collector-v0.5.0"
+
+[env]
+MIROIR_TOKEN = {{ secret(name="miroir_token") | json_encode }}
+'''
+
+[bootstrap.files."~/.config/miroir-collector/config.json"]
+template = true
+mode = "0600"
+content = '''
+{
+  "state_dir": "~/Library/Application Support/miroir-collector",
+  "sources": [
+    {
+      "id": "messages",
+      "source": "apple_messages",
+      "receive_url": {{ ('https://miroir.' ~ secret(name="miroir_zone") ~ '/api/connections/' ~ vars.miroir_connection ~ '/receive') | json_encode }},
+      "token_env": "MIROIR_TOKEN",
+      "options": {
+        "media": true
+      }
+    }
+  ]
+}
+'''
+
+[bootstrap.files."/etc/hosts"]
+id = "miroir"
+template = true
+owner = "root"
+group = "wheel"
+block = '''
+{{ vars.miroir_gateway }} miroir.{{ secret(name="miroir_zone") }} s3.{{ secret(name="miroir_zone") }}
+'''
+
+[bootstrap.macos.launchd.agents.miroir-collector]
+program = "~/.local/bin/mise"
+args = ["x", "--", "miroir-collector", "run", "--config", "{{ vars.collector_dir }}/config.json"]
+working_directory = "{{ vars.collector_dir }}"
+environment = { MISE_TRUSTED_CONFIG_PATHS = "{{ vars.collector_dir }}" }
+run_at_load = true
+start_interval = 300
+process_type = "Background"
+stdout_path = "~/Library/Logs/miroir-collector.log"
+stderr_path = "~/Library/Logs/miroir-collector.log"
+
 [bootstrap.hooks.final]
-description = "Keep the Mac awake with the lid closed; allow passwordless restart"
+description = "Keep the Mac awake with the lid closed; allow passwordless restart; route Miroir through the edge node; install the collector"
 run = '''
 if [ "$(pmset -g | awk '$1 == "SleepDisabled" { print $2 }')" != 1 ]; then
 	sudo pmset -a disablesleep 1 || echo "pmset: 'disablesleep 1' not applied" >&2
@@ -117,6 +177,12 @@ printf '%s\n' '%admin ALL=(root) NOPASSWD: /sbin/shutdown -r now' >"$rule"
 visudo -cf "$rule" >/dev/null && sudo install -o root -g wheel -m 0440 "$rule" /etc/sudoers.d/edge-mac-reboot ||
 	echo "sudoers rule for reboot not installed" >&2
 rm -f "$rule"
+if ! networksetup -getadditionalroutes "{{ vars.network_service }}" |
+	awk '$1 == "{{ vars.miroir_gateway }}" && $3 == "{{ vars.edge_node }}" { found = 1 } END { exit !found }'; then
+	sudo networksetup -setadditionalroutes "{{ vars.network_service }}" {{ vars.miroir_gateway }} 255.255.255.255 {{ vars.edge_node }} ||
+		echo "route to Miroir not set" >&2
+fi
+MISE_TRUSTED_CONFIG_PATHS="{{ vars.collector_dir }}" "{{ mise_bin }}" -C "{{ vars.collector_dir }}" install --quiet
 '''
 
 [tasks.bootstrap]
@@ -150,3 +216,21 @@ run = "ioreg -p IOUSB -w0 | grep -q ZBT-2"
 [doctor.checks.bluebubbles]
 description = "BlueBubbles is running under its agent"
 run = '''launchctl print "gui/$(id -u)/dev.mise.bluebubbles" | grep -q "state = running"'''
+
+[doctor.checks.miroir-route]
+description = "Miroir's gateway is routed through the edge node"
+run = "route -n get {{ vars.miroir_gateway }} | grep -q 'gateway: {{ vars.edge_node }}'"
+hint = "apply adds it to the {{ vars.network_service }} service in the final hook"
+
+[doctor.checks.miroir]
+description = "Miroir answers the collector's address"
+run = '''
+url=$(sed -n 's|.*"receive_url": "\(.*\)/receive".*|\1/report|p' "{{ vars.collector_dir }}/config.json") &&
+	[ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' -X POST "$url")" = 401 ]
+'''
+hint = "a 401 means Miroir answered; otherwise check the miroir block in /etc/hosts, then the tailnet route and grant (README)"
+
+[doctor.checks.collector]
+description = "The collector's last run succeeded"
+run = '''launchctl print "gui/$(id -u)/dev.mise.miroir-collector" | grep -q "last exit code = 0"'''
+hint = "~/Library/Logs/miroir-collector.log; the first run needs Full Disk Access for ~/.local/bin/mise (README)"
