@@ -23,8 +23,7 @@ and nothing else about what gets installed or configured:
    dotfiles' `miserc.toml` `[env_sets]`, optionally followed by layers for this
    pod only (`editor-pod`, `desktop-pod`, `agent-pod,paseo-overlay`).
 
-The Component adds a ConfigMap `${APP}-dotfiles` with `dotfiles-bootstrap` and
-`dotfiles-bootstrap.desktop`. The hook runs the dotfiles' two steps, the ones
+The Component adds a ConfigMap `${APP}-dotfiles` with `dotfiles-bootstrap`. The hook runs the dotfiles' two steps, the ones
 every dotfiles machine runs ([dotfiles' docs/mise.md](https://github.com/h-wb/dotfiles/blob/master/docs/mise.md#one-bootstrap-two-steps)).
 The app mounts it at `/opt/dotfiles` and decides when each step runs:
 
@@ -60,7 +59,7 @@ stop. The dotfiles own the status, `~/.local/state/dotfiles.status`, and the
 | Pod         | `DOTFILES_ENV`            | Trigger                                                                                                                                                |
 | ----------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | code-server | `editor-pod`              | the `bootstrap` init container, no argument                                                                                                            |
-| neko        | `desktop-pod`             | `fetch` in the `dotfiles` init container; `run` from the system XDG autostart entry (the Plasma settings, apt and `/etc` need the session)             |
+| neko        | `desktop-pod`             | `fetch` in the `dotfiles` init container; `run` from neko's supervisord, once per start (apt, `/etc`, sudo and xset need the app container)            |
 | Paseo       | `agent-pod,paseo-overlay` | `fetch-all` in the `tools` init container, on the app's image; `~/.dotfiles` is an `emptyDir`, fresh at every start and read-only in the app container |
 
 `tests/test_dotfiles.py` renders the hook as Flux does and runs it with real
@@ -70,8 +69,7 @@ wiring.
 ## When dotfiles goes bad
 
 A pod never stops starting because of the dotfiles. The signals: the
-`DotfilesBootstrapIncomplete` alert (vmalert on the pods' logs; neko's
-in-session run only logs to its volume), `mise doctor project` in the pod, and
+`DotfilesBootstrapIncomplete` alert (vmalert on the pods' logs), `mise doctor project` in the pod, and
 on neko the n8n workflow "Anki → Nextcloud: Korean Vocabulary" (hourly at :10).
 
 Revert the change in dotfiles: each pod takes it at its next start. To hold
