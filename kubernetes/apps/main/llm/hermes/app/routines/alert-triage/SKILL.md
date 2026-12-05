@@ -6,7 +6,7 @@ description: Investigate firing Grafana/Alertmanager alerts and report each new 
 # re-enable, uncomment:
 # metadata:
 #   schedule: "*/15 * * * *"
-#   model: mistral/mistral-large-4
+#   model: mistral-large-4-0
 ---
 
 # Alert triage

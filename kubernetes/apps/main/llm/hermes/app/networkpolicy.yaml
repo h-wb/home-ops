@@ -2,8 +2,8 @@
 # Hermes may reach DNS, LiteLLM (its key picks the models), both Memini stores (the
 # general one read-only), its own ToolHive gateway, the two workshop daemons and
 # the Matrix homeserver. Messaging is Matrix-only and in-cluster: of the internet,
-# nothing. Who may connect is its `ingress.home.arpa/envoy-internal` label (Paseo
-# uses the API server's exec).
+# only Mistral, for vibe-acp (the CiliumNetworkPolicy below). Who may connect is its
+# `ingress.home.arpa/envoy-internal` label (Paseo uses the API server's exec).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -75,3 +75,35 @@ spec:
       ports:
         - port: 8080
           protocol: TCP
+---
+# vibe-acp (vibe/) reaches Mistral: api.mistral.ai for the model, chat.mistral.ai for Vibe's
+# managed config. Hermes itself keeps its closed proxy, so only the launcher's clean
+# environment goes direct. FQDN rules need Cilium's DNS proxy, hence the DNS rule.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-private-vibe
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-private
+      assistant.scope: private
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s-app: kube-dns
+            k8s:io.kubernetes.pod.namespace: kube-system
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: api.mistral.ai
+        - matchName: chat.mistral.ai
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

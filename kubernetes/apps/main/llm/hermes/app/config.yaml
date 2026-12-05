@@ -1,12 +1,12 @@
-# Private tier: approved models only (its LiteLLM key), pinned per session; no outbound tools.
+# Private tier: text goes to Mistral Vibe over ACP (vibe/, a Vibe sign-in key); voice and images
+# still go through LiteLLM (its key picks the models), as ACP carries text only. No outbound tools.
 # Mounted read-only at /etc/hermes (Hermes managed scope), so it wins over anything the agent
 # writes to $HERMES_HOME. The doubled dollar is Flux's escape; Hermes expands the reference from
 # the pod env (the tier's LiteLLM virtual key).
 model:
-  # Small could not work the tools from a plain request (it reported them missing);
-  # Medium and Large 4 can. Small stays for the background jobs below.
-  default: mistral/mistral-medium-latest
-  provider: litellm
+  # Vibe offers Medium 3.5 and Large 4 (mistral-large-4-0); routines pick their own.
+  default: mistral-medium-3.5
+  provider: vibe
 providers:
   litellm:
     base_url: http://litellm.llm.svc.cluster.local:4000/v1
@@ -22,16 +22,17 @@ stt:
     base_url: http://litellm.llm.svc.cluster.local:4000/v1
     api_key: $${LITELLM_API_KEY}
     language: ""
+# Vibe has no Small, so the background jobs use Medium too.
 auxiliary:
   compression:
-    provider: litellm
-    model: mistral/mistral-small-latest
+    provider: vibe
+    model: mistral-medium-3.5
   session_search:
-    provider: litellm
-    model: mistral/mistral-small-latest
+    provider: vibe
+    model: mistral-medium-3.5
   approval:
-    provider: litellm
-    model: mistral/mistral-small-latest
+    provider: vibe
+    model: mistral-medium-3.5
   # Images are analyzed to text by Large 4, so the chat model never gets raw image bytes.
   vision:
     provider: litellm

@@ -1,0 +1,4 @@
+name: vibe
+kind: model-provider
+version: 1.0.0
+description: Mistral Vibe over ACP (vibe-acp), with Vibe's own tools off

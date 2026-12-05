@@ -273,7 +273,12 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
                           ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("continuwuity", 8080)}, reach)
-        self.assertFalse([d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"])
+        # Of the internet, Mistral only, for vibe-acp (hermes/README.md#model).
+        (cilium,) = [d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]
+        out = [rule for rule in cilium["spec"]["egress"] if "toFQDNs" in rule]
+        self.assertEqual([[{"matchName": "api.mistral.ai"}, {"matchName": "chat.mistral.ai"}]],
+                         [rule["toFQDNs"] for rule in out])
+        self.assertEqual([[{"ports": [{"port": "443", "protocol": "TCP"}]}]], [rule["toPorts"] for rule in out])
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
@@ -354,8 +359,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
         routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
         self.assertNotIn("${", routines["data"]["sync.sh"])  # Flux would substitute it
         # Every skill is named after its file, and every folder in the repo is shipped. One with
-        # a schedule names a model the assistant's key allows.
-        allowed = next(d for d in self.docs if d["kind"] == "LiteLLMVirtualKey")["spec"]["models"]
+        # a schedule runs on Vibe and names a model vibe-acp offers.
+        self.assertIn("--provider vibe ", routines["data"]["sync.sh"])
+        allowed = ["mistral-medium-3.5", "mistral-large-4-0"]
         folder = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
         skills = {key[:-3]: text for key, text in routines["data"].items() if key.endswith(".md")}
         self.assertEqual({d.name for d in folder.iterdir() if d.is_dir()}, set(skills))

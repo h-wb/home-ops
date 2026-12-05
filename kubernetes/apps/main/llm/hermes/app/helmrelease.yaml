@@ -134,8 +134,9 @@ spec:
               requests:
                 cpu: 50m
                 memory: 512Mi
+              # Each model call also starts a vibe-acp of about 200 MB (vibe/).
               limits:
-                memory: 1536Mi
+                memory: 2Gi
     service:
       main:
         controller: main
@@ -163,13 +164,32 @@ spec:
         globalMounts:
           - path: /etc/hermes
             readOnly: true
-      # The Memini plugin (plugin-sync/).
+      # The Memini plugin and Mistral's vibe-acp (plugin-sync/).
       plugins:
         existingClaim: hermes-plugins
         globalMounts:
           - path: /data/hermes/plugins/memini
             subPath: memini
             readOnly: true
+          - path: /opt/vibe-acp
+            subPath: vibe-acp
+            readOnly: true
+      # The Vibe model provider, its launcher and Vibe's config (vibe/).
+      vibe-provider:
+        type: configMap
+        name: hermes-vibe-provider
+        globalMounts:
+          - path: /data/hermes/plugins/model-providers/vibe
+            readOnly: true
+      # Vibe's key, as the .env Vibe reads; only the launcher points Vibe at it.
+      vibe-key:
+        type: secret
+        name: hermes-vibe
+        advancedMounts:
+          main:
+            hermes:
+              - path: /run/secrets/vibe
+                readOnly: true
       # The skills it takes from h-wb/skills (skills-sync/): each skill as
       # <name>/SKILL.md, read-only, so the assistant can load one and cannot rewrite one.
       shared-skills:

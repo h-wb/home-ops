@@ -3,7 +3,7 @@ name: evening-checkin
 description: Send the evening check-in (ask which of today's tasks got done, list what is overdue, suggest where each inbox task goes). Use when the evening-checkin routine runs.
 metadata:
   schedule: "30 20 * * *"
-  model: mistral/mistral-large-4
+  model: mistral-large-4-0
 ---
 
 # Evening check-in

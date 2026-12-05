@@ -3,7 +3,7 @@ name: midday-nudge
 description: Send the midday nudge (what is still open today, the focus included). Use when the midday-nudge routine runs.
 metadata:
   schedule: "30 12 * * *"
-  model: mistral/mistral-medium-latest
+  model: mistral-medium-3.5
 ---
 
 # Midday nudge
