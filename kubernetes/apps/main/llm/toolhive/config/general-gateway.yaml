@@ -68,6 +68,12 @@ spec:
       key: password
   podTemplateSpec:
     spec:
+      # The optimizer's SQLite search writes temp files and the operator makes the
+      # root read-only without a writable /tmp: find_tool fails with disk I/O
+      # error 6410 (stacklok/toolhive#7181). Drop once the operator mounts one.
+      volumes:
+        - name: vmcp-tmp
+          emptyDir: {}
       # Orbit answers only on its public origin, through the internal gateway
       # (mcp-servers/orbit); that name does not resolve inside the cluster.
       hostAliases:
@@ -76,6 +82,9 @@ spec:
             - orbit.${SECRET_DOMAIN}
       containers:
         - name: vmcp
+          volumeMounts:
+            - name: vmcp-tmp
+              mountPath: /tmp
           env:
             - name: OPENAI_API_KEY
               valueFrom:
