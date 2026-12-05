@@ -1,6 +1,6 @@
 ---
-# The Memini plugin and vibe-acp; written by the sync Job, mounted read-only by Hermes.
-# vibe-acp is about 450 MB and an update unpacks beside the old one.
+# The Memini plugin and vibe-acp (about 450 MB); written by the sync Job, mounted read-only
+# by Hermes.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -11,4 +11,4 @@ spec:
   storageClassName: ceph-filesystem
   resources:
     requests:
-      storage: 2Gi
+      storage: 1Gi
