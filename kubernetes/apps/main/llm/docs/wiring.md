@@ -86,7 +86,7 @@ flowchart LR
   (`default/continuwuity`), reached in-cluster; the homeserver, not the pod,
   federates with Beeper. It requires end-to-end encryption and answers the
   Matrix IDs on its allow list; approvals are answered with a reaction (not checked). Routines deliver to
-  the Inbox room. Telegram is switched off, and the pod's network rules allow
+  the room each names: Now (the only one that buzzes), Daily or Homelab. Telegram is switched off, and the pod's network rules allow
   no destination on the internet.
 - Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in; the only
   inbound connection the pod's rules allow. The iOS apps use the same address.
@@ -108,9 +108,9 @@ flowchart LR
   workshops' one. General memory it can only read.
 - Routines: skills in `hermes/app/routines/`, mounted read-only. One whose
   front matter has a schedule gets a job when the pod starts, on Toronto time,
-  delivered to the Inbox room on Matrix: the briefing at 07:00, a location review
+  delivered on Matrix, reminders to Now and the rest to Daily: the briefing at 07:00, a location review
   at 08:30, a nudge at 12:30, a check-in at 20:30, reminders every half hour from
-  08:00 to 21:30, and a weekly review on Sunday at 18:00. What each does is in its
+  08:00 to 21:30 (a script with no model, at most three a day), and a weekly review on Sunday at 18:00. What each does is in its
   `SKILL.md`. A routine's message joins the chat, so you can answer it; the
   `task-followup` skill then acts on the tasks.
 - A scheduled run has nobody to ask, so a call that needs a yes is refused.

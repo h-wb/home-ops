@@ -2,6 +2,7 @@
 name: location-review
 description: Review yesterday's location history in Dawarich each morning, fix what needs no one, ask the user the rest, and apply their answers or corrections. Use when the location-review routine runs, or when the user answers it or asks to review, fix, change or correct a day's location data.
 metadata:
+  room: daily
   schedule: "30 8 * * *"
   model: mistral-large-4-0
 ---

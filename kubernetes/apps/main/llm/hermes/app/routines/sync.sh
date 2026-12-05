@@ -33,6 +33,9 @@ done
 
 # A skill with a schedule in its front matter gets a job that loads it, on your
 # clock. Jobs are rebuilt on every start; one whose skill is gone is removed.
+# Its `room` (now, homelab, daily) picks where it is delivered. Daily is the home room,
+# reached as plain "matrix" so the message joins that room's conversation (cron
+# mirror_delivery); Hermes mirrors into an explicitly named room only on request.
 zone=$(sed -n 's/^timezone: //p' /etc/hermes/config.yaml)
 mine="$HERMES_HOME/.routine-jobs"
 if [ -f "$mine" ]; then
@@ -43,12 +46,31 @@ for file in "$src"/*.md; do
   name=$(basename "$file" .md)
   schedule=$(sed -n 's/^  schedule: "\(.*\)"$/\1/p' "$file")
   model=$(sed -n 's/^  model: //p' "$file")
+  room=$(sed -n 's/^  room: //p' "$file")
   [ -n "$schedule" ] || continue
+  case "$room" in
+    now) target=$MATRIX_ROOM_NOW ;;
+    homelab) target=$MATRIX_ROOM_HOMELAB ;;
+    *) target= ;;
+  esac
+  deliver=matrix
+  if [ -n "$target" ]; then deliver="matrix:$target"; fi
   $hermes cron remove "$name" >/dev/null 2>&1
   $hermes cron create "$schedule" "Run the $name routine." --name "$name" --skill "$name" \
-    --timezone "$zone" --deliver matrix --provider vibe --model "$model" || failed=1
+    --timezone "$zone" --deliver "$deliver" --provider vibe --model "$model" || failed=1
   echo "$name" >> "$mine"
 done
+
+# Reminders run with no model (task-reminders/reminders.py): the script is the job, and what it
+# prints is the message to Now. Hermes runs only scripts from its own scripts folder. A failed
+# run is reported to Homelab, which does not buzz.
+mkdir -p "$HERMES_HOME/scripts" && cp "$src/task-reminders.py" "$HERMES_HOME/scripts/" || failed=1
+deliver=matrix
+if [ -n "$MATRIX_ROOM_NOW" ]; then deliver="matrix:$MATRIX_ROOM_NOW"; fi
+$hermes cron remove task-reminders >/dev/null 2>&1
+$hermes cron create "*/30 8-21 * * *" --name task-reminders --script task-reminders.py --no-agent \
+  --timezone "$zone" --deliver "$deliver" --failure-deliver "matrix:$MATRIX_ROOM_HOMELAB" || failed=1
+echo task-reminders >> "$mine"
 
 $hermes cron list || failed=1
 if [ "$failed" = 1 ]; then echo "ROUTINES SYNC FAILED: see the errors above"; fi
