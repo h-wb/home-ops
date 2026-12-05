@@ -197,10 +197,10 @@ and `memini` items together; memini's client key lives once, in the
 repositories' credentials from the `Automation General` vault, through one vault
 grant and readable `pass://Automation General/<item>/<field>` references.
 
-General's GitHub identity is the GitHub App `bot-tintin`: Contents, Pull requests
-and Issues write; Actions, Checks and Statuses read; no Workflows, because
-home-ops runs a self-hosted runner on PRs and holds the Renovate key as a repo
-secret. external-secrets mints a 1h installation token every 30m and renders it
+General's GitHub identity is the GitHub App `bot-tintin`: Contents, Pull requests,
+Issues and Workflows write; Actions, Checks and Statuses read. With Workflows, a
+workflow the bot pushes to a branch runs before review, on the self-hosted
+runner home-ops uses for PRs and with its repo secrets (the Renovate key). external-secrets mints a 1h installation token every 30m and renders it
 as gh's `hosts.yml` in the `bot-tintin-token` Secret, mounted read-only at
 `/var/run/secrets/bot-tintin` with `GH_CONFIG_DIR` pointing there; git uses it
 through `gh auth git-credential`. Reloader is told to ignore that Secret, or every
@@ -209,9 +209,7 @@ it. There is no fallback: without the Secret, gh and git fail as not logged in
 rather than act as the owner. The config dir is read-only, so gh commands that
 write config (`gh auth login`, `gh config set`, `gh alias set`) fail there. The
 personal token still sits in the `paseo-agents`
-Secret and the Bitwarden item, unused, until the owner removes it. Workflow-file
-changes go to the owner as a PR-comment patch, applied with the dotfiles `land <pr>`
-task from the owner's own environment (code-server, workstation or neko), never from the Paseo pod. The app's three fields live in the
+Secret and the Bitwarden item, unused, until the owner removes it. The app's three fields live in the
 Bitwarden item `bot-tintin` (JSON:
 `APP_ID`, `INSTALLATION_ID`, `PRIVATE_KEY`), named after the identity so other
 consumers can read it through their own ExternalSecret.
