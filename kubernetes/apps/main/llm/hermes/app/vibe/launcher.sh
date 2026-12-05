@@ -9,7 +9,5 @@ vibe_home=/data/hermes/vibe/home
 mkdir -p "$vibe_home"
 cp /data/hermes/plugins/model-providers/vibe/config.toml "$vibe_home/config.toml"
 ln -sf /run/secrets/vibe/.env "$vibe_home/.env"
-# Session copies Vibe kept before config.toml turned its logging off.
-rm -rf "$vibe_home/logs/session"
 exec env -i HOME=/data/hermes/vibe VIBE_HOME="$vibe_home" PATH=/usr/bin:/bin LANG=C.UTF-8 \
   /opt/vibe-acp/vibe-acp "$@"
