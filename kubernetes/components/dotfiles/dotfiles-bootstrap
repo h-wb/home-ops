@@ -15,8 +15,14 @@ export MISE_LOCKED=1
 export PATH="/opt/mise/usr/local/bin:$HOME/.local/share/mise/shims:$PATH"
 mkdir -p "$state"
 
+# A start begins the log; neko's later run adds to it.
+rotate() {
+	[ ! -f "$log" ] || mv -f "$log" "$log.1"
+}
+
 fetch() {
-	timeout 600 mise -E "$env" bootstrap --from "$url?ref=$ref" --update --from-dir "$dir" \
+	rotate
+	timeout -k 60 600 mise -E "$env" bootstrap --from "$url?ref=$ref" --update --from-dir "$dir" \
 		--config-dir . --save-env --yes --only final-hook >>"$log" 2>&1 ||
 		{ echo "dotfiles: fetch failed for $ref; see $log"; return 1; }
 	echo "dotfiles: $ref at $dir"
@@ -25,15 +31,29 @@ fetch() {
 run() {
 	[ -d "$dir/.git" ] || { echo "dotfiles: no checkout at $dir; nothing to run"; return 1; }
 	cd "$dir" || return 1
-	DOTFILES_REF="$ref" timeout 3300 mise run apply --unattended >>"$log" 2>&1 ||
+	DOTFILES_REF="$ref" timeout -k 60 3300 mise run apply --unattended >>"$log" 2>&1 ||
 		echo "dotfiles: bootstrap did not complete; starting anyway"
 	echo "dotfiles: $(cat "$state/dotfiles.status" 2>/dev/null || echo "no status"); log: $log"
 }
 
-case "$*" in
+# The Paseo pods hold no secrets: the fetch applies everything, as apply's
+# unattended mode would without secrets, and there is no run.
+fetch_all() {
+	rotate
+	timeout -k 60 3300 mise -E "$env" bootstrap --from "$url?ref=$ref" --update --from-dir "$dir" \
+		--config-dir . --save-env --yes --force-dotfiles --skip-dirty "$@" >>"$log" 2>&1 ||
+		{ echo "dotfiles: bootstrap did not complete; starting anyway; see $log"; return 1; }
+	echo "dotfiles: $ref at $dir, applied"
+}
+
+[ "$#" -gt 0 ] || set -- all
+mode=$1
+shift
+case "$mode" in
+all) fetch; run ;;
 fetch) fetch ;;
 run) run ;;
-"") fetch; run ;;
-*) echo "usage: dotfiles-bootstrap [fetch|run]" ;;
+fetch-all) fetch_all "$@" ;;
+*) echo "usage: dotfiles-bootstrap [fetch|run|fetch-all [mise bootstrap flags]]" ;;
 esac
 exit 0

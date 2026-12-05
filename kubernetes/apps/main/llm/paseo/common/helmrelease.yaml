@@ -36,27 +36,9 @@ spec:
             image: &image
               repository: ghcr.io/getpaseo/paseo
               tag: 0.19.0
-            # Like components/dotfiles, a failed bootstrap never stops the pod.
-            command:
-              - /bin/sh
-              - -c
-              - 'mise "$@" || echo "dotfiles: bootstrap did not complete; starting anyway"'
-              - mise
-            args:
-              - -E
-              - agent-pod,paseo-overlay
-              - bootstrap
-              - --from
-              - https://github.com/h-wb/dotfiles.git?ref=${DOTFILES_REF}
-              - --save-env
-              - --from-dir
-              - /home/paseo/.dotfiles
-              - --config-dir
-              - .
-              - --yes
-              - --force-dotfiles
-              - --skip-dirty
-              - --locked
+            # components/dotfiles: the fetch applies everything; private adds its flags.
+            command: ["/bin/sh", "/opt/dotfiles/dotfiles-bootstrap"]
+            args: ["fetch-all"]
             env: &env
               PASEO_DATA_SCOPE: ${PASEO_DATA_SCOPE}
               # The scope's tool gateway; dotfiles renders it into every agent's config.
@@ -223,6 +205,14 @@ spec:
               - path: /opt/mise
                 readOnly: true
             app: *mise
+      dotfiles:
+        type: configMap
+        name: ${APP}-dotfiles
+        advancedMounts:
+          ${APP}:
+            tools:
+              - path: /opt/dotfiles
+                readOnly: true
       # dotfiles' paseo-overlay layer merges paseo.json from this path.
       config:
         type: configMap

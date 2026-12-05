@@ -7,6 +7,5 @@ configMapGenerator:
   - name: ${APP}-dotfiles
     files:
       - dotfiles-bootstrap
-      - dotfiles-bootstrap.desktop
     options:
       disableNameSuffixHash: true
