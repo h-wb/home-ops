@@ -36,12 +36,6 @@ spec:
           labels:
             assistant.scope: private
             ingress.home.arpa/envoy-internal: allow
-        statefulset:
-          volumeClaimTemplates:
-            - name: data
-              accessMode: ReadWriteOnce
-              size: 2Gi
-              storageClass: ceph-block
         # Lays out the routines' skills and creates their scheduled jobs before
         # the assistant starts (routines/sync.sh). As the image's own user, which s6 drops to below.
         initContainers:
@@ -229,6 +223,5 @@ spec:
         globalMounts:
           - path: /opt/hermes-acp
             readOnly: true
-      # Binds to the statefulset's claim template above.
       data:
-        existingClaim: data
+        existingClaim: hermes
