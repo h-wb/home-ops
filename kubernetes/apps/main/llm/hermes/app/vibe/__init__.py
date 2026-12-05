@@ -22,6 +22,7 @@ from collections import Counter, deque
 from pathlib import Path
 
 from agent.acp_client import _INITIALIZE_PARAMS, ACPClient
+from agent.acp_openai_bridge import extract_tool_calls_from_text
 from providers import register_provider
 from providers.base import ProviderProfile
 
@@ -57,13 +58,56 @@ PREAMBLE = (
 TOOL_CALL = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
 
 
+def _loads(body):
+    """The JSON in a block, forgiving what the model gets wrong most: text after the object, or
+    brackets it never closed."""
+    try:
+        return json.JSONDecoder().raw_decode(body)[0]
+    except ValueError:
+        pass
+    closers, in_string, escaped = [], False, False
+    for char in body:
+        if in_string:
+            in_string, escaped = (not (char == '"' and not escaped)), (char == "\\" and not escaped)
+        elif char == '"':
+            in_string = True
+        elif char in "{[":
+            closers.append("}" if char == "{" else "]")
+        elif char in "}]" and closers:
+            closers.pop()
+    try:
+        return json.loads(body + "".join(reversed(closers))) if closers and not in_string else None
+    except ValueError:
+        return None
+
+
+def _calls(parsed):
+    """The calls in a block: one, a list, or a wrapper such as {"name": "tool_call", "arguments":
+    {"calls": [...]}}, which Mistral writes for several calls at once."""
+    if isinstance(parsed, list):
+        return [call for item in parsed for call in _calls(item)]
+    if not isinstance(parsed, dict):
+        return [None]
+    function = parsed.get("function") if isinstance(parsed.get("function"), dict) else parsed
+    arguments = function.get("arguments", function.get("parameters"))
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            pass
+    for key in ("calls", "tool_calls", "tool_uses"):
+        if isinstance(arguments, dict) and isinstance(arguments.get(key), list) and len(arguments) == 1:
+            return _calls(arguments[key])
+    return [parsed]
+
+
 def _tool_call_block(call):
     """One call in the shape Hermes reads, or None. Each gets its own id: Hermes numbers calls
     without one from 1 in every reply, so ids repeated across a turn."""
     if not isinstance(call, dict):
         return None
     function = call.get("function") if isinstance(call.get("function"), dict) else call
-    name = function.get("name")
+    name = function.get("name") or function.get("recipient_name")
     if not isinstance(name, str) or not name.strip():
         return None
     arguments = function.get("arguments", function.get("parameters", {}))
@@ -74,17 +118,17 @@ def _tool_call_block(call):
 
 def _normalise_tool_calls(text):
     def rewrite(match):
-        try:
-            parsed = json.loads(match.group(1))
-        except ValueError:
-            parsed = None
-        blocks = [_tool_call_block(call) for call in (parsed if isinstance(parsed, list) else [parsed])]
+        blocks = [_tool_call_block(call) for call in _calls(_loads(match.group(1)))]
         if not blocks or None in blocks:
-            logger.warning("Vibe wrote a tool call Hermes cannot read, so it is dropped: %.300s", match.group(1))
+            logger.warning("Vibe wrote a tool call Hermes cannot read, so it is dropped: %.2000s", match.group(1))
             return match.group(0)
         return "\n".join(blocks)
 
-    return TOOL_CALL.sub(rewrite, text)
+    text = TOOL_CALL.sub(rewrite, text)
+    if text.strip() and extract_tool_calls_from_text(text) == ([], ""):
+        # Hermes would still see nothing here, and say only "empty response".
+        logger.warning("Vibe's reply reads as empty to Hermes: %.2000s", text)
+    return text
 
 
 class _Process:
