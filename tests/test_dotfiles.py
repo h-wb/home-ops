@@ -199,6 +199,18 @@ class Hook(unittest.TestCase):
         # TERM, then KILL a minute later: a child that ignores TERM can't hold the pod.
         self.assertIn("timeout -k 60 600 mise -E", self.hook)
         self.assertIn("timeout -k 60 3300 mise run apply", self.hook)
+        self.assertEqual(self.hook.count("timeout -k 60 3300 mise -E"), 1)  # fetch-all
+
+    def test_fetch_all_applies_without_a_run(self):
+        # The Paseo pods: no secrets, so the fetch applies everything.
+        result, runs = self.run_hook("fetch-all")
+        self.assertEqual(runs, [])
+        self.assertEqual(self.head(), self.ref)
+        self.assertEqual((self.home / ".config/mise").resolve(), self.dir.resolve())
+        self.assertEqual(result.stdout.splitlines(), [f"dotfiles: {self.ref} at {self.dir}, applied"])
+        # Its flags reach mise: private's --skip, here one mise rejects.
+        result, _ = self.run_hook("fetch-all", "--no-such-flag")
+        self.assertIn("dotfiles: bootstrap did not complete; starting anyway", result.stdout)
 
     def test_failed_apply_still_starts_the_pod(self):
         (self.home / "apply.exit").write_text("3\n")
@@ -283,11 +295,7 @@ class Pin(unittest.TestCase):
                 text = path.read_text(errors="ignore")
                 if "github.com/h-wb/dotfiles" in text:
                     users[str(path.relative_to(ROOT))] = text
-        self.assertEqual(sorted(users), [
-            "kubernetes/apps/main/llm/paseo/common/helmrelease.yaml",
-            "kubernetes/components/dotfiles/dotfiles-bootstrap",
-        ])
-        self.assertIn("dotfiles.git?ref=${DOTFILES_REF}", users["kubernetes/apps/main/llm/paseo/common/helmrelease.yaml"])
+        self.assertEqual(sorted(users), ["kubernetes/components/dotfiles/dotfiles-bootstrap"])
         self.assertIn("ref=${DOTFILES_REF}", users["kubernetes/components/dotfiles/dotfiles-bootstrap"])
         for text in users.values():
             self.assertEqual(re.findall(r"\b[0-9a-f]{40}\b", text), [])

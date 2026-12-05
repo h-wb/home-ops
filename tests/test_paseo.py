@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,8 +49,15 @@ class PaseoRendering(unittest.TestCase):
                 continue
             spec = child["spec"]
             scope = spec["postBuild"]["substitute"]["PASEO_DATA_SCOPE"]
-            built = cls.run_tool("kustomize", "build", spec["path"],
-                                 "--load-restrictor=LoadRestrictionsNone")
+            # What Flux builds: the path plus spec.components.
+            with tempfile.TemporaryDirectory() as tmp:
+                path = (ROOT / spec["path"]).resolve()
+                Path(tmp, "kustomization.yaml").write_text(json.dumps({
+                    "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",
+                    "resources": [os.path.relpath(path, tmp)],
+                    "components": [os.path.relpath((path / c).resolve(), tmp)
+                                   for c in spec.get("components", [])]}))
+                built = cls.run_tool("kustomize", "build", tmp, "--load-restrictor=LoadRestrictionsNone")
             cls.rendered[scope] = cls.documents(cls.substitute(
                 built, {**variables, **spec["postBuild"]["substitute"]}))
 
@@ -326,7 +334,7 @@ class PaseoRendering(unittest.TestCase):
         self.assertTrue(any("serviceAccountToken" in source
                             for source in token["volumeSpec"]["projected"]["sources"]))
 
-    def test_tools_init_container_provisions_with_native_mise_bootstrap(self):
+    def test_tools_init_container_runs_the_shared_dotfiles_hook(self):
         for scope, app in (("general", "paseo"), ("private", "paseo-private")):
             with self.subTest(scope=scope):
                 self.assertFalse(any(doc.get("kind") == "ConfigMap"
@@ -335,24 +343,19 @@ class PaseoRendering(unittest.TestCase):
                 values = self.resource(scope, "HelmRelease", app)["spec"]["values"]
                 runtime = values["controllers"][app]
                 tools = runtime["initContainers"]["tools"]
-                # No script: the app's own image, mise from an image volume.
+                # The app's own image, mise from an image volume.
                 self.assertEqual(runtime["containers"]["app"]["image"], tools["image"])
-                # A failed or hung bootstrap logs a line and the pod starts, as with components/dotfiles.
-                self.assertEqual(["/bin/sh", "-c",
-                                  'timeout -k 60 3300 mise "$@" || echo "dotfiles: bootstrap did not complete; starting anyway"',
-                                  "mise"], tools["command"])
+                # components/dotfiles' hook, as on the other pods: no secrets, so the
+                # fetch applies everything. Private clones no repos and logs nothing in.
+                self.assertEqual(["/bin/sh", "/opt/dotfiles/dotfiles-bootstrap"], tools["command"])
                 args = tools["args"]
-                # The environment is declared, and saved for the app container.
-                self.assertEqual(["-E", "agent-pod,paseo-overlay", "bootstrap"], args[:3])
-                for flag in ("--from", "--from-dir", "--config-dir", "--save-env",
-                             "--yes", "--force-dotfiles", "--skip-dirty", "--locked"):
-                    self.assertIn(flag, args)
-                self.assertNotIn("--update", args)
-                # The cluster's one ref, DOTFILES_REF.
-                self.assertEqual(f"https://github.com/h-wb/dotfiles.git?ref={PIN}",
-                                 args[args.index("--from") + 1])
-                self.assertEqual("/home/paseo/.dotfiles", args[args.index("--from-dir") + 1])
-                self.assertEqual(".", args[args.index("--config-dir") + 1])
+                self.assertEqual(["fetch-all", "--skip=repos,task"] if scope == "private" else ["fetch-all"], args)
+                hook = self.resource(scope, "ConfigMap", f"{app}-dotfiles")["data"]["dotfiles-bootstrap"]
+                self.assertIn(f"ref={PIN}\n", hook)
+                self.assertIn("env=agent-pod,paseo-overlay\n", hook)
+                self.assertEqual([{"path": "/opt/dotfiles", "readOnly": True}],
+                                 values["persistence"]["dotfiles"]["advancedMounts"][app]["tools"])
+                self.assertNotIn("app", values["persistence"]["dotfiles"]["advancedMounts"][app])
                 self.assertFalse(any(k.startswith("MISE_") for k in tools["env"]))
                 self.assertTrue(tools["env"]["PATH"].startswith("/opt/mise/usr/local/bin:"))
                 # git must trust the root-owned emptyDir before dotfiles renders anything.
@@ -378,7 +381,6 @@ class PaseoRendering(unittest.TestCase):
                 for container in ("tools", "app"):
                     mounts = values["persistence"]["config"]["advancedMounts"][app][container]
                     self.assertEqual([{"path": "/etc/paseo/config", "readOnly": True}], mounts)
-                self.assertEqual(scope == "private", args[-1] == "--skip=repos,task")
 
 
 class LiteLLMRendering(unittest.TestCase):

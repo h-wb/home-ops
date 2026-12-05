@@ -105,20 +105,18 @@ Plan mode is the read-only one in both agents.
 - Paseo's own skills (`/paseo-advisor`, `/paseo-committee`, `/paseo-handoff`)
   read the same notes before they choose a worker.
 
-Provisioning is the `tools` init container, on the app's image: `mise -E
-agent-pod,paseo-overlay bootstrap --from` the dotfiles at the cluster's `DOTFILES_REF`
-(`DOTFILES_REF`, `components/dotfiles/README.md`) into `~/.dotfiles`, an
-`emptyDir` cloned fresh at every start and read-only in the app container;
-`--save-env` keeps the declared environment for the app container. A failed
-bootstrap logs one line and the pod starts. mise itself is the `ghcr.io/jdx/mise`
+Provisioning is the `tools` init container, on the app's image: the shared
+hook of [`components/dotfiles`](../../../../components/dotfiles/README.md) with
+`fetch-all`, which clones the dotfiles at the cluster's `DOTFILES_REF` into
+`~/.dotfiles`, an `emptyDir` fresh at every start and read-only in the app
+container, and applies `agent-pod,paseo-overlay` in one step: the pods hold no
+secrets, so there is no `mise run apply`. A failed bootstrap logs one line and
+the pod starts. mise itself is the `ghcr.io/jdx/mise`
 image mounted at `/opt/mise` in both containers, so its shims resolve
 everywhere. Work on dotfiles in `~/Repositories/dotfiles`. Dotfiles does the
 merge (`conf.d/paseo-overlay/mise.paseo-overlay.toml`), and that mount path is the only
 thing the two repos share. Private adds `--skip=repos,task`: it has no GitHub
-credential, and no Proton Pass secrets to log in for. The workstation pods
-(code-server, neko) use `components/dotfiles`; this stays on mise's own
-`--from` because it has no secrets step for `mise run apply` to run, and the
-checkout is already fresh and read-only.
+credential, and no Proton Pass secrets to log in for.
 
 The files hold no secrets. Credentials come from ExternalSecrets as environment
 variables and are referenced by name (`{env:LITELLM_API_KEY}` for OpenCode). The

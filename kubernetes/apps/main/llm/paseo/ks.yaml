@@ -12,6 +12,7 @@ spec:
     labels:
       app.kubernetes.io/name: paseo
   components:
+    - ../../../../../components/dotfiles
     - ../../../../../components/kopiur/backup
     - ../../../../../components/tailscale/client
   interval: 30m
@@ -20,6 +21,7 @@ spec:
     substitute:
       APP: paseo
       CLUSTER: ${CLUSTER}
+      DOTFILES_ENV: agent-pod,paseo-overlay
       KOPIUR_CAPACITY: 50Gi
       KOPIUR_SCHEDULE: 38 4 * * *
       PASEO_DATA_SCOPE: general
@@ -46,6 +48,7 @@ spec:
     labels:
       app.kubernetes.io/name: paseo-private
   components:
+    - ../../../../../components/dotfiles
     - ../../../../../components/kopiur/backup
   interval: 30m
   path: ./kubernetes/apps/main/llm/paseo/private
@@ -53,6 +56,7 @@ spec:
     substitute:
       APP: paseo-private
       CLUSTER: ${CLUSTER}
+      DOTFILES_ENV: agent-pod,paseo-overlay
       KOPIUR_CAPACITY: 10Gi
       KOPIUR_SCHEDULE: 48 4 * * *
       PASEO_DATA_SCOPE: private
