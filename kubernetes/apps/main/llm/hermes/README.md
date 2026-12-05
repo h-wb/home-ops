@@ -211,7 +211,7 @@ images are analyzed to text by Kimi K3.1 Pro on OpenCode Go through the same pro
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
 
 The bot's crypto store lives on Hermes's data volume
-(`platforms/matrix/store/`). Losing it means a new token (a new device); old
+(`platforms/matrix/store/`), which kopiur backs up hourly. Losing it means a new token (a new device); old
 messages stay unreadable to the bot.
 
 Daily, Now, Chat and Homelab are free-response rooms (`MATRIX_FREE_RESPONSE_ROOMS`):
