@@ -7,12 +7,12 @@
 # LiteLLM, Memini and Telegram. Flux substitutes dollar-brace references in this
 # file, so it uses only plain $VAR forms.
 set -eu
-base="https://codeload.github.com/h-wb/skills/tar.gz/$SKILLS_REF"
-curl -fsSLo /tmp/skills.tar.gz "$base"
-echo "$SKILLS_TAR_SHA256  /tmp/skills.tar.gz" | sha256sum -c -
-mkdir -p /tmp/skills
-tar -xzf /tmp/skills.tar.gz -C /tmp/skills
-groups="/tmp/skills/skills-$SKILLS_REF/groups"
+# Git checks every object against the commit id, so the id is the checksum.
+git init -q /tmp/skills
+git -C /tmp/skills fetch -q --depth 1 https://github.com/h-wb/skills.git "$SKILLS_REF"
+git -C /tmp/skills -c advice.detachedHead=false checkout -q FETCH_HEAD
+test "$(git -C /tmp/skills rev-parse HEAD)" = "$SKILLS_REF" || { echo "fetched $(git -C /tmp/skills rev-parse HEAD), not $SKILLS_REF"; exit 1; }
+groups="/tmp/skills/groups"
 # Fail before touching the volume if a declared group is not in the catalogue,
 # or one of its entries is not a skill. A skill in two groups is taken once.
 names=""

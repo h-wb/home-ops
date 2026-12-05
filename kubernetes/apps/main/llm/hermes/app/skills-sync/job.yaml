@@ -31,12 +31,10 @@ spec:
             # space-separated.
             - name: SKILL_GROUPS
               value: core
-            # h-wb/skills main. SKILLS_TAR_SHA256 is the codeload tarball for that
-            # ref; bump both together.
+            # A commit of h-wb/skills main: the id pins the content. Renovate moves it.
             - name: SKILLS_REF
-              value: 85572b7015fdaf337cbfdb8d907a69e2ac74cecd
-            - name: SKILLS_TAR_SHA256
-              value: 893685ef8ae37dea347facd8b7fee8e48ed86f3a2bb11ab04e77a2240c74a02f
+              # renovate: depName=https://github.com/h-wb/skills branch=main
+              value: 6cb85cee6275654372884564a19eb3d578cb9f75
           resources:
             requests:
               cpu: 10m
