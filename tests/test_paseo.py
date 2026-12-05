@@ -150,6 +150,19 @@ class PaseoRendering(unittest.TestCase):
         private = json.loads(self.resource("private", "ConfigMap", "paseo-private-config")["data"]["opencode.json"])
         self.assertEqual(["litellm"], private["enabled_providers"])
 
+    def test_vibe_runs_over_acp_in_both_scopes(self):
+        # Vibe is in Paseo's ACP catalogue, not its built-in providers: without the
+        # definition Paseo skips the enabled entry. dotfiles renders its servers and
+        # model gateway; the blank VIBE_MCP_SERVERS overrides a value an older config
+        # left in the pods' merged config.json, since a merge never removes a key.
+        for scope, app in (("general", "paseo"), ("private", "paseo-private")):
+            with self.subTest(scope=scope):
+                data = self.resource(scope, "ConfigMap", f"{app}-config")["data"]
+                vibe = json.loads(data["paseo.json"])["agents"]["providers"]["mistral-vibe"]
+                self.assertEqual(("acp", ["vibe-acp"], True), (vibe["extends"], vibe["command"], vibe["enabled"]))
+                self.assertTrue(vibe["label"])
+                self.assertEqual({"VIBE_MCP_SERVERS": ""}, vibe["env"])
+
     def test_profiles_name_only_what_the_workshop_can_run(self):
         # An orchestrating agent launches a worker from a profile's provider, model
         # and mode. One the key cannot call only fails at the first prompt, and in

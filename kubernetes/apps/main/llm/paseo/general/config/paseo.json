@@ -70,7 +70,13 @@
       "claude": { "enabled": true },
       "opencode": { "enabled": true },
       "codex": { "enabled": false },
-      "mistral-vibe": { "enabled": false },
+      "mistral-vibe": {
+        "extends": "acp",
+        "label": "Mistral Vibe",
+        "enabled": true,
+        "command": ["vibe-acp"],
+        "env": { "VIBE_MCP_SERVERS": "" }
+      },
       "copilot": { "enabled": false },
       "pi": { "enabled": false },
       "muse": { "enabled": false },
