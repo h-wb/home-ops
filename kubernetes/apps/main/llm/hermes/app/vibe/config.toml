@@ -1,6 +1,8 @@
 # Mistral Vibe as a plain model for Hermes (launcher.sh copies this into its VIBE_HOME).
-# Hermes runs every tool itself; Vibe's own tools, MCP servers and connectors stay off, so
-# nothing Vibe is told can act in this pod.
+# Hermes runs every tool itself. Vibe's MCP servers, connectors and optional tools are off.
+# Its core tools (bash, read_file, write_file, edit, run_typescript) cannot be turned off in
+# 3.2.1, so every one asks first ("ask") and Hermes's ACP client refuses them all; file access
+# would in any case stay inside Vibe's empty workspace.
 # The session default, which Hermes also gets when its own model choice fails.
 active_model = "mistral-medium-3.5"
 disabled_tools = ["*"]
@@ -12,9 +14,10 @@ enable_telemetry = false
 enable_update_checks = false
 enable_auto_update = false
 enable_notifications = false
+default_approval_policy = "ask"
 
-# Hermes starts Vibe for every model call and keeps the transcript itself. Vibe's own session
-# copy and the title it asks the model to write for each session would only cost space and calls.
+# Hermes keeps the transcript itself and opens a Vibe session for every model call. Vibe's own
+# session copy and the title it asks the model to write for each would only cost space and calls.
 [session_logging]
 enabled = false
 generate_titles = false
