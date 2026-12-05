@@ -30,6 +30,8 @@ explained under [Differs from the design](#differs-from-the-design).
 | Claude Code                 | General workshop | General | Model gateway, which forwards its subscription login | General gateway, in-cluster   | General store                                      |
 | OpenCode                    | General workshop | General | Model gateway                                        | General gateway, in-cluster   | General store, server + plugin                     |
 | OpenCode                    | Private workshop | Private | Model gateway                                        | Private gateway, in-cluster   | Private store, server + plugin; general, read-only |
+| Vibe                        | General workshop | General | Mistral directly, Vibe plan key                      | General gateway, in-cluster   | General store                                      |
+| Vibe                        | Private workshop | Private | Mistral directly, Vibe plan key                      | Private gateway, in-cluster   | Private store                                      |
 | Claude Code, Claude Desktop | Workstation      | General | Anthropic directly, own login                        | General gateway, from outside | General store, from outside                        |
 | Codex                       | Workstation      | General | OpenAI directly, own login                           | General gateway, from outside | General store, from outside                        |
 | Vibe                        | Workstation      | Private | Mistral directly, own key                            | Private gateway, from outside | Private store, from outside                        |

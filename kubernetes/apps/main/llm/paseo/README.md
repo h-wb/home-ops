@@ -57,7 +57,9 @@ mounted read-only at `/etc/paseo/config`:
   merges both, so the MCP servers stay out of it.
 - `paseo.json`: merged into `~/.paseo/config.json`, where Paseo also keeps its
   own state. Our keys win; everything else is kept. Mistral Vibe is an ACP
-  provider (`vibe-acp`); dotfiles gives it its servers and the model gateway.
+  provider (`vibe-acp`); dotfiles gives it its servers. Its models skip the
+  gateway: Vibe's own Mistral provider with the pod's `MISTRAL_API_KEY`, a
+  Vibe CLI key, so its usage bills to the Vibe plan, not the API.
   Its `VIBE_MCP_SERVERS` is blank because an older config left one in the
   merged file, which would replace those servers; Vibe ignores an empty one.
 
@@ -180,9 +182,11 @@ secret or the cluster CAs.
 ## Credentials and identities
 
 Bitwarden JSON items `paseo-general` and `paseo-private` hold the human
-credentials `GIT_EMAIL`, `PROTON_PASS_TOKEN` and `PASEO_PASSWORD`. Old `KEYSEED`
-(the removed sshd), `MCP_API_KEY` (the pods reach ToolHive without a key) and
-`MISTRAL_API_KEY` (every model call goes through LiteLLM) fields are unused.
+credentials `GIT_EMAIL`, `PROTON_PASS_TOKEN` and `PASEO_PASSWORD`, and Vibe's
+`MISTRAL_API_KEY`: a key from Mistral's **Code → Vibe CLI**, never an API key,
+since every other model call goes through LiteLLM and OpenCode's own Mistral
+provider is off. Old `KEYSEED` (the removed sshd) and `MCP_API_KEY` (the pods
+reach ToolHive without a key) fields are unused.
 General additionally holds `OPENCODE_API_KEY` and `GH_TOKEN` (the owner's
 personal token, no longer in the pod; see below).
 The LiteLLM virtual key never passes through Bitwarden: the litellm-operator
