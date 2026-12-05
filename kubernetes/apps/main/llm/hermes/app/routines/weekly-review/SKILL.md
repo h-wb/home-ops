@@ -26,8 +26,11 @@ found, search for the part after `mcp__tools__`. The timezone is
    - Overdue: a `dueDate` before today.
    - Waiting: tagged `waiting`.
    - Coming: a `dueDate` from today to seven days from now.
-3. `mcp__tools__ticktick_query_calendar_events` with `query.begin` today at
-   00:00 and `query.end` seven days later: events ahead.
+3. Events ahead, in three calls: `mcp__tools__ticktick_list_calendar_accounts`;
+   for each account, `mcp__tools__ticktick_list_calendars` with its
+   `account_id`; then `mcp__tools__ticktick_query_calendar_events` with
+   `query.accountId`, `query.calendarIds` (every calendar of that account),
+   `query.begin` today at 00:00 and `query.end` seven days later.
 4. `mcp__tools__vault_ro_query_notes`: notes outside `Archives/` whose
    `categories` contains `Projects` and whose `status` contains `active`, with
    the fields `ticktick` and `url`. For each, the last part of the `ticktick`

@@ -12,3 +12,9 @@ enable_telemetry = false
 enable_update_checks = false
 enable_auto_update = false
 enable_notifications = false
+
+# Hermes starts Vibe for every model call and keeps the transcript itself. Vibe's own session
+# copy and the title it asks the model to write for each session would only cost space and calls.
+[session_logging]
+enabled = false
+generate_titles = false
