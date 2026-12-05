@@ -35,10 +35,10 @@ Edit `ks.yaml` for names, scope, credential item, hostnames and backup
 settings; `common/helmrelease.yaml` for shared pod settings; the overlay's
 `helmrelease.yaml` for environment-specific values.
 
-| Environment | Agents                          | Models (LiteLLM key)                         | Tools and data                                                                             |
-| ----------- | ------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| General     | Claude Code, OpenCode           | Claude subscription, ChatGPT, Mistral, local | `toolhive` (mcp-general gateway), `memini` (memini-general), NFS, Tailscale                |
-| Private     | OpenCode, Hermes (`llm/hermes`) | Mistral, local                               | `toolhive` (mcp-private gateway), `memini` (memini-private), Obsidian; no NFS or Tailscale |
+| Environment | Agents                                        | Models (LiteLLM key)                         | Tools and data                                                                             |
+| ----------- | --------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| General     | Claude Code, OpenCode, Mistral Vibe           | Claude subscription, ChatGPT, Mistral, local | `toolhive` (mcp-general gateway), `memini` (memini-general), NFS, Tailscale                |
+| Private     | OpenCode, Mistral Vibe, Hermes (`llm/hermes`) | Mistral, local                               | `toolhive` (mcp-private gateway), `memini` (memini-private), Obsidian; no NFS or Tailscale |
 
 ## Agent config
 
@@ -56,7 +56,10 @@ mounted read-only at `/etc/paseo/config`:
   OpenCode layers it over dotfiles' `~/.config/opencode/opencode.json` and
   merges both, so the MCP servers stay out of it.
 - `paseo.json`: merged into `~/.paseo/config.json`, where Paseo also keeps its
-  own state. Our keys win; everything else is kept.
+  own state. Our keys win; everything else is kept. Mistral Vibe is an ACP
+  provider (`vibe-acp`); dotfiles gives it its servers and the model gateway.
+  Its `VIBE_MCP_SERVERS` is blank because an older config left one in the
+  merged file, which would replace those servers; Vibe ignores an empty one.
 
 ## Profiles
 
