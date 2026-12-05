@@ -388,9 +388,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
 
     def test_shared_skills_are_declared_synced_pinned_and_read_only(self):
         # The skill groups the assistant takes, from h-wb/skills, reach the pod the
-        # way the Memini plugin does: a Job fetches the repo at a pinned,
-        # checksummed ref into a volume mounted read-only. The pod's egress never
-        # sees GitHub.
+        # way the Memini plugin does: a Job fetches the repo with git at a pinned
+        # commit, which Renovate moves, into a volume mounted read-only. The pod's
+        # egress never sees GitHub.
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
         self.assertEqual(["/opt/hermes-routines/skills", "/opt/shared-skills"],
                          config["skills"]["external_dirs"])
@@ -402,15 +402,18 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual(["core"], env["SKILL_GROUPS"].split())
         self.assertNotIn("SKILLS", env)  # groups, not names
         self.assertRegex(env["SKILLS_REF"], r"^[0-9a-f]{40}$")  # a commit sha
-        self.assertRegex(env["SKILLS_TAR_SHA256"], r"^[0-9a-f]{64}$")  # sha256 of the tarball
+        self.assertNotIn("SKILLS_TAR_SHA256", env)
+        job_yaml = (ROOT / "kubernetes/apps/main/llm/hermes/app/skills-sync/job.yaml").read_text()
+        self.assertIn("# renovate: depName=https://github.com/h-wb/skills branch=main\n"
+                      f"              value: {env['SKILLS_REF']}\n", job_yaml)
         job = next(d for d in self.docs if d["kind"] == "Job" and d["metadata"]["name"] == "hermes-skills-sync")
         volumes = {v["name"]: v for v in job["spec"]["template"]["spec"]["volumes"]}
         self.assertEqual("hermes-skills", volumes["skills"]["persistentVolumeClaim"]["claimName"])
         self.assertTrue(volumes["scripts"]["configMap"]["name"].startswith("hermes-skills-sync"))
         script = self.skills_sync_script()
         self.assertNotIn("${", script)  # Flux would substitute it
-        self.assertIn("codeload.github.com/h-wb/skills", script)
-        self.assertIn("sha256sum -c", script)
+        self.assertIn("https://github.com/h-wb/skills.git", script)
+        self.assertIn('= "$SKILLS_REF"', script)
         pvc = next(d for d in self.docs if d["kind"] == "PersistentVolumeClaim"
                    and d["metadata"]["name"] == "hermes-skills")
         self.assertEqual(["ReadWriteMany"], pvc["spec"]["accessModes"])
@@ -429,13 +432,13 @@ class HermesIsPrivateOnly(unittest.TestCase):
         return next(d for d in self.docs if d["kind"] == "ConfigMap"
                     and d["metadata"]["name"].startswith("hermes-skills-sync"))["data"]["sync.sh"]
 
-    def run_skills_sync(self, work, groups, catalogue):
+    def run_skills_sync(self, work, groups, catalogue, ref=None):
         """Run sync.sh as the Job does, with /tmp and /skills moved under `work`
-        and curl serving a tarball built from `catalogue` ({group: [names]},
-        plus "skills": the catalogue's folders)."""
-        import hashlib, re, tarfile
-        ref = "0" * 40
-        top = work / "src" / f"skills-{ref}"
+        and h-wb/skills replaced by a local repository built from `catalogue`
+        ({group: [names]}, plus "skills": the catalogue's folders), fetched at its
+        commit or at `ref`."""
+        import re
+        top = work / "src"
         for name in catalogue["skills"]:
             (top / "skills" / name).mkdir(parents=True)
             (top / "skills" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n")
@@ -445,18 +448,18 @@ class HermesIsPrivateOnly(unittest.TestCase):
             (top / "groups" / group).mkdir(parents=True)
             for name in names:
                 (top / "groups" / group / name).symlink_to(f"../../skills/{name}")
-        tarball = work / "skills.tar.gz"
-        with tarfile.open(tarball, "w:gz") as tar:
-            tar.add(top, arcname=top.name)
-        bin_dir = work / "bin"
-        bin_dir.mkdir(exist_ok=True)
-        (bin_dir / "curl").write_text(f'#!/bin/sh\ncp "{tarball}" "$2"\n')  # curl -fsSLo <out> <url>
-        (bin_dir / "curl").chmod(0o755)
+        git = lambda *a: subprocess.run(
+            ["git", "-C", str(top), "-c", "user.name=t", "-c", "user.email=t@example.test", *a],
+            check=True, capture_output=True, text=True).stdout.strip()
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-qm", "catalogue")
         (work / "tmp").mkdir(exist_ok=True)
         script = self.skills_sync_script().replace("/tmp/", f"{work}/tmp/")
         script = re.sub(r'(?<=[\s"])/skills', str(work / "volume"), script)
-        env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "SKILL_GROUPS": groups, "SKILLS_REF": ref,
-               "SKILLS_TAR_SHA256": hashlib.sha256(tarball.read_bytes()).hexdigest()}
+        script = script.replace("https://github.com/h-wb/skills.git", f"file://{top}")
+        env = {"PATH": "/usr/bin:/bin", "HOME": str(work), "SKILL_GROUPS": groups,
+               "SKILLS_REF": ref or git("rev-parse", "HEAD")}
         return subprocess.run(["sh", "-c", script], env=env, capture_output=True, text=True, timeout=60)
 
     def test_skills_sync_copies_the_groups_skills_and_refuses_an_unknown_one(self):
@@ -477,17 +480,19 @@ class HermesIsPrivateOnly(unittest.TestCase):
                     # The skill itself, not the group's link, which would dangle there.
                     self.assertFalse((volume / name).is_symlink(), name)
                     self.assertEqual(f"---\nname: {name}\n---\n", (volume / name / "SKILL.md").read_text())
-        for groups, broken in (("core nope", {}), ("core", {"core": ["handbook", "board", "gone"]})):
-            with self.subTest(groups=groups, broken=broken), tempfile.TemporaryDirectory() as tmp:
+        for groups, broken, ref in (("core nope", {}, None),
+                                    ("core", {"core": ["handbook", "board", "gone"]}, None),
+                                    ("core", {}, "1" * 40)):
+            with self.subTest(groups=groups, broken=broken, ref=ref), tempfile.TemporaryDirectory() as tmp:
                 work = Path(tmp)
                 volume = work / "volume"
                 (volume / "handbook").mkdir(parents=True)
                 (volume / "handbook" / "SKILL.md").write_text("before\n")
-                result = self.run_skills_sync(work, groups, {**catalogue, **broken})
+                result = self.run_skills_sync(work, groups, {**catalogue, **broken}, ref)
                 self.assertNotEqual(0, result.returncode)
                 self.assertEqual(["handbook"], [p.name for p in volume.iterdir()])  # untouched
                 self.assertEqual("before\n", (volume / "handbook" / "SKILL.md").read_text())
-        self.assertTrue(shutil.which("sha256sum"))
+        self.assertTrue(shutil.which("git"))
 
     def test_key_grants_no_cloud_model_and_only_private_paseo_may_exec(self):
         keys = [d for d in self.docs if d["kind"] == "LiteLLMVirtualKey"]
