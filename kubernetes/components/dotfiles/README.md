@@ -21,7 +21,7 @@ and nothing else about what gets installed or configured:
    owner's approval (ruleset `default-branch`).
 2. **Which environment**: `DOTFILES_ENV` in the app's `ks.yaml`, a set from the
    dotfiles' `miserc.toml` `[env_sets]`, optionally followed by layers for this
-   pod only (`code-server`, `desktop-pod`, `desktop-pod,extra-layer`).
+   pod only (`editor-pod`, `desktop-pod`, `desktop-pod,extra-layer`).
 
 The Component adds a ConfigMap `${APP}-dotfiles` with `dotfiles-bootstrap` and
 `dotfiles-bootstrap.desktop`. The hook runs the dotfiles' two steps, the ones
@@ -53,11 +53,11 @@ start applied another.
 
 | Pod         | `DOTFILES_ENV` | Trigger                                                                                                                                    |
 | ----------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| code-server | `code-server`  | the `bootstrap` init container, no argument                                                                                                |
+| code-server | `editor-pod`   | the `bootstrap` init container, no argument                                                                                                |
 | neko        | `desktop-pod`  | `fetch` in the `dotfiles` init container; `run` from the system XDG autostart entry (the Plasma settings, apt and `/etc` need the session) |
 
 The Paseo pods run step 1 alone in their `tools` init container, `mise -E
-paseo,paseo-overlay bootstrap --from
+agent-pod,paseo-overlay bootstrap --from
 https://github.com/h-wb/dotfiles.git?ref=${DOTFILES_REF} --save-env` without
 `--only`, into an `emptyDir` that is fresh at every start and read-only in the
 app container. They hold no secrets, so there is no step 2. `tests/test_dotfiles.py`

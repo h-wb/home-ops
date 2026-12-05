@@ -44,7 +44,7 @@ spec:
               - mise
             args:
               - -E
-              - paseo,paseo-overlay
+              - agent-pod,paseo-overlay
               - bootstrap
               - --from
               - https://github.com/h-wb/dotfiles.git?ref=${DOTFILES_REF}
