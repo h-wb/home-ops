@@ -71,10 +71,13 @@ agent on it, and named `<SCOPE>_<HOLDER>` in Bitwarden:
 | `toolhive` | `GENERAL_WORKSTATION`, `PRIVATE_WORKSTATION` (Envoy client `workstation`), `REDIS_PASSWORD` (the gateways' session store)                                                                         |
 | `memini`   | `GENERAL_ADMIN`, `GENERAL_WORKSTATION`, `GENERAL_PASEO`, `GENERAL_HERMES` and `GENERAL_PASEO_PRIVATE` (both read-only), `PRIVATE_ADMIN`, `PRIVATE_HERMES`, `PRIVATE_WORKSTATION`, `PRIVATE_PASEO` |
 
-The workstation keys reach the workstations through Proton Pass
-(`Machines/toolhive`, `Machines/memini`, fields `general`/`private`). The
-litellm key is consumed directly: its CR lives beside the pods, so the operator
-writes the Secret into the agents namespace and the helmrelease binds it by name.
+The workstations read their keys from the cluster's Secrets with fnox's
+kubernetes provider (dotfiles `conf.d/agents/fnox.toml`), so no vault keeps a
+copy: the tool and memory keys from these items' Secrets, and OpenCode's gateway
+key from `litellm-workstation`, which the operator writes from
+`litellm/app/virtualkeys/workstation.yaml`. The pods' litellm keys are consumed
+directly: their CRs live beside the pods, so the operator writes each Secret into
+the agents namespace and the helmrelease binds it by name.
 
 The assistant also reads `PASEO_PASSWORD` from both workshop items, to start
 agents there. The assistant's messaging and dashboard credentials are their own
