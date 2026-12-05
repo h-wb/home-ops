@@ -7,6 +7,9 @@ model:
   # Vibe offers Medium 3.5 and Large 4 (mistral-large-4-0); routines pick their own.
   default: mistral-medium-3.5
   provider: vibe
+  # Medium 3.5's window, which Hermes cannot ask Vibe for. Hermes compresses at half of it,
+  # well before Vibe's own compaction (at 202,144 tokens).
+  context_length: 262144
 providers:
   litellm:
     base_url: http://litellm.llm.svc.cluster.local:4000/v1
