@@ -14,8 +14,10 @@ import itertools
 import json
 import logging
 import queue
+import re
 import threading
 import time
+import uuid
 from collections import Counter, deque
 from pathlib import Path
 
@@ -49,6 +51,40 @@ PREAMBLE = (
     "<tool_call> block in your reply as described. Every reply must contain either a "
     "<tool_call> block or the answer itself.\n\n"
 )
+# Hermes reads only {"function": {"name", "arguments"}} inside a block and silently drops any other
+# shape, so a turn whose only content was such a call came back empty. Mistral models often write
+# the flat {"name", "arguments"} form, or a list of calls in one block.
+TOOL_CALL = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
+
+
+def _tool_call_block(call):
+    """One call in the shape Hermes reads, or None. Each gets its own id: Hermes numbers calls
+    without one from 1 in every reply, so ids repeated across a turn."""
+    if not isinstance(call, dict):
+        return None
+    function = call.get("function") if isinstance(call.get("function"), dict) else call
+    name = function.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return None
+    arguments = function.get("arguments", function.get("parameters", {}))
+    call_id = call.get("id") if isinstance(call.get("id"), str) and call["id"].strip() else f"vibe_{uuid.uuid4().hex[:12]}"
+    body = {"id": call_id, "type": "function", "function": {"name": name.strip(), "arguments": arguments}}
+    return "<tool_call>" + json.dumps(body, ensure_ascii=False) + "</tool_call>"
+
+
+def _normalise_tool_calls(text):
+    def rewrite(match):
+        try:
+            parsed = json.loads(match.group(1))
+        except ValueError:
+            parsed = None
+        blocks = [_tool_call_block(call) for call in (parsed if isinstance(parsed, list) else [parsed])]
+        if not blocks or None in blocks:
+            logger.warning("Vibe wrote a tool call Hermes cannot read, so it is dropped: %.300s", match.group(1))
+            return match.group(0)
+        return "\n".join(blocks)
+
+    return TOOL_CALL.sub(rewrite, text)
 
 
 class _Process:
@@ -92,7 +128,8 @@ class VibeACPClient(ACPClient):
         super().__init__(**{**kwargs, "acp_cwd": str(WORKSPACE)})
 
     def _run_prompt(self, prompt_text, **kwargs):
-        return super()._run_prompt(PREAMBLE + prompt_text, **kwargs)
+        text, reasoning = super()._run_prompt(PREAMBLE + prompt_text, **kwargs)
+        return _normalise_tool_calls(text), reasoning
 
     def _handle_server_message(self, msg, **kwargs):
         if msg.get("method") == "session/update":

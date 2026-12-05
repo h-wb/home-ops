@@ -49,7 +49,10 @@ flowchart LR
   3.2.1 still offers the model its own core tools (bash, files, `run_typescript`) and a
   coding-agent prompt; no setting removes them. So every one asks first and is refused
   (`app/vibe/config.toml`), each prompt starts by saying so, and a call to one is
-  logged as a warning (`Vibe called its own tool`).
+  logged as a warning (`Vibe called its own tool`). Hermes reads only one shape of
+  `<tool_call>` and silently drops the rest, which left a reply empty; the plugin
+  rewrites the flat `{"name", "arguments"}` form the model often writes, and logs a call
+  it still cannot read (`Vibe wrote a tool call Hermes cannot read`).
 - **Warm processes.** Starting `vibe-acp` takes about 4 s, so `app/vibe/__init__.py`
   keeps up to two running and opens a fresh session in one for each call (about
   0.1 s). Each call still sends the whole turn and sees no other. A process that errs
