@@ -19,9 +19,12 @@ Call these tools by their exact names with `tool_call`.
 2. `mcp__tools__ticktick_list_undone_tasks_by_date` with `search.startDate`
    and `search.endDate` set to the window and
    `client_timezone: "America/Toronto"`: tasks due in the window.
-3. `mcp__tools__ticktick_query_calendar_events` with `query.begin` and
-   `query.end` set to the window and `client_timezone: "America/Toronto"`:
-   events that start in the window.
+3. Events, in three calls: `mcp__tools__ticktick_list_calendar_accounts`;
+   for each account, `mcp__tools__ticktick_list_calendars` with its
+   `account_id`; then `mcp__tools__ticktick_query_calendar_events` with
+   `query.accountId`, `query.calendarIds` (every calendar of that account),
+   `query.begin` and `query.end` set to the window, and
+   `client_timezone: "America/Toronto"`: events that start in the window.
 
 Drop all-day tasks and all-day events, and events that began before the
 window.

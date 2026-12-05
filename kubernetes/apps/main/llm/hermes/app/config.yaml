@@ -84,6 +84,11 @@ unauthorized_dm_behavior: ignore
 platforms:
   telegram:
     enabled: false
+  # The env login still turns Matrix on. A pod restart (each config change) drops what was sent
+  # meanwhile unless it is replayed: messages from the last hour, at most 20 a room, are answered.
+  matrix:
+    extra:
+      catch_up_window_seconds: 3600
 # Adapters connect directly: Matrix applies the pod's closed HTTP(S)_PROXY without
 # checking NO_PROXY. The egress policy still decides where they may go.
 gateway:

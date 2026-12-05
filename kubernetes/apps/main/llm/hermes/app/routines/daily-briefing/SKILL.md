@@ -42,9 +42,12 @@ timezone `America/Toronto`, whatever the clock here says.
      Sort them by `modifiedTime`, oldest first, and number them from 0. Take
      the one whose number is today's day of the month modulo how many there
      are. One task, a different one each day. If step 3 failed, skip it.
-5. `mcp__tools__ticktick_query_calendar_events` with
-   `client_timezone: "America/Toronto"`, `query.begin` set to today at 00:00
-   and `query.end` to tomorrow at 00:00 in that timezone: today's events.
+5. Today's events, in three calls: `mcp__tools__ticktick_list_calendar_accounts`;
+   for each account, `mcp__tools__ticktick_list_calendars` with its
+   `account_id`; then `mcp__tools__ticktick_query_calendar_events` with
+   `client_timezone: "America/Toronto"`, `query.accountId`,
+   `query.calendarIds` (every calendar of that account), `query.begin` set to
+   today at 00:00 and `query.end` to tomorrow at 00:00 in that timezone.
 6. Focus: pick at most three tasks from steps 2 and 4 for today. Tasks due
    today with a time first, then today's other tasks by priority, then the
    oldest overdue, then open tasks with priority 5 and no date: the focus
