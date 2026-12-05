@@ -31,22 +31,32 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 ## Model
 
 Text goes to Mistral Vibe: chats, routines and the background jobs (compression,
-session search, approvals). Hermes starts Mistral's `vibe-acp` for each model call
-and talks to it over the Agent Client Protocol, with a Vibe sign-in key instead of an
-API key. Voice and images stay on LiteLLM ([Voice and images](#voice-and-images)):
+session search, approvals). Hermes talks to Mistral's `vibe-acp` over the Agent
+Client Protocol, with a Vibe sign-in key instead of an API key. Voice and images stay on LiteLLM ([Voice and images](#voice-and-images)):
 ACP carries text only.
 
 ```mermaid
 flowchart LR
-  H[Hermes] -->|each model call| L[launcher.sh<br/>empty environment]
-  L --> V[vibe-acp<br/>tools, MCP, connectors off]
+  H[Hermes] -->|each model call:<br/>a new session| P[warm vibe-acp<br/>up to 2 idle]
+  P -.->|start when none idle| L[launcher.sh<br/>empty environment]
+  P --> V[Vibe<br/>tools, MCP, connectors off<br/>Medium thinking off]
   V -->|api.mistral.ai| M[Mistral Vibe]
   H -->|voice, images| LL[LiteLLM] --> M2[Mistral API]
 ```
 
 - **Tools stay Hermes's.** ACP has no tools channel, so Hermes sends its tools and
-  their results as text and runs each call itself, with its usual approvals. Vibe's
-  own tools are off (`app/vibe/config.toml`).
+  their results as text and runs each call itself, with its usual approvals. Vibe
+  3.2.1 still offers the model its own core tools (bash, files, `run_typescript`) and a
+  coding-agent prompt; no setting removes them. So every one asks first and is refused
+  (`app/vibe/config.toml`), each prompt starts by saying so, and a call to one is
+  logged as a warning (`Vibe called its own tool`).
+- **Warm processes.** Starting `vibe-acp` takes about 4 s, so `app/vibe/__init__.py`
+  keeps up to two running and opens a fresh session in one for each call (about
+  0.1 s). Each call still sends the whole turn and sees no other. A process that errs
+  is stopped; one is replaced after 40 calls, as Vibe keeps about 1 MB per session.
+- **Thinking.** Vibe defaults both models to thinking `high`. Medium 3.5 runs with it
+  off and Large 4 at `low` (`app/vibe/config.toml`): long reasoning made each step slow,
+  and Medium often ended with reasoning and no reply.
 - **Models.** Vibe offers `mistral-medium-3.5` (the default and the background jobs)
   and `mistral-large-4-0`; a routine names its own. A model Vibe does not offer
   falls back to Medium 3.5.
