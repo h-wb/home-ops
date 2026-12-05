@@ -61,6 +61,17 @@ for file in "$src"/*.md; do
   echo "$name" >> "$mine"
 done
 
+# Reminders run with no model (task-reminders/reminders.py): the script is the job, and what it
+# prints is the message to Now. Hermes runs only scripts from its own scripts folder. A failed
+# run is reported to Homelab, which does not buzz.
+mkdir -p "$HERMES_HOME/scripts" && cp "$src/task-reminders.py" "$HERMES_HOME/scripts/" || failed=1
+deliver=matrix
+if [ -n "$MATRIX_ROOM_NOW" ]; then deliver="matrix:$MATRIX_ROOM_NOW"; fi
+$hermes cron remove task-reminders >/dev/null 2>&1
+$hermes cron create "*/30 8-21 * * *" --name task-reminders --script task-reminders.py --no-agent \
+  --timezone "$zone" --deliver "$deliver" --failure-deliver "matrix:$MATRIX_ROOM_HOMELAB" || failed=1
+echo task-reminders >> "$mine"
+
 $hermes cron list || failed=1
 if [ "$failed" = 1 ]; then echo "ROUTINES SYNC FAILED: see the errors above"; fi
 exit 0

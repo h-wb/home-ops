@@ -78,7 +78,7 @@ flowchart LR
 
   | Room               | What lands there                                          | Notifications    |
   | ------------------ | --------------------------------------------------------- | ---------------- |
-  | Now                | Reminders for what starts soon                            | On, the only one |
+  | Now                | Reminders for what starts soon, at most 3 a day           | On, the only one |
   | Daily (once Inbox) | Briefing, location review, midday, evening, weekly review | Muted            |
   | Homelab            | Alerts and cluster talk                                   | Muted            |
   | Chat               | Conversations you start                                   | Replies only     |
@@ -87,7 +87,12 @@ flowchart LR
   delivers there. Daily is `MATRIX_HOME_ROOM`, where cross-platform messages land too;
   the managed value wins over a `!sethome` in chat. Now and Homelab are
   `MATRIX_ROOM_NOW` and `MATRIX_ROOM_HOMELAB` on the `routines` init container; until
-  Now has an id, its routines go to Daily. Muting is set in your Matrix app. Invite
+  Now has an id, its routines go to Daily. Muting is set in your Matrix app.
+
+  Reminders use no model: `routines/task-reminders/reminders.py` runs every half hour
+  as a no-agent job, reads TickTick through the tool gateway and prints what starts in
+  the next half hour, each item once. Over 3 messages a day it holds the rest for the
+  briefing and the evening check-in. A failed run is reported to Homelab. Invite
   the bot to every room you want to talk in, not just the Space.
 
 The homeserver is public on `matrix.${SECRET_DOMAIN}`, which is also its server name,

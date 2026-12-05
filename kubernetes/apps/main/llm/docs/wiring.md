@@ -112,7 +112,7 @@ flowchart LR
   front matter has a schedule gets a job when the pod starts, on Toronto time,
   delivered on Matrix, reminders to Now and the rest to Daily: the briefing at 07:00, a location review
   at 08:30, a nudge at 12:30, a check-in at 20:30, reminders every half hour from
-  08:00 to 21:30, and a weekly review on Sunday at 18:00. What each does is in its
+  08:00 to 21:30 (a script with no model, at most three a day), and a weekly review on Sunday at 18:00. What each does is in its
   `SKILL.md`. A routine's message joins the chat, so you can answer it; the
   `task-followup` skill then acts on the tasks.
 - A scheduled run has nobody to ask, so a call that needs a yes is refused.
