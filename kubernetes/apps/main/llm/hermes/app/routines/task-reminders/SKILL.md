@@ -2,6 +2,7 @@
 name: task-reminders
 description: Send reminders for tasks and events that start in the next half hour. Use when the task-reminders routine runs.
 metadata:
+  room: now
   schedule: "*/30 8-21 * * *"
   model: opencode-go/glm-5.3
 ---

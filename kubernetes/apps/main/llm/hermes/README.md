@@ -73,11 +73,22 @@ flowchart LR
   End-to-end encrypted (`MATRIX_E2EE_MODE=required`), one conversation per
   room. You talk to it from Beeper (a Beeper account is a Matrix account) or
   from any Matrix app signed in to an account on our server.
-- Cron and cross-platform messages (routines, alerts) are delivered to the
-  encrypted Inbox room in the bot's Space, pinned as `MATRIX_HOME_ROOM` in
-  the managed pod env (`app/helmrelease.yaml`). The managed value wins; a
-  `!sethome` in chat does not override it. Invite the bot to every room you
-  want to talk in, not just the Space.
+- Rooms are split by how much they may interrupt
+  ([decision](https://github.com/h-wb/handbook/blob/main/Decisions/2026-11-19%20Rooms%20are%20split%20by%20how%20much%20they%20may%20interrupt.md)):
+
+  | Room               | What lands there                                          | Notifications    |
+  | ------------------ | --------------------------------------------------------- | ---------------- |
+  | Now                | Reminders for what starts soon                            | On, the only one |
+  | Daily (once Inbox) | Briefing, location review, midday, evening, weekly review | Muted            |
+  | Homelab            | Alerts and cluster talk                                   | Muted            |
+  | Chat               | Conversations you start                                   | Replies only     |
+
+  A routine names its room in its front matter (`metadata.room`); `routines/sync.sh`
+  delivers there. Daily is `MATRIX_HOME_ROOM`, where cross-platform messages land too;
+  the managed value wins over a `!sethome` in chat. Now and Homelab are
+  `MATRIX_ROOM_NOW` and `MATRIX_ROOM_HOMELAB` on the `routines` init container; until
+  Now has an id, its routines go to Daily. Muting is set in your Matrix app. Invite
+  the bot to every room you want to talk in, not just the Space.
 
 The homeserver is public on `matrix.${SECRET_DOMAIN}`, which is also its server name,
 because Beeper's server reaches it over federation. It federates with
@@ -141,7 +152,7 @@ The bot's crypto store lives on Hermes's data volume
 (`platforms/matrix/store/`). Losing it means a new token (a new device); old
 messages stay unreadable to the bot.
 
-Inbox, Chat and Homelab are free-response rooms (`MATRIX_FREE_RESPONSE_ROOMS`):
+Daily, Chat and Homelab are free-response rooms (`MATRIX_FREE_RESPONSE_ROOMS`):
 Hermes answers allowed senders without an @mention, even with both your local
 and Beeper accounts joined. Other group rooms still require a mention. New
 assistant rooms must be added to that room-ID list explicitly.

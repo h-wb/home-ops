@@ -1,10 +1,11 @@
 ---
 name: alert-triage
-description: Investigate firing Grafana/Alertmanager alerts and report each new one in the Matrix Inbox. Use when the alert-triage routine runs.
+description: Investigate firing Grafana/Alertmanager alerts and report each new one in the Matrix Homelab room. Use when the alert-triage routine runs.
 # Disabled for now: with no schedule below, routines/sync.sh creates no cron
 # job for this routine (and removes the old one on the next pod start). To
 # re-enable, uncomment:
 # metadata:
+#   room: homelab
 #   schedule: "*/15 * * * *"
 #   model: opencode-go/glm-5.3
 ---
@@ -13,7 +14,7 @@ description: Investigate firing Grafana/Alertmanager alerts and report each new 
 
 Runs every fifteen minutes when scheduled (disabled for now — no schedule in
 the front matter). Read-only: list what is firing, investigate it, and
-tell the user about each new alert in the Matrix Inbox. A scheduled run has nobody to
+tell the user about each new alert in the Matrix Homelab room. A scheduled run has nobody to
 approve a write (`cron_mode: deny`), so never call a write-capable tool — not
 on the cluster, not on Grafana, not a workshop: spawning a Paseo investigator
 is the user's call, they reply "agent" to the message.
@@ -95,7 +96,7 @@ record that this alert was reported.
 
 ## Write
 
-The run's delivery goes to the Matrix Inbox room (`--deliver matrix` in
+The run's delivery goes to the Matrix Homelab room (`room: homelab`, read by
 routines/sync.sh). One message per new alert, in this
 shape, nothing else around it:
 

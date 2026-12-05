@@ -2,6 +2,7 @@
 name: evening-checkin
 description: Send the evening check-in (ask which of today's tasks got done, list what is overdue, suggest where each inbox task goes). Use when the evening-checkin routine runs.
 metadata:
+  room: daily
   schedule: "30 20 * * *"
   model: opencode-go/glm-5.3
 ---
