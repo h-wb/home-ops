@@ -1,0 +1,14 @@
+# Mistral Vibe as a plain model for Hermes (launcher.sh copies this into its VIBE_HOME).
+# Hermes runs every tool itself; Vibe's own tools, MCP servers and connectors stay off, so
+# nothing Vibe is told can act in this pod.
+# The session default, which Hermes also gets when its own model choice fails.
+active_model = "mistral-medium-3.5"
+disabled_tools = ["*"]
+enable_mcp = false
+enable_connectors = false
+enable_subagents = false
+enable_background_processes = false
+enable_telemetry = false
+enable_update_checks = false
+enable_auto_update = false
+enable_notifications = false

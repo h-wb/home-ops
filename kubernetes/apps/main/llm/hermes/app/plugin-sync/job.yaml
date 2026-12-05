@@ -34,6 +34,11 @@ spec:
               value: a33ab53c4bdb54a3d62fcbf647b8909bd315865c361a1a188c31d4694cb65ee3
             - name: MEMINI_PLUGIN_YAML_SHA256
               value: 9df16985cbe9179fa03d0354d7f66de82c3a709b865dc6fa07a62564422a5f76
+            # mistralai/mistral-vibe v3.2.1: vibe-acp-linux-x86_64-3.2.1.tar.gz and its release digest.
+            - name: VIBE_ACP_VERSION
+              value: 3.2.1
+            - name: VIBE_ACP_SHA256
+              value: fceedafb68d3ada5825ff87641ec633237914c6374a2282a594d2b6af29823a1
           resources:
             requests:
               cpu: 10m

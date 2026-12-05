@@ -25,6 +25,39 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)  |
 | `app/SOUL.md`, `app/routines/` | Standing instructions and scheduled routines              |
 | `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job |
+| `app/vibe/`                    | The Mistral Vibe model provider (ACP)                     |
+| `app/plugin-sync/`             | The Memini plugin and `vibe-acp`, pinned, and their Job   |
+
+## Model
+
+Text goes to Mistral Vibe: chats, routines and the background jobs (compression,
+session search, approvals). Hermes starts Mistral's `vibe-acp` for each model call
+and talks to it over the Agent Client Protocol, with a Vibe sign-in key instead of an
+API key. Voice and images stay on LiteLLM ([Voice and images](#voice-and-images)):
+ACP carries text only.
+
+```mermaid
+flowchart LR
+  H[Hermes] -->|each model call| L[launcher.sh<br/>empty environment]
+  L --> V[vibe-acp<br/>tools, MCP, connectors off]
+  V -->|api.mistral.ai| M[Mistral Vibe]
+  H -->|voice, images| LL[LiteLLM] --> M2[Mistral API]
+```
+
+- **Tools stay Hermes's.** ACP has no tools channel, so Hermes sends its tools and
+  their results as text and runs each call itself, with its usual approvals. Vibe's
+  own tools are off (`app/vibe/config.toml`).
+- **Models.** Vibe offers `mistral-medium-3.5` (the default and the background jobs)
+  and `mistral-large-4-0`; a routine names its own. A model Vibe does not offer
+  falls back to Medium 3.5.
+- **Isolation.** `vibe-acp` runs in the Hermes container but starts with an empty
+  environment, so it never sees Hermes's keys; its key is a file (`hermes-vibe`).
+  The pod may reach `api.mistral.ai` and `chat.mistral.ai`; Hermes's own HTTP
+  clients keep the closed proxy.
+- **Cost.** Each call starts a new `vibe-acp` (about 5 s and 200 MB) and resends
+  the conversation.
+- **Updating.** Bump `VIBE_ACP_VERSION` and `VIBE_ACP_SHA256` in
+  `app/plugin-sync/job.yaml` (the release asset's digest).
 
 ## Messaging
 
@@ -151,3 +184,4 @@ Telegram is disabled in the managed config and no ExternalSecret maps them.
 | `MATRIX_RECOVERY_KEY`      | From step 3; lets the bot verify its own device                                        |
 | `DASHBOARD_PASSWORD`       | Starts the dashboard (optional)                                                        |
 | `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                      |
+| `VIBE_API_KEY`             | A Mistral Vibe key (Vibe sign-in, not an API key); text models fail without it         |
