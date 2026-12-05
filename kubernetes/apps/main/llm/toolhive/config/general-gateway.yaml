@@ -68,6 +68,9 @@ spec:
       key: password
   podTemplateSpec:
     spec:
+      volumes:
+        - name: vmcp-tmp
+          emptyDir: {}
       # Orbit answers only on its public origin, through the internal gateway
       # (mcp-servers/orbit); that name does not resolve inside the cluster.
       hostAliases:
@@ -76,6 +79,9 @@ spec:
             - orbit.${SECRET_DOMAIN}
       containers:
         - name: vmcp
+          volumeMounts:
+            - name: vmcp-tmp
+              mountPath: /tmp
           env:
             - name: OPENAI_API_KEY
               valueFrom:

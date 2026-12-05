@@ -191,6 +191,17 @@ class ToolHiveScopes(unittest.TestCase):
                 self.assertEqual({"workstation": "{{ .%s }}" % field}, spec["target"]["template"]["data"])
                 self.assertEqual([{"extract": {"key": "toolhive"}}], spec["dataFrom"])
 
+    def test_gateways_that_search_tools_have_a_writable_tmp(self):
+        for gateway in ("mcp-general", "mcp-private"):
+            with self.subTest(gateway=gateway):
+                spec = self.resource("VirtualMCPServer", gateway)["spec"]
+                self.assertIn("optimizer", spec["config"])
+                pod = spec["podTemplateSpec"]["spec"]
+                vmcp = next(c for c in pod["containers"] if c["name"] == "vmcp")
+                mount = next(m for m in vmcp["volumeMounts"] if m["mountPath"] == "/tmp")
+                volume = next(v for v in pod["volumes"] if v["name"] == mount["name"])
+                self.assertEqual({}, volume["emptyDir"])
+
     def test_gateways_share_sessions_and_expose_metrics_off_the_mcp_port(self):
         telemetry = self.resource("MCPTelemetryConfig", "prometheus")["spec"]["prometheus"]
         self.assertEqual({"enabled": True, "metricsOnTransportPort": False}, telemetry)
