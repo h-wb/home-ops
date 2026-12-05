@@ -46,10 +46,12 @@ runs on that image itself, since the neko image has no git. Its tag (Renovate)
 must stay at or above the dotfiles' `min_version`.
 
 Only the hook's own lines reach the pod's log; mise's output goes to
-`~/.local/state/dotfiles.log` on the volume. The dotfiles own the status,
-`~/.local/state/dotfiles.status`, and the `pod-start` doctor check (`mise
-doctor project`), which also fails when `DOTFILES_REF` is a commit and the last
-start applied another.
+`~/.local/state/dotfiles.log` on the volume, and each start moves the previous
+start's log to `dotfiles.log.1`. Each step is stopped at its limit (10 minutes
+for the fetch, 55 for the apply) and killed a minute later if it ignores the
+stop. The dotfiles own the status, `~/.local/state/dotfiles.status`, and the
+`pod-start` doctor check (`mise doctor project`), which also fails when
+`DOTFILES_REF` is a commit and the last start applied another.
 
 | Pod         | `DOTFILES_ENV` | Trigger                                                                                                                                    |
 | ----------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

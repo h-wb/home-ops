@@ -185,6 +185,21 @@ class Hook(unittest.TestCase):
         _, runs = self.run_hook("run")
         self.assertEqual(runs, [self.applied(self.ref, self.ref)])
 
+    def test_each_start_begins_the_log_and_keeps_the_previous_one(self):
+        log = self.home / ".local/state/dotfiles.log"
+        self.run_hook()
+        first = log.read_text()
+        self.run_hook("fetch")
+        self.run_hook("run")  # neko's in-session run adds to its start's log
+        self.assertEqual((self.home / ".local/state/dotfiles.log.1").read_text(), first)
+        self.assertIn("apply unattended=true", log.read_text())
+        self.assertNotIn(first, log.read_text())
+
+    def test_a_hung_step_is_killed_after_its_limit(self):
+        # TERM, then KILL a minute later: a child that ignores TERM can't hold the pod.
+        self.assertIn("timeout -k 60 600 mise -E", self.hook)
+        self.assertIn("timeout -k 60 3300 mise run apply", self.hook)
+
     def test_failed_apply_still_starts_the_pod(self):
         (self.home / "apply.exit").write_text("3\n")
         result, _ = self.run_hook()

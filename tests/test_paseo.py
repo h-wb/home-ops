@@ -337,9 +337,9 @@ class PaseoRendering(unittest.TestCase):
                 tools = runtime["initContainers"]["tools"]
                 # No script: the app's own image, mise from an image volume.
                 self.assertEqual(runtime["containers"]["app"]["image"], tools["image"])
-                # A failed bootstrap logs a line and the pod starts, as with components/dotfiles.
+                # A failed or hung bootstrap logs a line and the pod starts, as with components/dotfiles.
                 self.assertEqual(["/bin/sh", "-c",
-                                  'mise "$@" || echo "dotfiles: bootstrap did not complete; starting anyway"',
+                                  'timeout -k 60 3300 mise "$@" || echo "dotfiles: bootstrap did not complete; starting anyway"',
                                   "mise"], tools["command"])
                 args = tools["args"]
                 # The environment is declared, and saved for the app container.

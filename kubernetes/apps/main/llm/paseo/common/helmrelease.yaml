@@ -40,7 +40,7 @@ spec:
             command:
               - /bin/sh
               - -c
-              - 'mise "$@" || echo "dotfiles: bootstrap did not complete; starting anyway"'
+              - 'timeout -k 60 3300 mise "$@" || echo "dotfiles: bootstrap did not complete; starting anyway"'
               - mise
             args:
               - -E

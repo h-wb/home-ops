@@ -16,7 +16,9 @@ export PATH="/opt/mise/usr/local/bin:$HOME/.local/share/mise/shims:$PATH"
 mkdir -p "$state"
 
 fetch() {
-	timeout 600 mise -E "$env" bootstrap --from "$url?ref=$ref" --update --from-dir "$dir" \
+	# A start begins the log; neko's in-session run adds to it.
+	[ ! -f "$log" ] || mv -f "$log" "$log.1"
+	timeout -k 60 600 mise -E "$env" bootstrap --from "$url?ref=$ref" --update --from-dir "$dir" \
 		--config-dir . --save-env --yes --only final-hook >>"$log" 2>&1 ||
 		{ echo "dotfiles: fetch failed for $ref; see $log"; return 1; }
 	echo "dotfiles: $ref at $dir"
@@ -25,7 +27,7 @@ fetch() {
 run() {
 	[ -d "$dir/.git" ] || { echo "dotfiles: no checkout at $dir; nothing to run"; return 1; }
 	cd "$dir" || return 1
-	DOTFILES_REF="$ref" timeout 3300 mise run apply --unattended >>"$log" 2>&1 ||
+	DOTFILES_REF="$ref" timeout -k 60 3300 mise run apply --unattended >>"$log" 2>&1 ||
 		echo "dotfiles: bootstrap did not complete; starting anyway"
 	echo "dotfiles: $(cat "$state/dotfiles.status" 2>/dev/null || echo "no status"); log: $log"
 }
