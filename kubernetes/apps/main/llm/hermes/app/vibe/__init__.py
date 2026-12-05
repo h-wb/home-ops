@@ -16,7 +16,7 @@ import logging
 import queue
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from pathlib import Path
 
 from agent.acp_client import _INITIALIZE_PARAMS, ACPClient
@@ -55,7 +55,7 @@ class _Process:
     """A running vibe-acp, its replies in a queue and the end of its stderr."""
 
     def __init__(self, proc):
-        self.proc, self.uses, self.ids = proc, 0, itertools.count(1)
+        self.proc, self.uses, self.ids, self.seen = proc, 0, itertools.count(1), Counter()
         self.inbox, self.stderr = queue.Queue(), deque(maxlen=40)
         threading.Thread(target=self._pump, args=(proc.stdout, self._decode), daemon=True).start()
         threading.Thread(target=self._pump, args=(proc.stderr, self.stderr.append), daemon=True).start()
@@ -110,8 +110,14 @@ class VibeACPClient(ACPClient):
         process, session_id, reusable = self._checkout(deadline), "", False
         try:
             def request(method, params, *, text_parts=None, reasoning_parts=None):
-                return self._request(process, deadline, method, params, text_parts=text_parts,
-                                     reasoning_parts=reasoning_parts, allow_file_requests=allow_file_requests)
+                process.seen.clear()
+                result = self._request(process, deadline, method, params, text_parts=text_parts,
+                                       reasoning_parts=reasoning_parts, allow_file_requests=allow_file_requests)
+                if method == "session/prompt" and not "".join(text_parts or ()).strip():
+                    # Hermes logs only "empty response"; this says what Vibe did instead.
+                    logger.warning("Vibe answered with no text: result=%s, messages=%s, stderr=%s", result,
+                                   dict(process.seen), " | ".join(list(process.stderr)[-5:]) or "-")
+                return result
 
             session = request("session/new", {"cwd": self._acp_cwd, "mcpServers": []}) or {}
             session_id = str(session.get("sessionId") or "").strip()
@@ -175,6 +181,9 @@ class VibeACPClient(ACPClient):
                 msg = process.inbox.get(timeout=0.1)
             except queue.Empty:
                 continue
+            if (kind := msg.get("method")) == "session/update":
+                kind = ((msg.get("params") or {}).get("update") or {}).get("sessionUpdate")
+            process.seen[str(kind if kind else "response")] += 1
             if self._handle_server_message(
                 msg, process=process.proc, cwd=self._acp_cwd, text_parts=text_parts,
                 reasoning_parts=reasoning_parts, allow_file_requests=allow_file_requests,
