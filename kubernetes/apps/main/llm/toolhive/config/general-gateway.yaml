@@ -30,10 +30,6 @@ spec:
         - workload: excel
         # No private data in this list.
         - workload: orbit
-        # TEMPORARY (2026-11): cross-check of the Miroir imports (browser history,
-        # Messages) from a general Paseo session, counts and schema only. Revert
-        # this block once the checks are done; the warehouse is private-tier data.
-        - workload: metabase
     optimizer:
       embeddingModel: embed
       embeddingProvider: openai
