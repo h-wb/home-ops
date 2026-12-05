@@ -192,7 +192,6 @@ class ToolHiveScopes(unittest.TestCase):
                 self.assertEqual([{"extract": {"key": "toolhive"}}], spec["dataFrom"])
 
     def test_gateways_that_search_tools_have_a_writable_tmp(self):
-        # The optimizer's SQLite needs a temp dir; the operator's root is read-only.
         for gateway in ("mcp-general", "mcp-private"):
             with self.subTest(gateway=gateway):
                 spec = self.resource("VirtualMCPServer", gateway)["spec"]

@@ -77,9 +77,6 @@ spec:
       key: password
   podTemplateSpec:
     spec:
-      # The optimizer's SQLite search writes temp files and the operator makes the
-      # root read-only without a writable /tmp: find_tool fails with disk I/O
-      # error 6410 (stacklok/toolhive#7181). Drop once the operator mounts one.
       volumes:
         - name: vmcp-tmp
           emptyDir: {}
