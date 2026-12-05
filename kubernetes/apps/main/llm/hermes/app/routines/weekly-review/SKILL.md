@@ -2,6 +2,7 @@
 name: weekly-review
 description: Send the weekly review (wins, inbox, overdue, waiting, each active project's next step, the next seven days, one idea from the vault, tasks that could be parked in Someday). Use when the weekly-review routine runs or when asked for the weekly review.
 metadata:
+  room: daily
   schedule: "0 18 * * 0"
   model: mistral-large-4-0
 ---

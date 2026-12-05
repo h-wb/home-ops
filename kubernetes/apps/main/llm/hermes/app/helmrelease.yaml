@@ -54,6 +54,11 @@ spec:
               HERMES_HOME: &home /data/hermes
               HOME: *home
               TZ: &tz America/New_York
+              # Rooms by how much they may interrupt (README, Messaging). A routine names its
+              # room; Daily is the home room (MATRIX_HOME_ROOM). Until Now has an id, its
+              # routines go to Daily.
+              MATRIX_ROOM_NOW: ""
+              MATRIX_ROOM_HOMELAB: "!ItM4p755gEiFEDp5cWnKjMEYLU1WBrdMWIvJoTIX6w4"
             securityContext:
               runAsNonRoot: true
               runAsUser: 10000
@@ -91,7 +96,8 @@ spec:
               MATRIX_AUTO_THREAD: "false"
               # Both owner accounts share these rooms; no mention needed.
               MATRIX_FREE_RESPONSE_ROOMS: "!FexZaBh-eQiat5oii_FGHLsYDKXqQyvPzjMjB7v3r-M,!3dmUEKOCGyxKDoa5oWfcUsXKZvjeJc0HveM5qMst_5c,!ItM4p755gEiFEDp5cWnKjMEYLU1WBrdMWIvJoTIX6w4"
-              # Default delivery: encrypted Inbox in the Hermes Space.
+              # Default delivery: Daily (once Inbox), the encrypted room in the Hermes Space that
+              # does not buzz. Routines and cross-platform messages land here.
               MATRIX_HOME_ROOM: "!FexZaBh-eQiat5oii_FGHLsYDKXqQyvPzjMjB7v3r-M"
               HERMES_DASHBOARD_BASIC_AUTH_USERNAME: hermes
               LITELLM_API_KEY:
