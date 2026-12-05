@@ -1,12 +1,24 @@
 """Mistral Vibe as a Hermes model provider, over the Agent Client Protocol.
 
-Hermes starts Mistral's `vibe-acp` for each model call and sends it the turn as text. ACP has no
-tools channel, so Hermes's tools travel as <tool_call> text that Hermes runs itself.
+Hermes sends each model call to Mistral's `vibe-acp` as text. ACP has no tools channel, so
+Hermes's tools travel as <tool_call> text that Hermes runs itself.
+
+Hermes's own ACP client starts a process per call, about 4 s before the model sees anything.
+This one keeps the processes warm: each call opens a fresh Vibe session in an idle process
+(about 0.1 s) and closes it afterwards, so no call sees another's turn. A process that errs or
+times out is stopped, and the next call starts a new one.
 """
 
+import contextlib
+import itertools
+import json
+import queue
+import threading
+import time
+from collections import deque
 from pathlib import Path
 
-from agent.acp_client import ACPClient
+from agent.acp_client import _INITIALIZE_PARAMS, ACPClient
 from providers import register_provider
 from providers.base import ProviderProfile
 
@@ -18,6 +30,39 @@ MODEL = "mistral-medium-3.5"
 WINDOWS = {MODEL: 262_144, "mistral-large-4-0": 1_048_576}
 # Vibe's working directory, kept empty: its own tools are off and it has nothing to read.
 WORKSPACE = Path("/data/hermes/vibe/workspace")
+# Idle processes kept for the next calls (about 200 MB each); more start when calls overlap.
+KEEP_WARM = 2
+# Calls before a process is replaced: Vibe 3.2.1 keeps about 1 MB of every session, even closed,
+# so a process is near 240 MB when it goes, and one call in 40 starts cold.
+MAX_USES = 40
+
+
+class _Process:
+    """A running vibe-acp, its replies in a queue and the end of its stderr."""
+
+    def __init__(self, proc):
+        self.proc, self.uses, self.ids = proc, 0, itertools.count(1)
+        self.inbox, self.stderr = queue.Queue(), deque(maxlen=40)
+        threading.Thread(target=self._pump, args=(proc.stdout, self._decode), daemon=True).start()
+        threading.Thread(target=self._pump, args=(proc.stderr, self.stderr.append), daemon=True).start()
+
+    def _decode(self, line):
+        try:
+            self.inbox.put(json.loads(line))
+        except ValueError:
+            pass
+
+    @staticmethod
+    def _pump(stream, sink):
+        for line in stream:
+            sink(line.rstrip("\n"))
+
+    def alive(self):
+        return self.proc.poll() is None
+
+
+_idle: list[_Process] = []
+_idle_lock = threading.Lock()
 
 
 class VibeACPClient(ACPClient):
@@ -31,6 +76,93 @@ class VibeACPClient(ACPClient):
     def __init__(self, **kwargs):
         WORKSPACE.mkdir(parents=True, exist_ok=True)
         super().__init__(**{**kwargs, "acp_cwd": str(WORKSPACE)})
+
+    @contextlib.contextmanager
+    def _session(self, timeout_seconds, *, allow_file_requests=True):
+        """Hermes's `_session`, on a warm process: yields `session/new`'s result and a request
+        callable. One budget covers the whole call, as in Hermes."""
+        deadline = time.monotonic() + timeout_seconds
+        process, session_id, reusable = self._checkout(deadline), "", False
+        try:
+            def request(method, params, *, text_parts=None, reasoning_parts=None):
+                return self._request(process, deadline, method, params, text_parts=text_parts,
+                                     reasoning_parts=reasoning_parts, allow_file_requests=allow_file_requests)
+
+            session = request("session/new", {"cwd": self._acp_cwd, "mcpServers": []}) or {}
+            session_id = str(session.get("sessionId") or "").strip()
+            if not session_id:
+                raise RuntimeError(f"{self.label} did not return a sessionId.")
+            yield session, request
+            reusable = True
+        finally:
+            self._checkin(process, session_id if reusable else "")
+
+    def _checkout(self, deadline):
+        with _idle_lock:
+            while _idle:
+                process = _idle.pop()
+                if process.alive():
+                    while not process.inbox.empty():  # late updates from the last session
+                        process.inbox.get_nowait()
+                    return process
+        process = self._start()
+        try:
+            self._request(process, deadline, "initialize", _INITIALIZE_PARAMS)
+        except BaseException:
+            self._terminate_process(process.proc)
+            raise
+        return process
+
+    def _start(self):
+        proc = self._spawn()
+        with self._active_process_lock:  # the pool owns it, not this short-lived client
+            self._active_processes.discard(proc)
+        return _Process(proc)
+
+    def _checkin(self, process, session_id):
+        """Close the session and keep the process, or stop it when the call failed (empty id)."""
+        process.uses += 1
+        if session_id and process.alive() and process.uses < MAX_USES:
+            try:
+                self._request(process, time.monotonic() + 5, "session/close", {"sessionId": session_id})
+            except Exception:
+                pass
+            else:
+                with _idle_lock:
+                    if len(_idle) < KEEP_WARM:
+                        _idle.append(process)
+                        return
+        self._terminate_process(process.proc)
+
+    def _request(self, process, deadline, method, params, *, text_parts=None, reasoning_parts=None,
+                 allow_file_requests=True):
+        """Send one request and wait for its answer, handling Vibe's notifications meanwhile."""
+        request_id = next(process.ids)
+        message = {"jsonrpc": "2.0", "id": request_id, "method": method, "params": params}
+        try:
+            process.proc.stdin.write(json.dumps(message) + "\n")
+            process.proc.stdin.flush()
+        except OSError:
+            if process.alive():
+                raise
+        while time.monotonic() < deadline and process.alive():
+            try:
+                msg = process.inbox.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if self._handle_server_message(
+                msg, process=process.proc, cwd=self._acp_cwd, text_parts=text_parts,
+                reasoning_parts=reasoning_parts, allow_file_requests=allow_file_requests,
+            ) or msg.get("id") != request_id:
+                continue
+            if "error" in msg:
+                raise RuntimeError(self._request_error(method, msg.get("error") or {}))
+            return msg.get("result")
+        if not process.alive():
+            time.sleep(0.2)  # let the pump catch the last of stderr
+            stderr = "\n".join(process.stderr).strip()
+            raise RuntimeError(f"{self.label} process exited early: {stderr or f'exit code {process.proc.returncode}'}")
+        raise TimeoutError(f"Timed out waiting for {self.label} response to {method}.")
 
 
 class VibeProfile(ProviderProfile):
