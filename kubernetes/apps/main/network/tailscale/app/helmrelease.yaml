@@ -1,8 +1,9 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 # Tailscale subnet router for the main cluster: advertises only the
-# LoadBalancer VIPs the edge node needs — prometheus-lb (remote write),
-# victoria-logs-lb (log shipping) and garage-lb (backups). Userspace mode:
+# LoadBalancer VIPs the edge site needs — envoy-internal (the edge Mac's
+# collector), prometheus-lb (remote write), victoria-logs-lb (log shipping)
+# and garage-lb (backups). Userspace mode:
 # Cilium only translates VIPs at the socket layer, so forwarded packets
 # must be re-dialled from real sockets. Not the whole LAN: main pods
 # accept routes too, and a 192.168.1.0/24 route would capture their own LAN
@@ -37,6 +38,10 @@ spec:
               # LoadBalancer VIPs at the socket layer, so kernel-forwarded
               # packets to a VIP leave untranslated and time out.
               TS_USERSPACE: "true"
+              # Replies to an edge LAN host (the edge Mac) need the edge
+              # node's 192.168.18.0/24 route. Userspace installs no OS
+              # routes, so the pod's own traffic stays off the tailnet.
+              TS_EXTRA_ARGS: --accept-routes
               TS_STATE_DIR: /var/lib/tailscale
               # Keep the pod's resolv.conf Cilium/CoreDNS-managed.
               TS_ACCEPT_DNS: "false"

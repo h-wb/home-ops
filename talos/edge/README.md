@@ -66,6 +66,8 @@ flowchart LR
 
 Nothing resolves a name on the edge LAN, so everything uses these addresses
 (HOMEL-183). The node's Tailscale container routes that LAN to the tailnet.
+The edge Mac routes `192.168.1.202`, main's internal gateway, through the node
+to send Messages to Miroir; the tailnet policy lets only the Mac reach it, on `443`.
 
 ## How a change reaches the node
 

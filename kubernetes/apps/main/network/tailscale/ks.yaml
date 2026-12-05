@@ -25,9 +25,10 @@ spec:
   postBuild:
     substitute:
       CLUSTER: ${CLUSTER}
-      # Only the three VIPs the edge site needs: Prometheus remote write
-      # (.205), log shipping (.206) and Garage S3 for its backups (.207).
-      # Never the whole LAN: main pods accept routes too, and a
-      # 192.168.1.0/24 route would capture their own LAN traffic into the
-      # tailnet. Approve these in the Tailscale admin console.
-      TAILSCALE_ROUTES: "192.168.1.205/32,192.168.1.206/32,192.168.1.207/32"
+      # Only the VIPs the edge site needs: the internal gateway for the edge
+      # Mac's collector (.202), Prometheus remote write (.205), log shipping
+      # (.206) and Garage S3 for its backups (.207). Never the whole LAN:
+      # main pods accept routes too, and a 192.168.1.0/24 route would capture
+      # their own LAN traffic into the tailnet. Approve these in the Tailscale
+      # admin console.
+      TAILSCALE_ROUTES: "192.168.1.202/32,192.168.1.205/32,192.168.1.206/32,192.168.1.207/32"
