@@ -17,24 +17,27 @@ Zigbee dongle passed through, next to the BlueBubbles server. This directory
 makes the Mac come back on its own after a restart.
 
 It is a [mise bootstrap](https://mise.jdx.dev/bootstrap.html) project pushed
-over ssh: `mise run //hosts/edge-mac:apply` packs the directory, stages mise on
-the Mac for the run and applies `mise.edge-mac.toml`. The Mac needs no checkout
-and no mise of its own. `diff` shows what `apply` would change.
+over ssh: `mise run //hosts/edge-mac:apply` packs the directory, installs the
+caller's mise as `~/.local/bin/mise` for the collector, and applies
+`mise.edge-mac.toml`. The Mac needs no checkout. `diff` shows what `apply`
+would change.
 
-| In `mise.edge-mac.toml` | What it does                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| packages                | UTM and BlueBubbles, pinned to a GitHub release                                                                      |
-| macOS power settings    | No idle sleep, display off after five minutes, wake for network access                                               |
-| macOS defaults          | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs |
-| macOS host checks       | FileVault is off, the desktop user logs in automatically, and the screen locks with a password                       |
-| agent `edge-vm`         | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                             |
-| agent `edge-reboot`     | On demand, kickstarted over ssh: quit UTM (powers the VMs down), then restart the Mac                                |
-| `~/bluebubbles.yml`     | BlueBubbles settings: headless, no updater, Private API; applied at its next start                                   |
-| agent `bluebubbles`     | Keeps BlueBubbles open                                                                                               |
-| authorized key          | The Proton Pass key, and no other                                                                                    |
-| sshd drop-in            | Key-only login                                                                                                       |
-| `final` hook            | Keep the Mac awake with the lid closed; install a validated sudoers rule for `reboot`                                |
-| `[doctor.checks]`       | Check the lid-closed override, the reboot rule and the running services                                              |
+| In `mise.edge-mac.toml`  | What it does                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| packages                 | UTM and BlueBubbles, pinned to a GitHub release                                                                            |
+| macOS power settings     | No idle sleep, display off after five minutes, wake for network access                                                     |
+| macOS defaults           | UTM stays open, keeps the Mac awake and powers the VM down on quit; lock after a minute; no automatic macOS installs       |
+| macOS host checks        | FileVault is off, the desktop user logs in automatically, and the screen locks with a password                             |
+| agent `edge-vm`          | Every minute: start the VM if it is not running (UTM reconnects the dongle it has saved)                                   |
+| agent `edge-reboot`      | On demand, kickstarted over ssh: quit UTM (powers the VMs down), then restart the Mac                                      |
+| `~/bluebubbles.yml`      | BlueBubbles settings: headless, no updater, Private API; applied at its next start                                         |
+| agent `bluebubbles`      | Keeps BlueBubbles open                                                                                                     |
+| agent `miroir-collector` | Every five minutes: send new messages and attachments to [Miroir](#miroir-collector)                                       |
+| `/etc/hosts` block       | Miroir and its bucket resolve to main's internal gateway, without changing the Mac's DNS                                   |
+| authorized key           | The Proton Pass key, and no other                                                                                          |
+| sshd drop-in             | Key-only login                                                                                                             |
+| `final` hook             | Keep the Mac awake with the lid closed; install a validated sudoers rule for `reboot`; route Miroir; install the collector |
+| `[doctor.checks]`        | Check the lid-closed override, the reboot rule and the running services                                                    |
 
 No script is installed: the agents and `vm:stop` call `utmctl` and
 `osascript` directly. Both work over ssh once macOS allows ssh to control UTM
@@ -117,6 +120,43 @@ A replaced app may need its permissions granted again.
 The power settings and lid-closed override make Amphetamine redundant. The
 override stays in the `final` hook because `SleepDisabled` is reported by
 `pmset -g`, not by `pmset -g custom` (the output mise compares).
+
+## Miroir collector
+
+The [collector](https://github.com/h-wb/miroir/tree/main/collector) reads
+Messages and delivers to the connection `messages_edge_mac`. Its token and
+Miroir's zone are fields `miroir-token` and `miroir-zone` of the `edge-mac`
+item. `apply` forwards them to the Mac (`[bootstrap.remote.forward]`), which
+writes them only into `~/.config/miroir-collector`, readable by its owner. The
+pin is in that folder's `mise.toml`, written by `apply`; the agent runs the
+collector with `mise x` there.
+
+The Mac reaches Miroir's gateway, `192.168.1.202`, through the edge node: the
+`final` hook adds it as an additional route of the `Wi-Fi` service, which macOS
+keeps across restarts. Main's subnet router advertises that address and accepts
+the edge LAN's route; the tailnet policy lets only this Mac (`192.168.18.5`;
+keep it with a DHCP reservation) reach it, on `443`. A router whose state
+predates `--accept-routes` needs it once by hand, since containerboot passes
+`TS_EXTRA_ARGS` only at first login:
+
+```sh
+kubectl exec -n network deploy/tailscale -- tailscale --socket=/tmp/tailscaled.sock set --accept-routes
+```
+
+Once:
+
+1. In Miroir, create the Apple Messages connection `messages_edge_mac`, and
+   put its delivery token (Settings → Data delivery) in the `edge-mac` item's
+   field `miroir-token`, with the zone in `miroir-zone`.
+2. `mise run //hosts/edge-mac:apply`.
+3. On the Mac, Privacy & Security → Full Disk Access: add `~/.local/bin/mise`
+   (Cmd-Shift-G). The collector inherits it. Add it again if a mise upgrade
+   drops the grant.
+4. `mise run //hosts/edge-mac:check` after five minutes; the log is
+   `~/Library/Logs/miroir-collector.log`.
+
+To upgrade the collector, change the pin in the `mise.toml` content and
+`apply`.
 
 ## Upgrading an app
 

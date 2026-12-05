@@ -7,22 +7,30 @@ SSH_AUTH_SOCK = "{{ get_env(name='SSH_AUTH_SOCK', default=env.HOME ~ '/.ssh/prot
 ssh = "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3"
 bootstrap = "mise bootstrap remote --remote-env edge-mac --ssh-option StrictHostKeyChecking=accept-new"
 
+[bootstrap.secrets]
+miroir_token = "EDGE_MAC_MIROIR_TOKEN"
+miroir_zone = "EDGE_MAC_MIROIR_ZONE"
+
+[bootstrap.remote.forward]
+miroir_token = true
+miroir_zone = true
+
 [tasks.apply]
 description = "Apply this directory to the edge Mac over ssh"
 depends = [":ssh:agent"]
-secrets = ["EDGE_MAC", "EDGE_MAC_SUDO_PASSWORD"]
-run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --skip task --yes --sudo-askpass 'printenv EDGE_MAC_SUDO_PASSWORD'"
+secrets = ["EDGE_MAC", "EDGE_MAC_SUDO_PASSWORD", "EDGE_MAC_MIROIR_TOKEN", "EDGE_MAC_MIROIR_ZONE"]
+run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --skip task --yes --install-mise --sudo-askpass 'printenv EDGE_MAC_SUDO_PASSWORD'"
 
 [tasks.diff]
 description = "Show what apply would change on the edge Mac"
 depends = [":ssh:agent"]
-secrets = ["EDGE_MAC"]
+secrets = ["EDGE_MAC", "EDGE_MAC_MIROIR_TOKEN", "EDGE_MAC_MIROIR_ZONE"]
 run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --skip task --dry-run"
 
 [tasks.check]
 description = "Check the edge Mac: VM running, dongle plugged in, and what an unattended restart needs"
 depends = [":ssh:agent"]
-secrets = ["EDGE_MAC"]
+secrets = ["EDGE_MAC", "EDGE_MAC_MIROIR_TOKEN", "EDGE_MAC_MIROIR_ZONE"]
 run = "{{ vars.bootstrap }} --host \"$EDGE_MAC\" --only task"
 
 [tasks.logs]
