@@ -1,3 +1,5 @@
+[secrets.fnox]
+
 [tools]
 "aqua:bitwarden/sdk-sm" = "2.1.0"
 "aqua:kopia/kopia" = "0.23.1"
@@ -8,11 +10,13 @@ NAS_HOST = "TN1"
 [tasks.bws]
 description = "Run bws with the CLI token from Proton Pass (e.g. mise run bws -- secret list)"
 quiet = true
-run = 'BWS_ACCESS_TOKEN="$(fnox get -c "$(git rev-parse --show-toplevel)/fnox.toml" BWS_ACCESS_TOKEN)" bws'
+secrets = ["BWS_ACCESS_TOKEN"]
+run = "bws"
 
 [tasks."garage:bootstrap"]
 description = "Declare Garage layout, key and buckets on the NAS (idempotent)"
 quiet = true
+secrets = ["BWS_ACCESS_TOKEN"]
 usage = '''
 flag "--zone <zone>" default="ca-west-1" help="Layout zone for the node"
 flag "--capacity <capacity>" default="200GB" help="Layout capacity (single node: relative only)"
@@ -36,8 +40,6 @@ fi
 
 # 2. Access key: import the one consumers already use (BWS postgresql-bucket),
 #    so CNPG and kopiur work unchanged against a fresh node.
-export BWS_ACCESS_TOKEN
-BWS_ACCESS_TOKEN=$(fnox get -c "$(git rev-parse --show-toplevel)/fnox.toml" BWS_ACCESS_TOKEN)
 creds=$(bws secret list "${BWS_PROJECT_ID}" -o json | jq -er '.[] | select(.key == "postgresql-bucket") | .value')
 key_id=$(jq -er .AWS_ACCESS_KEY_ID <<<"${creds}")
 key_secret=$(jq -er .AWS_SECRET_ACCESS_KEY <<<"${creds}")

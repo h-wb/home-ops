@@ -1,3 +1,5 @@
+[secrets.fnox]
+
 [tasks."render-local-ks"]
 description = "Render a Flux Kustomization locally (internal helper)"
 hide = true
@@ -168,6 +170,7 @@ done
 [tasks."obsidian:login"]
 description = "Log Obsidian Headless in to Obsidian Sync and store its token in the BWS item obsidian-headless"
 quiet = true
+secrets = ["BWS_ACCESS_TOKEN"]
 tools = { "aqua:bitwarden/sdk-sm" = "2.1.0" }
 run = '''
 #!/usr/bin/env bash
@@ -176,15 +179,8 @@ run = '''
 # because it echoes the stored value. The vault sync pod (apps/main/default/obsidian-vault)
 # reads OBSIDIAN_AUTH_TOKEN, OBSIDIAN_VAULT and OBSIDIAN_VAULT_PASSWORD from this item.
 set -euo pipefail
-root="$(git rev-parse --show-toplevel)"
 item=obsidian-headless
 
-# BWS first, so a terminal without the bws-cli grant fails before any login.
-BWS_ACCESS_TOKEN="$(fnox get -c "$root/fnox.toml" BWS_ACCESS_TOKEN)" || {
-    gum log -sl error "No BWS token here (Proton Pass bws-cli item); use the general Paseo terminal"
-    exit 1
-}
-export BWS_ACCESS_TOKEN
 secrets="$(bws secret list)"
 project="$(jq -r '.[] | select(.key == "litellm") | .projectId' <<<"$secrets" | head -1)"
 existing="$(jq -r --arg k "$item" '.[] | select(.key == $k) | .id' <<<"$secrets" | head -1)"

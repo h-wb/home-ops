@@ -8,7 +8,7 @@ vault = "Machines"
 [secrets]
 BITWARDEN_KUBERNETES_TOKEN = { provider = "protonpass", value = "pass://Machines/homeops-bootstrap/bitwarden-kubernetes-token" }
 # Same machine account, separate token for hand-run bws (revocable without touching the cluster).
-BWS_ACCESS_TOKEN = { provider = "protonpass", value = "pass://Machines/bws-cli/access-token" }
+BWS_ACCESS_TOKEN = { provider = "protonpass", value = "pass://Machines/bws-cli/access-token", if_missing = "error" }
 CLUSTER_SECRETS = { provider = "protonpass", value = "pass://Machines/homeops-bootstrap/cluster-secrets" }
 AGE_KEY = { provider = "protonpass", value = "pass://Machines/homeops-bootstrap/age-key" }
 SECRET_DOMAIN = { provider = "protonpass", value = "pass://Machines/homeops-bootstrap/secret-domain" }
