@@ -146,7 +146,7 @@ Miroir's three in `automation` (`postgres-miroir-app`, `prefect-secret`,
 `miroir-operator`, which holds only `MIROIR_SECRET_KEY`; `automation/miroir/app/paseo-operator.yaml`) and `sento-secret` in
 `downloads` (`downloads/sento/app/paseo-secret.yaml`). fnox's `kubernetes` provider
 reads them for the repos' tasks, so no vault keeps a copy. Each Secret is read whole,
-so `prefect-secret` brings the Prefect server's auth string too. Miroir's API and metrics tokens stay out of reach. Its Cilium policy
+so `prefect-secret` brings the Prefect server's auth string too, and `sento-secret` holds Prowlarr's key and qBittorrent's login. Miroir's API and metrics tokens stay out of reach. Its Cilium policy
 (`general/networkpolicy.yaml`) leaves the cluster's own API Service open and denies
 KubePrism (7445), the Talos API (50000) and the usual API port outside the cluster
 (6443 to `world`: the other cluster, VIPs);
