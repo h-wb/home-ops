@@ -47,7 +47,7 @@ configMapGenerator:
       - daily-briefing.md=./routines/daily-briefing/SKILL.md
       - midday-nudge.md=./routines/midday-nudge/SKILL.md
       - evening-checkin.md=./routines/evening-checkin/SKILL.md
-      - task-reminders.md=./routines/task-reminders/SKILL.md
+      - task-reminders.py=./scripts/task-reminders.py
       - task-followup.md=./routines/task-followup/SKILL.md
       - weekly-review.md=./routines/weekly-review/SKILL.md
       - location-review.md=./routines/location-review/SKILL.md
