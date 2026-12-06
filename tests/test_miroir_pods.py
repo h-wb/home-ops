@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 APPS = ROOT / "kubernetes/apps/main/automation"
 POD = {"runAsNonRoot": True, "runAsUser": 1000, "runAsGroup": 1000, "seccompProfile": {"type": "RuntimeDefault"}}
 CONTAINER = {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}
-EGRESS = {"app.kubernetes.io/part-of": "miroir", "policy.home.arpa/egress": "internet"}
+INTERNET = {"policy.home.arpa/egress": "internet"}
+SERVER = {"app.kubernetes.io/name": "miroir", "app.kubernetes.io/controller": "server"}
+FLOW_RUNS = {"prefect.io/work-pool-name": "miroir-k8s"}
 
 
 def docs(path):
@@ -57,17 +59,20 @@ class MiroirPods(unittest.TestCase):
         worker = values(APPS / "prefect/app/helmrelease.yaml")["controllers"]["miroir-worker"]["containers"]["app"]
         self.assertEqual(server["tag"], worker["image"]["tag"])
 
-
-    def test_the_server_and_the_flow_run_jobs_carry_the_egress_labels(self):
+    def test_the_server_and_the_flow_run_jobs_carry_the_internet_label(self):
         labels = values(APPS / "miroir/app/helmrelease.yaml")["defaultPodOptions"]["labels"]
-        self.assertLessEqual(EGRESS.items(), labels.items())
-        self.assertEqual(EGRESS, job_pod(APPS / "prefect/app/miroir-job-template.yaml")["metadata"]["labels"])
+        self.assertLessEqual(INTERNET.items(), labels.items())
+        self.assertEqual(INTERNET, job_pod(APPS / "prefect/app/miroir-job-template.yaml")["metadata"]["labels"])
+
+    def test_the_egress_selects_labels_prefect_does_not_overwrite(self):
+        [policy] = docs(APPS / "miroir/app/networkpolicy-egress.yaml")
+        self.assertEqual([SERVER, FLOW_RUNS], [spec["endpointSelector"]["matchLabels"] for spec in policy["specs"]])
+        self.assertEqual(policy["specs"][0]["egress"], policy["specs"][1]["egress"])
 
     def test_the_egress_allows_name_their_targets(self):
         [policy] = docs(APPS / "miroir/app/networkpolicy-egress.yaml")
-        self.assertEqual(EGRESS, policy["spec"]["endpointSelector"]["matchLabels"])
         targets = [(rule.get("toEndpoints") or rule.get("toCIDR"),
-                    [p["port"] for r in rule.get("toPorts", []) for p in r["ports"]]) for rule in policy["spec"]["egress"]]
+                    [p["port"] for r in rule.get("toPorts", []) for p in r["ports"]]) for rule in policy["specs"][0]["egress"]]
         self.assertEqual([
             ([{"matchLabels": {"cnpg.io/cluster": "postgres-miroir"}},
               {"matchLabels": {"cnpg.io/cluster": "postgres-metabase"}}], ["5432"]),

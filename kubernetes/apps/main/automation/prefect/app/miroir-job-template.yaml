@@ -49,7 +49,6 @@ data:
             "template": {
               "metadata": {
                 "labels": {
-                  "app.kubernetes.io/part-of": "miroir",
                   "policy.home.arpa/egress": "internet"
                 }
               },
