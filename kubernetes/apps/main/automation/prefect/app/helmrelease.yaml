@@ -88,7 +88,7 @@ spec:
           pool:
             image: &miroir-image
               repository: ghcr.io/h-wb/miroir
-              tag: sha-20fb4e1fda10ae61d41e3f0b91394fbeb432a327
+              tag: sha-524fdcfd784eff04f2e5a935906ad3c90260b928
             command:
               - /app/.venv/bin/python
               - -m
