@@ -24,6 +24,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/externalsecret.yaml`      | Messaging, dashboard and workshop credentials             |
 | `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)  |
 | `app/SOUL.md`, `app/routines/` | Standing instructions and scheduled routines              |
+| `app/scripts/`                 | The reminders script, run with no model                   |
 | `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job |
 | `app/vibe/`                    | The Mistral Vibe model provider (ACP), unused             |
 | `app/plugin-sync/`             | The Memini plugin and `vibe-acp`, pinned, and their Job   |
@@ -89,7 +90,7 @@ flowchart LR
   `MATRIX_ROOM_NOW` and `MATRIX_ROOM_HOMELAB` on the `routines` init container; a room
   left empty there sends its routines to Daily. Muting is set in your Matrix app.
 
-  Reminders use no model: `routines/task-reminders/reminders.py` runs every half hour
+  Reminders use no model: `app/scripts/task-reminders.py` runs every half hour
   as a no-agent job, reads TickTick through the tool gateway and prints what starts in
   the next half hour, each item once. Over 3 messages a day it holds the rest for the
   briefing and the evening check-in. A failed run is reported to Homelab. Invite

@@ -61,7 +61,7 @@ for file in "$src"/*.md; do
   echo "$name" >> "$mine"
 done
 
-# Reminders run with no model (task-reminders/reminders.py): the script is the job, and what it
+# Reminders run with no model (scripts/task-reminders.py): the script is the job, and what it
 # prints is the message to Now. Hermes runs only scripts from its own scripts folder. A failed
 # run is reported to Homelab, which does not buzz.
 mkdir -p "$HERMES_HOME/scripts" && cp "$src/task-reminders.py" "$HERMES_HOME/scripts/" || failed=1
