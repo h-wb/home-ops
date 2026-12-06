@@ -52,4 +52,5 @@ configMapGenerator:
       - weekly-review.md=./routines/weekly-review/SKILL.md
       - location-review.md=./routines/location-review/SKILL.md
       - vault-notes.md=./routines/vault-notes/SKILL.md
+      - now.md=./routines/now/SKILL.md
       - sync.sh=./routines/sync.sh

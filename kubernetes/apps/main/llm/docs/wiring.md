@@ -114,7 +114,9 @@ flowchart LR
   at 08:30, a nudge at 12:30, a check-in at 20:30, reminders every half hour from
   08:00 to 21:30 (a script with no model, at most three a day), and a weekly review on Sunday at 18:00. What each does is in its
   `SKILL.md`. A routine's message joins the chat, so you can answer it; the
-  `task-followup` skill then acts on the tasks.
+  `task-followup` skill then acts on the tasks. Ask "now" or "what's next" and
+  the `now` skill answers in a few lines: where you are, the next event, what is
+  open today, and any workshop agent waiting on you. It cannot see your screen yet.
 - A scheduled run has nobody to ask, so a call that needs a yes is refused.
   The TickTick task writes and the location review's day pass are approved for
   good, so a scheduled run can make them; the other routines are written to read
