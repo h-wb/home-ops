@@ -177,6 +177,12 @@ data:
                     "image": "{{ image }}",
                     "imagePullPolicy": "{{ image_pull_policy }}",
                     "name": "prefect-job",
+                    "securityContext": {
+                      "allowPrivilegeEscalation": false,
+                      "capabilities": {
+                        "drop": ["ALL"]
+                      }
+                    },
                     "resources": {
                       "limits": {
                         "cpu": "{{ cpu_limit }}",
@@ -197,6 +203,14 @@ data:
                 ],
                 "parallelism": 1,
                 "restartPolicy": "Never",
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 1000,
+                  "runAsGroup": 1000,
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
                 "serviceAccountName": "{{ service_account_name }}",
                 "volumes": [
                   {
