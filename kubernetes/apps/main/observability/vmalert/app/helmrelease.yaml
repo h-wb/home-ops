@@ -111,6 +111,25 @@ spec:
                       speed 1000 - 100BASE-TX uses 2 pairs where 1000/2500 need 4,
                       so forcing it on a damaged cable drops the link entirely.
 
+            - name: edge-backup
+              type: vlogs
+              interval: 30m
+              rules:
+                - alert: EdgeBackupStale
+                  # Without a `by`, stats returns 0 rather than nothing when no line matches.
+                  expr: |-
+                    _time:4h host:edge talos-service:taloscontainers-backup "Created snapshot" | stats count() as snapshots | filter snapshots:=0
+                  labels:
+                    severity: warning
+                  annotations:
+                    summary: >-
+                      The edge node logged no Kopia snapshot in four hours; it
+                      runs hourly.
+                    description: >-
+                      Read its log with `mise run //talos/edge:logs backup`. A
+                      link that is down also stops the node's logs, so check
+                      that the node is on the tailnet first.
+
             - name: dotfiles-bootstrap
               type: vlogs
               interval: 5m

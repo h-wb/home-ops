@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+# The barman-cloud plugin reports the backups; CloudNativePG's own
+# cnpg_collector_last_*_backup_timestamp stay at 0 with it.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cloudnative-pg
+spec:
+  groups:
+    - name: cloudnative-pg.rules
+      rules:
+        - alert: CNPGBackupStale
+          expr: |-
+            time() - max by (namespace, job) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp) > 172800
+          for: 30m
+          annotations:
+            summary: >-
+              {{ $labels.job }} has no completed backup in two days
+              (kubectl get backups -n {{ $labels.namespace }})
+          labels:
+            severity: warning
+        - alert: CNPGLastBackupFailed
+          expr: |-
+            max by (namespace, job) (barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp)
+              > max by (namespace, job) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp)
+          for: 10m
+          annotations:
+            summary: >-
+              The latest backup of {{ $labels.job }} failed; it clears when a
+              newer one completes
+          labels:
+            severity: warning
+        - alert: CNPGWALArchivingFailing
+          expr: |-
+            cnpg_pg_stat_archiver_last_failed_time > cnpg_pg_stat_archiver_last_archived_time
+          for: 15m
+          annotations:
+            summary: >-
+              {{ $labels.pod }} cannot archive its WAL: no point-in-time recovery
+              past the last archived file, and pg_wal grows until it does
+          labels:
+            severity: warning
