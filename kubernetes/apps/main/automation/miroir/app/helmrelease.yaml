@@ -87,7 +87,9 @@ spec:
                 memory: 512Mi
     defaultPodOptions:
       labels:
+        app.kubernetes.io/part-of: miroir
         ingress.home.arpa/envoy-internal: allow
+        policy.home.arpa/egress: internet
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
