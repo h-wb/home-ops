@@ -104,7 +104,7 @@ spec:
         type: image
         image:
           repository: ghcr.io/jdx/mise
-          tag: 2026.12.3-debian
+          tag: 2026.12.4-debian
         globalMounts:
           - path: /opt/mise
             readOnly: true
