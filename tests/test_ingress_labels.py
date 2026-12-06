@@ -97,5 +97,17 @@ class IngressLabels(unittest.TestCase):
                     self.assertNotIn("Ingress", doc["spec"].get("policyTypes", []), app)
 
 
+    def test_miroir_admits_its_gateway_and_prometheus_only(self):
+        docs = build("kubernetes/apps/main/automation/miroir/app")
+        release = next(d for d in docs if d["kind"] == "HelmRelease")
+        self.assertEqual("allow", pod_labels(release, "server").get("ingress.home.arpa/envoy-internal"))
+        [policy] = [d for d in docs if d["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy")]
+        self.assertEqual({"app.kubernetes.io/name": "miroir", "app.kubernetes.io/controller": "server"},
+                         policy["spec"]["podSelector"]["matchLabels"])
+        [rule] = policy["spec"]["ingress"]
+        self.assertEqual([{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
+                           "podSelector": {"matchLabels": {"app.kubernetes.io/name": "prometheus"}}}], rule["from"])
+        self.assertEqual([{"port": 8765, "protocol": "TCP"}], rule["ports"])
+
 if __name__ == "__main__":
     unittest.main()

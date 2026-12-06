@@ -82,6 +82,9 @@ spec:
               limits:
                 cpu: 500m
                 memory: 512Mi
+    defaultPodOptions:
+      labels:
+        ingress.home.arpa/envoy-internal: allow
     service:
       server:
         controller: server
