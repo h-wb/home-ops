@@ -59,6 +59,11 @@ flowchart LR
   (`OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`) and its user agent are in
   `litellm/app/models/opencode.yaml`. Without the header Go refuses every call and the
   fallback answers instead, so check LiteLLM's logs after a change.
+- **A new Go key.** Create it in the OpenCode console with Models set to Request (a key
+  that may only read models gets 403); it expires, after 90 days by default, and then
+  gets 401. LiteLLM reads the key only when its pods start, and its operator undoes a
+  `kubectl rollout restart`. So after the secret refreshes (up to 15 minutes), delete the
+  LiteLLM pods one at a time: `kubectl -n llm delete pod <pod>`.
 - **Models.** `opencode-go/glm-5.3` everywhere, the routines included (`metadata.model`).
   Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
 - **Vibe.** The Mistral Vibe provider (`app/vibe/`, `vibe-acp` in `app/plugin-sync/`)
