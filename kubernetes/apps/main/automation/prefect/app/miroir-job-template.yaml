@@ -47,6 +47,12 @@ data:
           "spec": {
             "backoffLimit": "{{ backoff_limit }}",
             "template": {
+              "metadata": {
+                "labels": {
+                  "app.kubernetes.io/part-of": "miroir",
+                  "policy.home.arpa/egress": "internet"
+                }
+              },
               "spec": {
                 "completions": 1,
                 "containers": [

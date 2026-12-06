@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: miroir-egress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: miroir
+      policy.home.arpa/egress: internet
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: postgres-miroir
+        - matchLabels:
+            cnpg.io/cluster: postgres-metabase
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: prefect
+            app.kubernetes.io/controller: server
+      toPorts:
+        - ports:
+            - port: "4200"
+              protocol: TCP
+    - toCIDR:
+        - ${NFS_ADDR:=temp}/32
+      toPorts:
+        - ports:
+            - port: "3900"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: default
+            app.kubernetes.io/name: nextcloud

@@ -101,7 +101,7 @@ class IngressLabels(unittest.TestCase):
         docs = build("kubernetes/apps/main/automation/miroir/app")
         release = next(d for d in docs if d["kind"] == "HelmRelease")
         self.assertEqual("allow", pod_labels(release, "server").get("ingress.home.arpa/envoy-internal"))
-        [policy] = [d for d in docs if d["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy")]
+        [policy] = [d for d in docs if d["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy") and "ingress" in d["spec"]]
         self.assertEqual({"app.kubernetes.io/name": "miroir", "app.kubernetes.io/controller": "server"},
                          policy["spec"]["podSelector"]["matchLabels"])
         [rule] = policy["spec"]["ingress"]
