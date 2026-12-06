@@ -124,7 +124,8 @@ override stays in the `final` hook because `SleepDisabled` is reported by
 ## Miroir collector
 
 The [collector](https://github.com/h-wb/miroir/tree/main/collector) reads
-Messages and delivers to the connection `messages_edge_mac`. Its token and
+Messages and delivers to the connection `messages`, the one the MacBook used
+before. Its token and
 Miroir's zone are fields `miroir-token` and `miroir-zone` of the `edge-mac`
 item. `apply` forwards them to the Mac (`[bootstrap.remote.forward]`), which
 writes them only into `~/.config/miroir-collector`, readable by its owner. The
@@ -145,11 +146,12 @@ kubectl exec -n network deploy/tailscale -- tailscale --socket=/tmp/tailscaled.s
 
 Once:
 
-1. In Miroir, create the Apple Messages connection `messages_edge_mac`, and
-   put its delivery token (Settings → Data delivery) in the `edge-mac` item's
-   field `miroir-token`, with the zone in `miroir-zone`.
+1. Put the `messages` connection's delivery token (Settings → Data delivery)
+   in the `edge-mac` item's field `miroir-token`, with the zone in
+   `miroir-zone`.
 2. `mise run //hosts/edge-mac:apply`.
-3. On the Mac, Privacy & Security → Full Disk Access: add `~/.local/bin/mise`
+3. Only if the log shows the Messages database unreadable: on the Mac,
+   Privacy & Security → Full Disk Access, add `~/.local/bin/mise`
    (Cmd-Shift-G). The collector inherits it. Add it again if a mise upgrade
    drops the grant.
 4. `mise run //hosts/edge-mac:check` after five minutes; the log is
