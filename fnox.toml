@@ -35,3 +35,6 @@ CLUSTER_SERVICEACCOUNT_KEY = { provider = "protonpass", value = "pass://Machines
 EDGE_MAC = { provider = "protonpass", value = "pass://Automation General/edge-mac/destination" }
 # Its account password, for sudo during an unattended apply (--sudo-askpass).
 EDGE_MAC_SUDO_PASSWORD = { provider = "protonpass", value = "pass://Automation General/edge-mac/sudo-password" }
+# Its Miroir delivery token and the zone Miroir is in, forwarded to apply on the Mac.
+EDGE_MAC_MIROIR_TOKEN = { provider = "protonpass", value = "pass://Automation General/edge-mac/miroir-token" }
+EDGE_MAC_MIROIR_ZONE = { provider = "protonpass", value = "pass://Automation General/edge-mac/miroir-zone" }
