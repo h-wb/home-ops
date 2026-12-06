@@ -4,6 +4,7 @@ and through Envoy.
 Run with python3 -B -m unittest discover -s tests -p test_toolhive.py.
 """
 import json
+import os
 import re
 from pathlib import Path
 import subprocess
@@ -320,23 +321,28 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for host in ("paseo.llm.svc.cluster.local", "paseo-private.llm.svc.cluster.local"):
             self.assertIn("," + host + "\n", ks)  # the daemon refuses a Host it does not know
 
-    def test_telegram_polls_and_answers_only_the_allowed_users(self):
+    def test_matrix_answers_only_the_allowed_users(self):
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
-        env = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]["env"]
-        # No webhook, so nothing connects in; no allow-all; no bare-IP fallback.
-        self.assertFalse({"TELEGRAM_WEBHOOK_URL", "TELEGRAM_ALLOW_ALL_USERS", "TELEGRAM_FALLBACK_IPS"} & set(env))
-        self.assertEqual("true", env["HERMES_TELEGRAM_DISABLE_FALLBACK_IPS"])
+        container = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]
+        env = container["env"]
+        self.assertFalse([name for name in env if name.startswith("TELEGRAM_")])
+        self.assertEqual("required", env["MATRIX_E2EE_MODE"])
+        self.assertTrue(env["MATRIX_HOMESERVER"].startswith("http://continuwuity.default.svc.cluster.local:"))
+        # A closed proxy: only what NO_PROXY names, in the cluster, is reached through it.
         self.assertEqual("http://127.0.0.1:9", env["HTTPS_PROXY"])
         for name in ("NO_PROXY", "no_proxy"):
-            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,api.telegram.org", env[name])
-        fields = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_ALLOWED_USERS", "TELEGRAM_HOME_CHANNEL")
-        for field in fields:
-            self.assertEqual({"name": "hermes-messaging", "key": field}, env[field]["valueFrom"]["secretKeyRef"])
-        secret = next(d for d in self.docs if d["kind"] == "ExternalSecret")["spec"]
-        self.assertEqual({f: "{{ .%s }}" % f for f in fields}, secret["target"]["template"]["data"])
+            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1", env[name])
+        self.assertIn({"secretRef": {"name": "hermes-matrix", "optional": True}}, container["envFrom"])
+        secret = next(d for d in self.docs if d["kind"] == "ExternalSecret"
+                      and d["metadata"]["name"] == "hermes-matrix")["spec"]
+        data = secret["target"]["template"]["data"]
+        self.assertEqual({"MATRIX_ACCESS_TOKEN", "MATRIX_ALLOWED_USERS", "MATRIX_RECOVERY_KEY"}, set(data))
+        # The token turns the adapter on, so it is empty until the sender allowlist is set.
+        self.assertTrue(data["MATRIX_ACCESS_TOKEN"].startswith('{{ if (index . "MATRIX_ALLOWED_USERS"'))
         self.assertEqual([{"extract": {"key": "hermes"}}], secret["dataFrom"])
-        config = (ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml").read_text()
-        self.assertIn("\nunauthorized_dm_behavior: ignore\n", config)
+        config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
+        self.assertEqual("ignore", config["unauthorized_dm_behavior"])
+        self.assertFalse(config["platforms"]["telegram"]["enabled"])
 
     def test_routines_are_read_only_and_bring_no_shell(self):
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
@@ -370,9 +376,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
         routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
         self.assertNotIn("${", routines["data"]["sync.sh"])  # Flux would substitute it
         # Every skill is named after its file, and every folder in the repo is shipped. One with
-        # a schedule runs on Vibe and names a model vibe-acp offers.
-        self.assertIn("--provider vibe ", routines["data"]["sync.sh"])
-        allowed = ["mistral-medium-3.5", "mistral-large-4-0"]
+        # a schedule runs through LiteLLM on a model the assistant's key allows.
+        self.assertIn("--provider litellm ", routines["data"]["sync.sh"])
+        allowed = next(d for d in self.docs if d["kind"] == "LiteLLMVirtualKey")["spec"]["models"]
         folder = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
         skills = {key[:-3]: text for key, text in routines["data"].items() if key.endswith(".md")}
         self.assertEqual({d.name for d in folder.iterdir() if d.is_dir()}, set(skills))
@@ -388,9 +394,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
 
     def test_shared_skills_are_declared_synced_pinned_and_read_only(self):
         # The skill groups the assistant takes, from h-wb/skills, reach the pod the
-        # way the Memini plugin does: a Job fetches the repo at a pinned,
-        # checksummed ref into a volume mounted read-only. The pod's egress never
-        # sees GitHub.
+        # way the Memini plugin does: a Job fetches the repo at a pinned commit, which
+        # git checks every object against, into a volume mounted read-only. The pod's
+        # egress never sees GitHub.
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
         self.assertEqual(["/opt/hermes-routines/skills", "/opt/shared-skills"],
                          config["skills"]["external_dirs"])
@@ -402,15 +408,16 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual(["core"], env["SKILL_GROUPS"].split())
         self.assertNotIn("SKILLS", env)  # groups, not names
         self.assertRegex(env["SKILLS_REF"], r"^[0-9a-f]{40}$")  # a commit sha
-        self.assertRegex(env["SKILLS_TAR_SHA256"], r"^[0-9a-f]{64}$")  # sha256 of the tarball
+        job_text = (ROOT / "kubernetes/apps/main/llm/hermes/app/skills-sync/job.yaml").read_text()
+        self.assertIn("# renovate: depName=https://github.com/h-wb/skills branch=main", job_text)
         job = next(d for d in self.docs if d["kind"] == "Job" and d["metadata"]["name"] == "hermes-skills-sync")
         volumes = {v["name"]: v for v in job["spec"]["template"]["spec"]["volumes"]}
         self.assertEqual("hermes-skills", volumes["skills"]["persistentVolumeClaim"]["claimName"])
         self.assertTrue(volumes["scripts"]["configMap"]["name"].startswith("hermes-skills-sync"))
         script = self.skills_sync_script()
         self.assertNotIn("${", script)  # Flux would substitute it
-        self.assertIn("codeload.github.com/h-wb/skills", script)
-        self.assertIn("sha256sum -c", script)
+        self.assertIn('fetch -q --depth 1 https://github.com/h-wb/skills.git "$SKILLS_REF"', script)
+        self.assertIn('rev-parse HEAD)" = "$SKILLS_REF"', script)
         pvc = next(d for d in self.docs if d["kind"] == "PersistentVolumeClaim"
                    and d["metadata"]["name"] == "hermes-skills")
         self.assertEqual(["ReadWriteMany"], pvc["spec"]["accessModes"])
@@ -431,32 +438,35 @@ class HermesIsPrivateOnly(unittest.TestCase):
 
     def run_skills_sync(self, work, groups, catalogue):
         """Run sync.sh as the Job does, with /tmp and /skills moved under `work`
-        and curl serving a tarball built from `catalogue` ({group: [names]},
-        plus "skills": the catalogue's folders)."""
-        import hashlib, re, tarfile
-        ref = "0" * 40
-        top = work / "src" / f"skills-{ref}"
+        and h-wb/skills replaced by a local repository built from `catalogue`
+        ({group: [names]}, plus "skills": the catalogue's folders), at its commit."""
+        repo = work / "src"
         for name in catalogue["skills"]:
-            (top / "skills" / name).mkdir(parents=True)
-            (top / "skills" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n")
+            (repo / "skills" / name).mkdir(parents=True)
+            (repo / "skills" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n")
         for group, names in catalogue.items():
             if group == "skills":
                 continue
-            (top / "groups" / group).mkdir(parents=True)
+            (repo / "groups" / group).mkdir(parents=True)
             for name in names:
-                (top / "groups" / group / name).symlink_to(f"../../skills/{name}")
-        tarball = work / "skills.tar.gz"
-        with tarfile.open(tarball, "w:gz") as tar:
-            tar.add(top, arcname=top.name)
-        bin_dir = work / "bin"
-        bin_dir.mkdir(exist_ok=True)
-        (bin_dir / "curl").write_text(f'#!/bin/sh\ncp "{tarball}" "$2"\n')  # curl -fsSLo <out> <url>
-        (bin_dir / "curl").chmod(0o755)
+                (repo / "groups" / group / name).symlink_to(f"../../skills/{name}")
+        # A git hook runs these tests with GIT_DIR and friends set: without this, the
+        # catalogue's git commands would act on this repository.
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        git = ["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.test",
+               "-c", "core.hooksPath=/dev/null"]
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, env=clean)
+        subprocess.run([*git, "config", "uploadpack.allowAnySHA1InWant", "true"], check=True, env=clean)
+        subprocess.run([*git, "add", "-A"], check=True, env=clean)
+        subprocess.run([*git, "commit", "-q", "-m", "catalogue"], check=True, env=clean)
+        ref = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True,
+                             text=True, env=clean).stdout.strip()
         (work / "tmp").mkdir(exist_ok=True)
         script = self.skills_sync_script().replace("/tmp/", f"{work}/tmp/")
+        script = script.replace("https://github.com/h-wb/skills.git", f"file://{repo}")
         script = re.sub(r'(?<=[\s"])/skills', str(work / "volume"), script)
-        env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "SKILL_GROUPS": groups, "SKILLS_REF": ref,
-               "SKILLS_TAR_SHA256": hashlib.sha256(tarball.read_bytes()).hexdigest()}
+        env = {"PATH": "/usr/bin:/bin", "HOME": str(work), "SKILL_GROUPS": groups, "SKILLS_REF": ref,
+               "GIT_CONFIG_NOSYSTEM": "1"}
         return subprocess.run(["sh", "-c", script], env=env, capture_output=True, text=True, timeout=60)
 
     def test_skills_sync_copies_the_groups_skills_and_refuses_an_unknown_one(self):
@@ -487,7 +497,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
                 self.assertNotEqual(0, result.returncode)
                 self.assertEqual(["handbook"], [p.name for p in volume.iterdir()])  # untouched
                 self.assertEqual("before\n", (volume / "handbook" / "SKILL.md").read_text())
-        self.assertTrue(shutil.which("sha256sum"))
+        self.assertTrue(shutil.which("git"))
 
     def test_key_grants_no_cloud_model_and_only_private_paseo_may_exec(self):
         keys = [d for d in self.docs if d["kind"] == "LiteLLMVirtualKey"]
