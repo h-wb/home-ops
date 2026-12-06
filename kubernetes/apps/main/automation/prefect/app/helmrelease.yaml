@@ -82,13 +82,18 @@ spec:
           name: prefect-miroir-worker
         pod:
           automountServiceAccountToken: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile: { type: RuntimeDefault }
         initContainers:
           # Creates the miroir-k8s pool, or updates its base job template —
           # --overwrite makes it idempotent against an existing pool.
           pool:
             image: &miroir-image
               repository: ghcr.io/h-wb/miroir
-              tag: sha-524fdcfd784eff04f2e5a935906ad3c90260b928
+              tag: sha-ac9dee6f40f9479059372fe3b76f151ac60b4545
             command:
               - /app/.venv/bin/python
               - -m
@@ -106,6 +111,9 @@ spec:
               PREFECT_API_URL: "http://prefect.automation:4200/api"
               PREFECT_API_AUTH_STRING: &prefect-login
                 valueFrom: { secretKeyRef: { name: prefect-secret, key: PREFECT_API_AUTH_STRING } }
+            securityContext: &miroir-container
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 10m
@@ -135,6 +143,7 @@ spec:
               PREFECT_API_AUTH_STRING: *prefect-login
               PREFECT_INTEGRATIONS_KUBERNETES_WORKER_API_AUTH_STRING_SECRET_NAME: prefect-secret
               PREFECT_INTEGRATIONS_KUBERNETES_WORKER_API_AUTH_STRING_SECRET_KEY: PREFECT_API_AUTH_STRING
+            securityContext: *miroir-container
             resources:
               requests:
                 cpu: 100m

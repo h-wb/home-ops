@@ -47,6 +47,10 @@ hooks {
         glob = List("kubernetes/**", "tests/test_toolhive.py")
         check = "python3 -B -m unittest discover -s tests -p test_toolhive.py"
       }
+      ["miroir-pods"] {
+        glob = List("kubernetes/apps/main/automation/**", "tests/test_miroir_pods.py")
+        check = "python3 -B -m unittest discover -s tests -p test_miroir_pods.py"
+      }
       ["flate"] {
         glob = "kubernetes/**"
         check = "flate test all --path kubernetes/clusters/main --no-progress"

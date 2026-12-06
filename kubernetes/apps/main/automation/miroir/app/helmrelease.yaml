@@ -19,7 +19,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/h-wb/miroir
-              tag: sha-524fdcfd784eff04f2e5a935906ad3c90260b928
+              tag: sha-ac9dee6f40f9479059372fe3b76f151ac60b4545
             # Absolute interpreter path: no PATH lookup for the console script
             # (mutable-tag stale caches once made runc miss it on one node).
             command:
@@ -75,6 +75,9 @@ spec:
                   name: prefect-secret
               - secretRef:
                   name: miroir-secret
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 50m
@@ -85,6 +88,11 @@ spec:
     defaultPodOptions:
       labels:
         ingress.home.arpa/envoy-internal: allow
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
     service:
       server:
         controller: server

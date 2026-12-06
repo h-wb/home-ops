@@ -108,6 +108,7 @@ The warehouse is private scope as a whole ([the one rule](https://github.com/h-w
 
 - `miroir.${SECRET_DOMAIN}` is on `envoy-internal` only. A device delivers from the LAN or the VPN and keeps its batch until it can.
 - The server's pod admits that gateway and Prometheus's scrape of `/metrics`, nothing else in the cluster (the `ingress.home.arpa/envoy-internal` label and `app/networkpolicy.yaml`).
+- Every Miroir pod runs as user and group 1000, not root: the server, the Prefect worker and each flow-run Job (the job template's `securityContext`). 1000 owns Miroir's folder on the NAS. `tests/test_miroir_pods.py` holds it.
 - A delivery token can only add data to its own connection. A device holds no storage key: files go to links the server signs for a few minutes.
 - Those links, uploads and views alike, point at `s3.${SECRET_DOMAIN}`, also on `envoy-internal` only: a picture opens on the LAN or the VPN, and nothing passes through Cloudflare.
 - The timeline reads the warehouse as `miroir_timeline`, a role that can only read the timeline's tables, with a time limit per query (`app/timeline-reader.yaml`).
