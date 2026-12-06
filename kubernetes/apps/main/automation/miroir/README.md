@@ -24,20 +24,21 @@ Miroir mirrors every source into one Postgres, the [warehouse](https://github.co
 | [miroir: decisions](https://github.com/h-wb/miroir/blob/main/docs/miroir/decisions.md)     | Why it is built this way, numbered                                                            |
 | [miroir: sources](https://github.com/h-wb/miroir/tree/main/docs/sources)                   | One page per source: tables, keys, what is masked                                             |
 | [miroir: observability](https://github.com/h-wb/miroir/blob/main/docs/observability.md)    | What Miroir knows about each connection; metrics                                              |
-| dotfiles, `conf.d/macos-miroir-collector/`                                                 | The collector on the MacBook: install, sources, schedule, tokens                              |
+| dotfiles, `conf.d/miroir-collector/`                                                       | The collector on the MacBook: install, sources, schedule, tokens                              |
+| home-ops, `hosts/edge-mac/`                                                                | The collector on the always-on Mac: Messages, its route and token                             |
 
 A connection is one source feeding the warehouse; an analysis is a dbt package built on connections into schemas of its own; the collector (`miroir-collector`) runs on a device and delivers a local source.
 
 ## The map
 
-A solid arrow works today. The two dashed arrows are not in place: the always-on Mac's collector (HOMEL-2) and the assistant's read tools (HOMEL-49).
+A solid arrow works today. The dashed arrow is not in place: the assistant's read tools (HOMEL-49).
 
 ```mermaid
 flowchart LR
     subgraph devices[Devices]
         mac[MacBook<br/>collector, every hour]
         phone[Phone<br/>health export app]
-        edge[Always-on Mac<br/>collector, every minute]
+        edge[Always-on Mac<br/>collector, every five minutes]
     end
     subgraph services[Services]
         api[Music, code hosting,<br/>bike share]
@@ -59,7 +60,8 @@ flowchart LR
     mac -->|rows, masked on the device| server
     mac -->|files, to signed links| bucket
     phone -->|each export| server
-    edge -.-> server
+    edge -->|Messages, masked on the device| server
+    edge -->|attachments, to signed links| bucket
     server -->|keeps every delivered file| files
     server --> meta
     server -->|asks for a run| prefect
