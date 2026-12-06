@@ -118,6 +118,11 @@ spec:
     num_retries: 2
     retry_after: 5
     drop_params: true
+    # OpenCode Go needs the client's per-conversation `x-opencode-session` (models/opencode.yaml).
+    # This forwards a client's `x-*` headers to these models only, so no other provider sees them.
+    model_group_settings:
+      forward_client_headers_to_llm_api:
+        - opencode-go/glm-5.3
   generalSettings:
     health_check_endpoint: /v1/health
     # Models are declared as LiteLLMModel CRs, so the DB must not be authoritative.

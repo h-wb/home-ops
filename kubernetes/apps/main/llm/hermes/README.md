@@ -25,52 +25,44 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)  |
 | `app/SOUL.md`, `app/routines/` | Standing instructions and scheduled routines              |
 | `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job |
-| `app/vibe/`                    | The Mistral Vibe model provider (ACP)                     |
+| `app/vibe/`                    | The Mistral Vibe model provider (ACP), unused             |
 | `app/plugin-sync/`             | The Memini plugin and `vibe-acp`, pinned, and their Job   |
 
 ## Model
 
-Text goes to Mistral Vibe: chats, routines and the background jobs (compression,
-session search, approvals). Hermes talks to Mistral's `vibe-acp` over the Agent
-Client Protocol, with a Vibe sign-in key instead of an API key. Voice and images stay on LiteLLM ([Voice and images](#voice-and-images)):
-ACP carries text only.
+Every model call goes through LiteLLM with the `hermes-private` key, which lists trusted
+models only (`app/virtualkey.yaml`). Text is GLM 5.3 on OpenCode Go, a subscription:
+chats, routines and the background jobs (compression, session search, approvals). Voice
+and images are Mistral ([Voice and images](#voice-and-images)).
 
 ```mermaid
 flowchart LR
-  H[Hermes] -->|each model call:<br/>a new session| P[warm vibe-acp<br/>up to 2 idle]
-  P -.->|start when none idle| L[launcher.sh<br/>empty environment]
-  P --> V[Vibe<br/>tools, MCP, connectors off<br/>Medium thinking off]
-  V -->|api.mistral.ai| M[Mistral Vibe]
-  H -->|voice, images| LL[LiteLLM] --> M2[Mistral API]
+  H[Hermes] -->|text, native tool calls, streamed;<br/>x-opencode-session| LL[LiteLLM]
+  LL -->|opencode-go/glm-5.3| G[OpenCode Go<br/>zero retention]
+  H -.->|Go fails or refuses| LL
+  LL -->|GLM 5.3, voice, images| M[Mistral API]
 ```
 
-- **Tools stay Hermes's.** ACP has no tools channel, so Hermes sends its tools and
-  their results as text and runs each call itself, with its usual approvals. Vibe
-  3.2.1 still offers the model its own core tools (bash, files, `run_typescript`) and a
-  coding-agent prompt; no setting removes them. So every one asks first and is refused
-  (`app/vibe/config.toml`), each prompt starts by saying so, and a call to one is
-  logged as a warning (`Vibe called its own tool`). Hermes reads only one shape of
-  `<tool_call>` and silently drops the rest, which left a reply empty; the plugin
-  rewrites the flat `{"name", "arguments"}` form the model often writes, and logs a call
-  it still cannot read (`Vibe wrote a tool call Hermes cannot read`).
-- **Warm processes.** Starting `vibe-acp` takes about 4 s, so `app/vibe/__init__.py`
-  keeps up to two running and opens a fresh session in one for each call (about
-  0.1 s). Each call still sends the whole turn and sees no other. A process that errs
-  is stopped; one is replaced after 40 calls, as Vibe keeps about 1 MB per session.
-- **Thinking.** Vibe defaults both models to thinking `high`. Medium 3.5 runs with it
-  off and Large 4 at `low` (`app/vibe/config.toml`): long reasoning made each step slow,
-  and Medium often ended with reasoning and no reply.
-- **Models.** Vibe offers `mistral-medium-3.5` (the default and the background jobs)
-  and `mistral-large-4-0`; a routine names its own. A model Vibe does not offer
-  falls back to Medium 3.5.
-- **Isolation.** `vibe-acp` runs in the Hermes container but starts with an empty
-  environment, so it never sees Hermes's keys; its key is a file (`hermes-vibe`).
-  The pod may reach `api.mistral.ai` and `chat.mistral.ai`; Hermes's own HTTP
-  clients keep the closed proxy.
-- **Cost.** Each call starts a new `vibe-acp` (about 5 s and 200 MB) and resends
-  the conversation.
-- **Updating.** Bump `VIBE_ACP_VERSION` and `VIBE_ACP_SHA256` in
-  `app/plugin-sync/job.yaml` (the release asset's digest).
+- **Trust.** OpenCode Go is on the trusted list for its zero-retention models only:
+  those marked `zdr: true` and `training: false` in
+  [its model list](https://opencode.ai/inference/go/v1/models) (GLM, Kimi, Qwen, MiniMax).
+  Its GPT, Claude, Grok and Gemini models keep data 30 to 55 days and must not run here.
+  The key's model list enforces it: a `/model` switch to anything else is refused. Hosts
+  are not named; OpenCode says it passes prompts through without storing them.
+- **The Go workspace.** Its saved privacy settings must stay: Europe & United States
+  only, paid endpoints that train blocked.
+- **Fallback.** If Go fails or refuses (a used-up plan window, a blocked account, no key),
+  the same turn goes to GLM 5.3 on Mistral's API (`fallback_providers`).
+- **Wiring.** Go wants a stable `x-opencode-session` per conversation. Hermes sends it
+  (`session_affinity_header` in `app/config.yaml`) and LiteLLM forwards it to Go's models
+  only (`model_group_settings` in `litellm/app/litellmproxy.yaml`). The model, its key
+  (`OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`) and its user agent are in
+  `litellm/app/models/opencode.yaml`. Without the header Go refuses every call and the
+  fallback answers instead, so check LiteLLM's logs after a change.
+- **Models.** `opencode-go/glm-5.3` everywhere, the routines included (`metadata.model`).
+  Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
+- **Vibe.** The Mistral Vibe provider (`app/vibe/`, `vibe-acp` in `app/plugin-sync/`)
+  is still loaded but nothing uses it; it goes once Go has run for two weeks.
 
 ## Messaging
 
@@ -198,3 +190,5 @@ Telegram is disabled in the managed config and no ExternalSecret maps them.
 | `DASHBOARD_PASSWORD`       | Starts the dashboard (optional)                                                        |
 | `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                      |
 | `VIBE_API_KEY`             | A Mistral Vibe key (Vibe sign-in, not an API key); text models fail without it         |
+
+The OpenCode Go key is `OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`, not here.

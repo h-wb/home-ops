@@ -1,0 +1,25 @@
+---
+# OpenCode Go, a subscription: trusted for its zero-retention models only, those marked `zdr`
+# and not `training` in https://opencode.ai/inference/go/v1/models. The Go workspace must keep
+# its saved privacy settings: Europe & United States only, paid endpoints that train blocked.
+# Go wants a stable `x-opencode-session` per conversation, which the client sends and the
+# proxy forwards (model_group_settings in litellmproxy.yaml), and a client's own user agent.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: opencode-go-glm-5-3
+spec:
+  modelName: opencode-go/glm-5.3
+  proxyRef: litellm
+  params:
+    model: openai/glm-5.3
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+  info:
+    mode: chat
+    supportsFunctionCalling: true

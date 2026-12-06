@@ -3,7 +3,7 @@ name: daily-briefing
 description: Write the morning briefing (today's tasks and events, every overdue task, your steps that are ready on the build board, one old undated task to settle). Use when the daily-briefing routine runs or when asked for the briefing.
 metadata:
   schedule: "0 7 * * *"
-  model: mistral-large-4-0
+  model: opencode-go/glm-5.3
 ---
 
 # Daily briefing

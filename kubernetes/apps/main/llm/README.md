@@ -30,7 +30,8 @@ Use general and private as data scopes, as in
 [the handbook's one rule](https://github.com/h-wb/handbook#the-one-rule). General includes
 operational secrets and code; private includes personal notes, location, health and memory.
 Private data only reaches models trusted with it, today those served by Mistral's API (Mistral
-and GLM) and local inference; Claude and ChatGPT work on general data only. Moving a model from
+and GLM), OpenCode Go's zero-retention models (GLM, Kimi, Qwen, MiniMax; for the assistant) and
+local inference; Claude and ChatGPT work on general data only. Moving a model from
 one list to the other is one change, to the model lists on the keys.
 
 Scopes are enforced per client: each LiteLLM virtual key lists the models it may
@@ -207,7 +208,7 @@ Agents use the Service, `http://litellm.llm.svc.cluster.local:4000`, like every 
 | Claude Code | Root URL, `anthropic/*`  | Claude Code owns its subscription login; LiteLLM forwards it. `ANTHROPIC_CUSTOM_HEADERS` carries the LiteLLM key                             |
 | OpenCode    | `/v1`, explicit aliases  | LiteLLM owns everything: the shared `chatgpt/*` login, local/Qwen, and Mistral's API (Mistral and GLM models). The pods hold no provider key |
 | Codex       | `/v1`, `gpt-*`/`codex-*` | Codex owns its subscription sign-in, LiteLLM forwards it; requests without one ride the shared `chatgpt/*` login                             |
-| Hermes      | In-cluster `/v1`         | Private only, its own key, Mistral only                                                                                                      |
+| Hermes      | In-cluster `/v1`         | Private only, its own key: OpenCode Go's zero-retention models and Mistral. LiteLLM forwards its `x-opencode-session` to Go only             |
 
 Claude's URL and header are injected into general's containers. Keep
 `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` unset. The gateway
