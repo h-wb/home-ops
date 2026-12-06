@@ -1,16 +1,25 @@
-# Private tier: text goes to Mistral Vibe over ACP (vibe/, a Vibe sign-in key); voice and images
-# still go through LiteLLM (its key picks the models), as ACP carries text only. No outbound tools.
+# Private tier: every model call goes through LiteLLM, whose key for this tier lists trusted
+# models only (virtualkey.yaml). Text is GLM 5.3 on OpenCode Go (zero retention); if Go fails
+# or refuses, GLM 5.3 on Mistral's API takes over. Voice and images are Mistral. No outbound
+# tools.
 # Mounted read-only at /etc/hermes (Hermes managed scope), so it wins over anything the agent
 # writes to $HERMES_HOME. The doubled dollar is Flux's escape; Hermes expands the reference from
 # the pod env (the tier's LiteLLM virtual key).
 model:
-  # Vibe offers Medium 3.5 and Large 4 (mistral-large-4-0); routines pick their own.
-  default: mistral-medium-3.5
-  provider: vibe
+  default: opencode-go/glm-5.3
+  provider: litellm
+# Trusted too, and on the same model: a blocked Go account or a used-up plan window leaves
+# the assistant working.
+fallback_providers:
+  - provider: litellm
+    model: mistral/zai-glm-5-3
 providers:
   litellm:
     base_url: http://litellm.llm.svc.cluster.local:4000/v1
     api_key: $${LITELLM_API_KEY}
+    # A stable id per conversation, which Go requires. LiteLLM forwards it to Go's models
+    # only (model_group_settings in litellm/app/litellmproxy.yaml).
+    session_affinity_header: x-opencode-session
 # "openai" is the wire protocol only; the model and URL are Mistral behind LiteLLM. Empty language = auto-detect.
 stt:
   enabled: true
@@ -22,17 +31,17 @@ stt:
     base_url: http://litellm.llm.svc.cluster.local:4000/v1
     api_key: $${LITELLM_API_KEY}
     language: ""
-# Vibe has no Small, so the background jobs use Medium too.
+# Background jobs on the same plan and model. Not GLM 5.3 Flash: its streams end early on Go.
 auxiliary:
   compression:
-    provider: vibe
-    model: mistral-medium-3.5
+    provider: litellm
+    model: opencode-go/glm-5.3
   session_search:
-    provider: vibe
-    model: mistral-medium-3.5
+    provider: litellm
+    model: opencode-go/glm-5.3
   approval:
-    provider: vibe
-    model: mistral-medium-3.5
+    provider: litellm
+    model: opencode-go/glm-5.3
   # Images are analyzed to text by Large 4, so the chat model never gets raw image bytes.
   vision:
     provider: litellm

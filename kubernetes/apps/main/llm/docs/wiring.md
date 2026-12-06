@@ -54,6 +54,7 @@ flowchart LR
     A["Assistant<br/>Hermes"]:::private
     L["Model gateway<br/>LiteLLM"]:::shared
     MI["Mistral"]:::outside
+    OG["OpenCode Go<br/>zero retention"]:::outside
     T["Assistant's tool gateway<br/>every tool, real names"]:::private
     M["Private memory<br/>Memini"]:::private
     G["General memory<br/>Memini"]:::general
@@ -61,8 +62,9 @@ flowchart LR
     D["Dashboard and iOS apps<br/>LAN and tailnet"]:::private
     GW["General workshop<br/>Paseo"]:::general
     PW["Private workshop<br/>Paseo"]:::private
-    A -->|"own key: Mistral models only"| L
+    A -->|"own key: trusted models only"| L
     L --> MI
+    L -->|"x-opencode-session"| OG
     A -->|"no key; writes ask first"| T
     A -->|"own client key, by plugin"| M
     A -->|"read-only key, lookups only"| G
@@ -90,10 +92,10 @@ flowchart LR
   no destination on the internet.
 - Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in; the only
   inbound connection the pod's rules allow. The iOS apps use the same address.
-- Key: `hermes-private`, five models served by Mistral's API: Mistral Medium
-  (the default), Small, Large 4, GLM 5.3, and Voxtral for voice notes. You switch
-  per chat. Small does the background jobs; it is too weak to work the tools from a
-  plain request.
+- Key: `hermes-private`, six trusted models. Text is GLM 5.3 on OpenCode Go, the one
+  Go model on the key (zero retention, [Hermes](../hermes/README.md#model)); the rest are
+  Mistral's API: GLM 5.3 (the fallback when Go fails), Medium, Small, Large 4, which also
+  reads images, and Voxtral for voice notes.
 - Its gateway serves the private catalogue without the search step: Hermes
   searches tools itself, and a call to any tool not marked read-only waits for
   your yes.
@@ -168,6 +170,7 @@ flowchart LR
     A -->|"gateway key"| L
     L -->|"shared login"| CG
     L --> MI
+    L -->|"x-opencode-session"| OG
     L --> LO
     A -->|"no key, network rule"| T
     A -->|"client key, server and plugin"| M
@@ -194,6 +197,7 @@ flowchart LR
     G["General memory<br/>Memini"]:::general
     A -->|"gateway key: trusted models"| L
     L --> MI
+    L -->|"x-opencode-session"| OG
     L --> LO
     A -->|"no key, network rule"| T
     A -->|"client key, server and plugin"| M
@@ -238,6 +242,7 @@ Private scope.
 flowchart LR
     A["Vibe<br/>workstation"]:::private
     MI["Mistral"]:::outside
+    OG["OpenCode Go<br/>zero retention"]:::outside
     T["Private tool gateway<br/>every tool"]:::private
     M["Private memory<br/>Memini"]:::private
     A -.->|"own key, direct"| MI
