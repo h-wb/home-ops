@@ -86,8 +86,8 @@ flowchart LR
   A routine names its room in its front matter (`metadata.room`); `routines/sync.sh`
   delivers there. Daily is `MATRIX_HOME_ROOM`, where cross-platform messages land too;
   the managed value wins over a `!sethome` in chat. Now and Homelab are
-  `MATRIX_ROOM_NOW` and `MATRIX_ROOM_HOMELAB` on the `routines` init container; until
-  Now has an id, its routines go to Daily. Muting is set in your Matrix app.
+  `MATRIX_ROOM_NOW` and `MATRIX_ROOM_HOMELAB` on the `routines` init container; a room
+  left empty there sends its routines to Daily. Muting is set in your Matrix app.
 
   Reminders use no model: `routines/task-reminders/reminders.py` runs every half hour
   as a no-agent job, reads TickTick through the tool gateway and prints what starts in
@@ -157,7 +157,7 @@ The bot's crypto store lives on Hermes's data volume
 (`platforms/matrix/store/`). Losing it means a new token (a new device); old
 messages stay unreadable to the bot.
 
-Daily, Chat and Homelab are free-response rooms (`MATRIX_FREE_RESPONSE_ROOMS`):
+Daily, Now, Chat and Homelab are free-response rooms (`MATRIX_FREE_RESPONSE_ROOMS`):
 Hermes answers allowed senders without an @mention, even with both your local
 and Beeper accounts joined. Other group rooms still require a mention. New
 assistant rooms must be added to that room-ID list explicitly.
