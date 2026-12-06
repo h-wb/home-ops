@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: docker.io/boulderbadgedad/soulsync
-              tag: 3.7.0@sha256:5dc5c3ace13f321a4d342b33baa8c09b34e4ed711aabf84bcf57e83f817c6a14
+              tag: 3.7.2@sha256:4142491fb5a10d0c9125d945e1c310f888e090be4a5c81e01ea36632ed02da73
             env:
               TZ: Europe/Paris
               PUID: "1000"
