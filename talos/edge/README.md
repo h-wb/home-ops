@@ -119,7 +119,8 @@ first use, and work while main is down.
 ## Restore a volume
 
 The `backup` container snapshots the three data volumes every hour as
-`edge@edge` ([backups](../../docs/backups.md)). Nothing restores by itself:
+`edge@edge` ([backups](../../docs/backups.md)); `EdgeBackupStale` fires when
+it has logged no snapshot in four hours. Nothing restores by itself:
 take the app and `backup.yaml` off the CronJob's list, add a one-off container
 running `kopia restore`, and remove it once its log shows the restore. The ones
 used at the switch from the edge cluster are in Git history
@@ -161,4 +162,3 @@ in this folder for you, and in the item for the CronJob.
 - Talos Containers are a beta feature: the node runs Talos v1.15.0-beta.1,
   and main's shared `//talos` tasks use main's talosctl (1.14).
 - Talos upgrades: tuppr upgrades main only, and the edge has none (HOMEL-185).
-- A failed backup raises no alert (HOMEL-92).

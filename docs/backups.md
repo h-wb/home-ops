@@ -41,9 +41,21 @@ Secrets are not in these backups: they live in Bitwarden Secrets Manager and Pro
 - A Postgres cluster: nothing to do. Every running cluster is on `cnpg/restore` and recovers from the latest backup when recreated; a cluster on `cnpg/initdb` would come back empty. To go back to a moment in time: [recover a CNPG database](../kubernetes/components/cnpg/RECOVERY.md).
 - Garage: [restore with contents, or a fresh node](../docker/truenas/README.md#restore-with-contents). On a fresh node the buckets are empty, so the two rows above are lost with it: the offsite copy is what protects them.
 
+## When a backup fails
+
+Each alert goes to Alertmanager. None of them proves that a restore works.
+
+| Alert                                                                               | Fires when                                                               | Rule                                                     |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `KopiurSnapshotFailed`, `KopiurLastBackupFailed`, `KopiurBackupConsecutiveFailures` | An app volume's latest snapshot failed, or three in a row                | kopiur's chart                                           |
+| `KopiurBackupStale`                                                                 | An app volume has no successful snapshot in two days                     | kopiur's chart                                           |
+| `KopiurRepositoryNotReady`, `KopiurControllerScaledToZero`                          | The repository is unusable, or the controller is stopped                 | kopiur's chart, `storage/kopiur/app/prometheusrule.yaml` |
+| `EdgeBackupStale`                                                                   | The edge node logged no snapshot in four hours                           | `observability/vmalert`, on the node's logs              |
+| `CNPGLastBackupFailed`, `CNPGBackupStale`                                           | A Postgres cluster's latest backup failed, or none completed in two days | `database/cloudnative-pg/app/prometheusrule.yaml`        |
+| `CNPGWALArchivingFailing`                                                           | A primary has failed to archive its WAL for 15 minutes                   | `database/cloudnative-pg/app/prometheusrule.yaml`        |
+
 ## What is not covered today
 
 - The bulk data on the NAS's `tank` pool (media, personal files), and the details of the offsite copy: this repo does not describe them (HOMEL-93).
 - An edge volume comes back only by hand: [a temporary `kopia restore` container on the node](../talos/edge/README.md#restore-a-volume), with the app that owns the volume taken off the node first. Done once, when the node replaced the edge cluster (#5365): the app folders came back, and Home Assistant's history database did not and was started new. The Home Assistant database is copied while it runs.
-- A failed snapshot, on the cluster or on the edge node, or a failed database backup raises no alert; the one alert, `KopiurControllerScaledToZero`, covers the controller being stopped (HOMEL-92).
 - No restore has been tested with these tools (HOMEL-94).
