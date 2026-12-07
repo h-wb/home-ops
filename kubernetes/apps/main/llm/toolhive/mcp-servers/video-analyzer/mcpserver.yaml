@@ -13,6 +13,9 @@ apiVersion: toolhive.stacklok.dev/v1alpha1
 kind: MCPServer
 metadata:
   name: video-analyzer
+  annotations:
+    # The init script's shell variables are not Flux variables.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
 spec:
   image: docker.io/library/node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
   transport: stdio
