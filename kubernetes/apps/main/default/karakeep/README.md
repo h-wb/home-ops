@@ -24,8 +24,9 @@ flowchart LR
   F -->|no| X[stop]
   F -->|yes, not done yet| C[Cobalt: audio only]
   C --> W[whisper: faster_whisper turbo]
-  W --> P[PATCH description + note]
-  P --> T[LLM tags from curated list]
+  W -->|speech| P[PATCH description + note]
+  W -->|no speech| T
+  P --> T[LLM tags: caption, transcript, cover image]
   T --> S[Karakeep summarize]
   C -.->|fails| Q[tag: needs transcript]
 ```
@@ -37,6 +38,10 @@ flowchart LR
 - The transcript goes into the description, which tags and summaries read, and into
   the note in full. The flow replaces Karakeep's AI tags with its own (still marked
   AI) and asks Karakeep for the summary, so the user's prompts and language apply.
+- The cover image is the bookmark's banner (`CRAWLER_DOWNLOAD_BANNER_IMAGE`), sent with
+  the text to the same vision-capable model, so reels with on-screen text and no
+  speech still get useful tags. Turbo is enough for Whisper: the transcript feeds
+  tags, search and the summary, not a verbatim record.
 - A `transcribed` tag marks done bookmarks; a recrawl does not transcribe twice.
 - No video is kept. Automatic video download is off; "Preserve Video" on a bookmark
   still saves one on demand.
