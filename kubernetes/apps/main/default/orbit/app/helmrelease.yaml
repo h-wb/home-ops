@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/coollabsio/orbit
-              tag: 0.5.1@sha256:3dd3ed357d2a244c56e4cc457ce963cd61d297ecd77ce60ce8ab49cead642acc
+              tag: 0.6.0@sha256:901024f527f9027afde8889c0cc3a3b30521556be81303b6f08d33ba75b129f9
             env:
               ORBIT_PUBLIC_ORIGIN: https://orbit.${SECRET_DOMAIN}
               # Envoy uses pod IPs; only it can reach the backend (ingress.home.arpa label).
