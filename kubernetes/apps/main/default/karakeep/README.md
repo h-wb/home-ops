@@ -25,9 +25,13 @@ flowchart LR
   F -->|yes, not done yet| C[Cobalt: audio only]
   C --> W[whisper: faster_whisper turbo]
   W -->|speech| P[PATCH description + note]
-  W -->|no speech| T
-  P --> T[LLM tags: caption, transcript, cover image]
-  T --> S[Karakeep summarize]
+  W -->|no speech| M
+  P --> M{video analyzer: has a video?}
+  M -->|yes| O[key frames + OCR]
+  M -->|no| T
+  O --> T[LLM tags + cleaned on-screen text: caption, transcript, OCR, cover image]
+  T --> D[PATCH description + note: on screen]
+  D --> S[Karakeep summarize]
   C -.->|fails| Q[tag: needs transcript]
 ```
 
@@ -42,6 +46,16 @@ flowchart LR
   the text to the same vision-capable model, so reels with on-screen text and no
   speech still get useful tags. Turbo is enough for Whisper: the transcript feeds
   tags, search and the summary, not a verbatim record.
+- Text shown on screen comes from the video analyzer in ToolHive
+  (`llm/toolhive/mcp-servers/video-analyzer`): yt-dlp fetches the reel, Tesseract reads
+  its key frames. n8n calls the analyzer's proxy directly, first `get_metadata` (a few
+  seconds), then `analyze_video` only when there is a video; a new reel takes about a
+  minute. The OCR is noisy, so the tag call also returns a cleaned-up version, saved as
+  "On screen: …" in the description and the note. A rerun replaces that section.
+- Reels with a licensed song have no audio from Cobalt and no video from yt-dlp when
+  logged out. They are tagged from the caption and the cover image (whose text the
+  model also reads) and keep `needs transcript`. A spare account's cookies
+  (`YTDLP_COOKIES`) would open them; not set up.
 - A `transcribed` tag marks done bookmarks; a recrawl does not transcribe twice.
 - No video is kept. Automatic video download is off; "Preserve Video" on a bookmark
   still saves one on demand.
