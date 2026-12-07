@@ -11,6 +11,26 @@ assistant (Karakeep MCP on its gateway). Every bookmark takes the same path.
   (User Settings → AI Settings), not env.
 - Karakeep tags from the title, description and page text, never from the note.
 
+## Topics and areas
+
+Every bookmark gets 1 to 3 of 18 fixed topics, so tags do not multiply and nothing
+is sorted by hand. The five areas (the same as in TickTick and the vault) are smart
+lists over them, each topic a sub-list:
+
+| Area    | Topics                                                                               |
+| ------- | ------------------------------------------------------------------------------------ |
+| Health  | Back & Posture, Mobility & Training, Nervous System                                  |
+| Growth  | Relationship, Dating & Attachment, Inner Work, Journaling & Values, Skills & Hobbies |
+| Life    | Toronto Spots, Travel Ideas, Gift Ideas, Home & DIY, Style & Grooming, Fun & Music   |
+| Admin   | Productivity & Planning                                                              |
+| Homelab | Self-Hosting, Smart Home, Maps & Data                                                |
+
+The list lives in two places that change together: the reel flow's `Build Tag
+Request` node (`TOPICS`) and Karakeep's AI settings (curated tags), which apply it to
+every other bookmark. The flow removes every other tag except `transcribed` and
+`needs transcript`. Hermes brings bookmarks back by topic, in routines and in the
+weekly review (`llm/hermes/app/SOUL.md`, "Bookmarks").
+
 ## Reels and short videos
 
 Instagram, TikTok and YouTube Shorts pages give the crawler nothing to read, so an
@@ -26,10 +46,10 @@ flowchart LR
   C --> W[whisper: faster_whisper turbo]
   W -->|speech| P[PATCH description + note]
   W -->|no speech| M
-  P --> M{video analyzer: has a video?}
-  M -->|yes| O[key frames + OCR]
+  P --> M{Cobalt found audio, so a video?}
+  M -->|yes| O[video analyzer: key frames + OCR]
   M -->|no| T
-  O --> T[LLM tags + cleaned on-screen text: caption, transcript, OCR, cover image]
+  O --> T[LLM: 1-3 topics + cleaned on-screen text from caption, transcript, OCR, cover image]
   T --> D[PATCH description + note: on screen]
   D --> S[Karakeep summarize]
   C -.->|fails| Q[tag: needs transcript]
@@ -48,9 +68,9 @@ flowchart LR
   tags, search and the summary, not a verbatim record.
 - Text shown on screen comes from the video analyzer in ToolHive
   (`llm/toolhive/mcp-servers/video-analyzer`): yt-dlp fetches the reel, Tesseract reads
-  its key frames. n8n calls the analyzer's proxy directly, first `get_metadata` (a few
-  seconds), then `analyze_video` only when there is a video; a new reel takes about a
-  minute. The OCR is noisy, so the tag call also returns a cleaned-up version, saved as
+  its key frames. n8n calls the analyzer's proxy directly, and only when Cobalt found
+  audio: a reel whose video Instagram withholds when logged out hangs the analyzer,
+  and yt-dlp gives no duration to tell. A new reel takes about a minute. The OCR is noisy, so the tag call also returns a cleaned-up version, saved as
   "On screen: …" in the description and the note. A rerun replaces that section.
 - Reels with a licensed song have no audio from Cobalt and no video from yt-dlp when
   logged out. They are tagged from the caption and the cover image (whose text the
