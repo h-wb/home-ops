@@ -14,6 +14,11 @@ spec:
     operational:
       failureHandling:
         healthCheckInterval: 5m
+      # A backend call is cut off after 30s by default; the video analyzer downloads
+      # and reads a whole video, which takes a minute or two.
+      timeouts:
+        perWorkload:
+          video-analyzer: 3m
     aggregation:
       conflictResolution: prefix
       conflictResolutionConfig:
