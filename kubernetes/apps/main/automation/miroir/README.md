@@ -78,18 +78,18 @@ flowchart LR
 
 ## The parts
 
-| Part                 | Its job                                                                                                                                                                                                                | Runs as                                               | Defined in                                                                         |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Collector            | On a device: read a local source, mask and withhold, deliver, upload files, report                                                                                                                                     | A launchd job, hourly                                 | Code: miroir `collector/`. Install: dotfiles                                       |
-| Server               | Interface, API, receiving URL; signs media links; asks for runs; the timeline                                                                                                                                          | Deployment `miroir`, one container                    | `app/helmrelease.yaml`                                                             |
-| Worker               | Turns each requested run into a Kubernetes Job, on the pool `miroir-k8s`                                                                                                                                               | `miroir-worker`, in the Prefect app                   | `../prefect/app/`                                                                  |
-| Flow run             | One load, one analysis build or one batch of thumbnails                                                                                                                                                                | A Job from the pinned image, then gone                | `../prefect/app/miroir-job-template.yaml`; the image is named in the configuration |
-| Prefect              | Schedules, queues and run state. Miroir decides what a load is; Prefect only runs it                                                                                                                                   | Prefect server                                        | `../prefect/`                                                                      |
-| Metadata database    | What arrived and what ran: operations, attempts, the registry of delivered files, connection secrets (encrypted), logins (tokens, browser sessions, delivery tokens; digests only), collector reports, the media queue | CNPG cluster `postgres-miroir`                        | `ks.yaml` (component `cnpg/initdb`)                                                |
-| Warehouse            | The data: one raw dataset per connection, one group of schemas per analysis                                                                                                                                            | CNPG cluster `postgres-metabase`, database `metabase` | `../metabase/`                                                                     |
-| Media store          | Screenshots, attachments and their thumbnails                                                                                                                                                                          | Garage bucket `miroir-media`, on the NAS              | `docker/truenas/` (`garage:bootstrap`)                                             |
-| Configuration, files | `miroir.json` (connections, analyses, image, media settings) and every delivered file, kept as received                                                                                                                | A NAS export, mounted at `/miroir/data`               | Not in git                                                                         |
-| Dashboards           | One collection per source, reading analysis schemas                                                                                                                                                                    | Metabase                                              | `../metabase/`; the dashboards live in Metabase                                    |
+| Part                 | Its job                                                                                                                                                                                                                | Runs as                                               | Defined in                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------- |
+| Collector            | On a device: read a local source, mask and withhold, deliver, upload files, report                                                                                                                                     | A launchd job, hourly                                 | Code: miroir `collector/`. Install: dotfiles    |
+| Server               | Interface, API, receiving URL; signs media links; asks for runs; the timeline                                                                                                                                          | Deployment `miroir`, one container                    | `app/helmrelease.yaml`                          |
+| Worker               | Turns each requested run into a Kubernetes Job, on the pool `miroir-k8s`                                                                                                                                               | `miroir-worker`, in the Prefect app                   | `../prefect/app/`                               |
+| Flow run             | One load, one analysis build or one batch of thumbnails                                                                                                                                                                | A Job from the server's image, then gone              | `../prefect/app/miroir-job-template.yaml`       |
+| Prefect              | Schedules, queues and run state. Miroir decides what a load is; Prefect only runs it                                                                                                                                   | Prefect server                                        | `../prefect/`                                   |
+| Metadata database    | What arrived and what ran: operations, attempts, the registry of delivered files, connection secrets (encrypted), logins (tokens, browser sessions, delivery tokens; digests only), collector reports, the media queue | CNPG cluster `postgres-miroir`                        | `ks.yaml` (component `cnpg/initdb`)             |
+| Warehouse            | The data: one raw dataset per connection, one group of schemas per analysis                                                                                                                                            | CNPG cluster `postgres-metabase`, database `metabase` | `../metabase/`                                  |
+| Media store          | Screenshots, attachments and their thumbnails                                                                                                                                                                          | Garage bucket `miroir-media`, on the NAS              | `docker/truenas/` (`garage:bootstrap`)          |
+| Configuration, files | `miroir.json` (connections, analyses, media settings) and every delivered file, kept as received                                                                                                                       | A NAS export, mounted at `/miroir/data`               | Not in git                                      |
+| Dashboards           | One collection per source, reading analysis schemas                                                                                                                                                                    | Metabase                                              | `../metabase/`; the dashboards live in Metabase |
 
 Two databases, on purpose: `postgres-miroir` holds Miroir's own bookkeeping,
 with the encrypted credentials and the logins; `postgres-metabase`
@@ -122,14 +122,17 @@ The warehouse is private scope as a whole ([the one rule](https://github.com/h-w
 ### The image
 
 The server is not released; it ships as
-`ghcr.io/h-wb/miroir:sha-<commit>`. The same tag is named in three places,
-and they move together:
+`ghcr.io/h-wb/miroir:sha-<commit>`. The same tag is named in two places, and
+they move together:
 
-| Where                                               | For            |
-| --------------------------------------------------- | -------------- |
-| `app/helmrelease.yaml`                              | The server     |
-| `../prefect/app/helmrelease.yaml` (`miroir-worker`) | The worker     |
-| `deployment.image` in `miroir.json`                 | Every flow run |
+| Where                                               | For        |
+| --------------------------------------------------- | ---------- |
+| `app/helmrelease.yaml`                              | The server |
+| `../prefect/app/helmrelease.yaml` (`miroir-worker`) | The worker |
+
+Flow runs run the server's image: `miroir.json` names none, and an Apply moves
+every deployment to the image of the server that plans it ([miroir: flow runs
+run the server's image](https://github.com/h-wb/miroir/blob/main/docs/decisions/2026-12-07-flow-run-image.md)).
 
 Pin `sha-` tags only: the registry mirror in the cluster can serve a stale
 `main` or `latest`.
@@ -196,8 +199,8 @@ kubectl -n automation exec deploy/miroir -- /app/.venv/bin/python -m src.cli \
    back without a restore.
 3. Change the tag in `app/helmrelease.yaml` and in the worker, in one pull
    request, and merge it.
-4. Set the same tag in `deployment.image` and apply the deployments (the
-   button in the interface, or `deployments apply`).
+4. Apply the deployments (the button in the interface, or `deployments
+   apply`): the plan shows each one moving to the new image.
 5. Check that the server is ready, that one load runs on the new image, and
    that `deployments plan` has nothing left to change.
 
