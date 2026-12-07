@@ -1,0 +1,26 @@
+---
+# The tool servers answer ToolHive's own pods only (config/networkpolicy.yaml).
+# n8n is let in as well: the Karakeep reel flow reads each reel's on-screen text here.
+# This server reads public videos only, and n8n is not admitted to any gateway.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-video-analyzer-n8n
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: video-analyzer
+      app.kubernetes.io/name: mcpserver
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: automation
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: n8n
+      ports:
+        - port: 8080
+          protocol: TCP
