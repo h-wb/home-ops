@@ -22,8 +22,12 @@ spec:
               tag: v1.10.0@sha256:0616c3d5fc6924e9d59aa8a7a3a944fbe8f3a5d701e5fc1fa2ce5b933dfecb73
             env:
               TZ: Europe/Paris
-              ASR_MODEL: small # tiny, base, small, medium, large, large-v1, large-v2 and large-v3
-              ASR_ENGINEL: faster_whisper # openai_whisper, faster_whisper
+              # Transcribes reels for Karakeep (n8n flow); turbo on faster_whisper is
+              # near large-v3 quality at a fraction of the CPU time.
+              ASR_ENGINE: faster_whisper
+              ASR_MODEL: large-v3-turbo
+              # Frees the ~2 GB model between bursts.
+              MODEL_IDLE_TIMEOUT: 600
             resources:
               requests:
                 cpu: 50m

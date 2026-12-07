@@ -106,6 +106,10 @@ flowchart LR
 - Some servers mark no tool read-only (arr, kubesearch and overseerr when last counted, not
   checked again), so even their lookups ask until you approve a tool for good. Tools approved
   for good are `command_allowlist` in `hermes/app/config.yaml`.
+- Karakeep (`mcp-servers/karakeep`) is on the private and assistant gateways, not
+  general. Saving a link runs without asking; edits, tags and deletes ask. A saved
+  reel is transcribed and tagged by the same flow as one shared from the phone
+  ([Karakeep](../../default/karakeep/README.md)).
 - Its memory plugin recalls before a turn and records after it, like the
   workshops' one. General memory it can only read.
 - Routines: skills in `hermes/app/routines/`, mounted read-only. One whose

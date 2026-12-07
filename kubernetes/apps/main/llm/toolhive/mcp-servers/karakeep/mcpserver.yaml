@@ -1,0 +1,30 @@
+---
+# Karakeep's own MCP server (apps/mcp in the Karakeep repo): search, read and save
+# bookmarks, lists, tags and highlights. Lets the assistant save a link for you; the
+# n8n reel-transcript flow then picks it up like any other bookmark. Personal data:
+# not on mcp-general (its allow-list leaves it out).
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServer
+metadata:
+  name: karakeep
+spec:
+  image: ghcr.io/karakeep-app/karakeep-mcp:0.36.0@sha256:aba9cba250c680b99ff4175fee96612d10009c7049adebecd1a44e0b39dc6126
+  transport: stdio
+  proxyMode: streamable-http
+  proxyPort: 8080
+  env:
+    # The server appends /api/v1.
+    - name: KARAKEEP_API_ADDR
+      value: http://karakeep-app.default.svc.cluster.local:3000
+  secrets:
+    - name: toolhive-karakeep
+      key: KARAKEEP_API_KEY
+      targetEnvName: KARAKEEP_API_KEY
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  groupRef:
+    name: mcp-tools

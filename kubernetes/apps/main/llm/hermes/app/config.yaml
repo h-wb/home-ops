@@ -87,6 +87,10 @@ command_allowlist:
   # spellings: the gateway's name has a hyphen, the tool's name here does not.
   - "mcp:tools/dawarich-ops_day_auto"
   - "mcp:tools/dawarich_ops_day_auto"
+  # Saving a link to Karakeep: adds a bookmark, changes nothing that exists.
+  # Edits, tags and deletes still ask. Both spellings, as above.
+  - "mcp:tools/karakeep_create-bookmark"
+  - "mcp:tools/karakeep_create_bookmark"
 # Anyone not on a platform's allow list gets no answer, not even a pairing code.
 unauthorized_dm_behavior: ignore
 # Explicitly disable even if old credentials remain on the data volume.
