@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app vikunja
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../../components/kopiur/backup
+    - ../../../../../components/oidc
+  path: ./kubernetes/apps/main/default/vikunja/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m
+  postBuild:
+    substitute:
+      APP: *app
+      NAMESPACE: *namespace
+      APP_NAMESPACE: *namespace
+      KOPIUR_SCHEDULE: "34 * * * *"
+      KOPIUR_CAPACITY: 2Gi
+      OIDC_DISPLAY_NAME: Vikunja
+      OIDC_CALLBACK: /auth/openid/kanidm
+      OIDC_SHORT_USERNAME: "true"
+      OIDC_LEGACY_CRYPTO: "true"
+      OIDC_DISABLE_PKCE: "true"
+      OIDC_CLIENT_ID_KEY: VIKUNJA_AUTH_OPENID_PROVIDERS_KANIDM_CLIENTID
+      OIDC_CLIENT_SECRET_KEY: VIKUNJA_AUTH_OPENID_PROVIDERS_KANIDM_CLIENTSECRET

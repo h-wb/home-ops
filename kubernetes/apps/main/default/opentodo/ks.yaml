@@ -1,0 +1,35 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app opentodo
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../../components/kopiur/backup
+    - ../../../../../components/oidc
+  path: ./kubernetes/apps/main/default/opentodo/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m
+  postBuild:
+    substitute:
+      APP: *app
+      NAMESPACE: *namespace
+      APP_NAMESPACE: *namespace
+      KOPIUR_SCHEDULE: "29 * * * *"
+      KOPIUR_CAPACITY: 2Gi
+      OIDC_DISPLAY_NAME: OpenTodo
+      OIDC_CALLBACK: /api/v1/auth/oidc/callback
+      OIDC_CLIENT_ID_KEY: OPENTODO_OIDC_CLIENT_ID
+      OIDC_CLIENT_SECRET_KEY: OPENTODO_OIDC_CLIENT_SECRET

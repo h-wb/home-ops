@@ -1,0 +1,104 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vikunja
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  values:
+    defaultPodOptions:
+      labels:
+        policy.home.arpa/egress: internet
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    controllers:
+      vikunja:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: docker.io/vikunja/vikunja
+              tag: 2.8.0@sha256:35d937baf3b5d5803bed6b9e11d007448b7b536df9e4346dc35551e1072636c3
+            env:
+              VIKUNJA_SERVICE_PUBLICURL: https://vikunja.${SECRET_DOMAIN}/
+              VIKUNJA_SERVICE_INTERFACE: :3456
+              VIKUNJA_SERVICE_TIMEZONE: Europe/Paris
+              VIKUNJA_SERVICE_ENABLEREGISTRATION: "false"
+              VIKUNJA_DATABASE_TYPE: sqlite
+              VIKUNJA_DATABASE_PATH: /db/vikunja.db
+              VIKUNJA_FILES_BASEPATH: /app/vikunja/files
+              VIKUNJA_AUTH_OPENID_ENABLED: "true"
+              VIKUNJA_AUTH_OPENID_PROVIDERS_KANIDM_NAME: Kanidm
+              VIKUNJA_AUTH_OPENID_PROVIDERS_KANIDM_AUTHURL: https://idm.${SECRET_DOMAIN}/oauth2/openid/vikunja
+              VIKUNJA_AUTH_OPENID_PROVIDERS_KANIDM_SCOPE: openid profile email
+              TZ: Europe/Paris
+            envFrom:
+              - secretRef:
+                  name: vikunja-secret
+              - secretRef:
+                  name: kanidm-vikunja-oidc
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/info
+                    port: &port 3456
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    service:
+      app:
+        controller: vikunja
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Personal
+          gethomepage.dev/name: Vikunja
+          gethomepage.dev/icon: vikunja.png
+          gethomepage.dev/description: Tasks (trial)
+        hostnames:
+          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-external
+            namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      data:
+        existingClaim: vikunja
+        globalMounts:
+          - path: /db
+            subPath: db
+          - path: /app/vikunja/files
+            subPath: files
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
