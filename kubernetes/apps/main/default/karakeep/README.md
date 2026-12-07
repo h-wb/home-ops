@@ -23,7 +23,7 @@ flowchart LR
   N --> F{reel / TikTok / Short?}
   F -->|no| X[stop]
   F -->|yes, not done yet| C[Cobalt: audio only]
-  C --> W[whisper: faster_whisper turbo]
+  C --> W[whisper: faster_whisper large-v3]
   W --> P[PATCH description + note]
   P --> T[LLM tags from curated list]
   T --> S[Karakeep summarize]

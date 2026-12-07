@@ -22,11 +22,11 @@ spec:
               tag: v1.10.0@sha256:0616c3d5fc6924e9d59aa8a7a3a944fbe8f3a5d701e5fc1fa2ce5b933dfecb73
             env:
               TZ: Europe/Paris
-              # Transcribes reels for Karakeep (n8n flow); turbo on faster_whisper is
-              # near large-v3 quality at a fraction of the CPU time.
+              # Transcribes reels for Karakeep (n8n flow) in the background, so accuracy
+              # wins over speed: full large-v3, not turbo (~3x the CPU time on a reel).
               ASR_ENGINE: faster_whisper
-              ASR_MODEL: large-v3-turbo
-              # Frees the ~2 GB model between bursts.
+              ASR_MODEL: large-v3
+              # Frees the ~3 GB model between bursts.
               MODEL_IDLE_TIMEOUT: 600
             resources:
               requests:
