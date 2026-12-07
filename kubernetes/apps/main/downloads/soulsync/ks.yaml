@@ -27,4 +27,4 @@ spec:
       APP: *app
       NAMESPACE: *namespace
       KOPIUR_SCHEDULE: "46 * * * *"
-      KOPIUR_CAPACITY: 5Gi
+      KOPIUR_CAPACITY: 10Gi
