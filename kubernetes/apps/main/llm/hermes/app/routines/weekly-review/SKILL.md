@@ -1,6 +1,6 @@
 ---
 name: weekly-review
-description: Send the weekly review (wins, inbox, overdue, waiting, each active project's next step, the next seven days, one idea from the vault, tasks that could be parked in Someday). Use when the weekly-review routine runs or when asked for the weekly review.
+description: Send the weekly review (wins, inbox, overdue, waiting, each active project's next step, the next seven days, one idea from the vault, one saved bookmark to try, tasks that could be parked in Someday). Use when the weekly-review routine runs or when asked for the weekly review.
 metadata:
   room: daily
   schedule: "0 18 * * 0"
@@ -50,6 +50,13 @@ found, search for the part after `mcp__tools__`. The timezone is
    not tagged `waiting`, not a project's step from step 4, and a
    `modifiedTime` more than 30 days ago. The three oldest. If the list call
    fails, leave this out. Nothing moves from here.
+8. One saved thing: `mcp__tools__karakeep_search_bookmarks` with
+   `query: "-is:archived (list:Health or list:Growth)"`, `sortOrder: "asc"`,
+   `limit: 100`. If an active project from step 4 matches one of the
+   bookmarks' topics, take the oldest bookmark of that topic; otherwise the
+   one whose position, counted from 0, is this week's number modulo how many
+   there are. From its summary, write the first step it suggests, ten minutes
+   or less.
 
 If a call fails, go on with the others and say which source is missing.
 
@@ -81,10 +88,13 @@ Next seven days
 One idea
 6. <idea> (seed since <date>): task, project, or leave it?
 
-Could park in Someday
-7. <task> (in <list>, untouched since <date>)
+One saved thing
+7. <bookmark title, short> (<topic>): <first step>. Try, later, or done?
 
-Answer with numbers, for example "1 ok, 2 drop, 5 book flights Friday, 6 leave, park 7".
+Could park in Someday
+8. <task> (in <list>, untouched since <date>)
+
+Answer with numbers, for example "1 ok, 2 drop, 5 book flights Friday, 6 leave, 7 try, park 8".
 ```
 
 - Number only the items that need an answer, in one sequence. Done tasks,
@@ -92,6 +102,9 @@ Answer with numbers, for example "1 ok, 2 drop, 5 book flights Friday, 6 leave, 
 - Done this week: the count, then at most five titles, the most recent first.
 - For each inbox task, suggest where it goes as the evening check-in does.
 - Could park needs no answer: a task moves only on `park` and its number.
+- One saved thing: `try` makes a TickTick task in that area's list, titled with
+  the first step, the bookmark's link in its content; `done` archives the
+  bookmark (`update_bookmark`, `archived: true`); `later` changes nothing.
 - A project with a `url` and no `ticktick` keeps its steps in a repo: write
   "<project>: steps in the repo", without a number.
 - More than three active projects: add "More than three active: which goes
