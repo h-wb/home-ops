@@ -199,10 +199,13 @@ kubectl -n automation exec deploy/miroir -- /app/.venv/bin/python -m src.cli \
    back without a restore.
 3. Change the tag in `app/helmrelease.yaml` and in the worker, in one pull
    request, and merge it.
-4. Apply the deployments (the button in the interface, or `deployments
+4. Wait for the new server: `kubectl -n automation rollout status
+   deploy/miroir`. A deployment takes the image of the server that applies
+   it, so an Apply the old server answers keeps the old image.
+5. Apply the deployments (the button in the interface, or `deployments
    apply`): the plan shows each one moving to the new image.
-5. Check that the server is ready, that one load runs on the new image, and
-   that `deployments plan` has nothing left to change.
+6. Check that one load runs on the new image, and that `deployments plan` has
+   nothing left to change.
 
 ### Make thumbnails for files stored earlier
 
