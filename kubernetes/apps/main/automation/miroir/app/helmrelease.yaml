@@ -19,7 +19,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/h-wb/miroir
-              tag: sha-5c42821f336e138398564eecf3b1657105befeef
+              tag: sha-29d4193ded232c29ff5bf915427df7ca3e174da5
             # Absolute interpreter path: no PATH lookup for the console script
             # (mutable-tag stale caches once made runc miss it on one node).
             command:
