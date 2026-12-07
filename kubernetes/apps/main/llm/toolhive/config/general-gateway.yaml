@@ -28,6 +28,8 @@ spec:
         - workload: talos
         - workload: anki
         - workload: excel
+        # Public videos by link; reads no private data.
+        - workload: video-analyzer
         # No private data in this list.
         - workload: orbit
     optimizer:

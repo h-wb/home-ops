@@ -57,6 +57,14 @@
       ],
       datasourceTemplate: "git-refs",
     },
+    {
+      customType: "regex",
+      description: "Versions pinned as env vars in ToolHive MCP servers (npm packages, release binaries)",
+      managerFilePatterns: ["/kubernetes/apps/main/llm/toolhive/mcp-servers/.+\\.yaml$/"],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[ \\t]*- name:[ \\t]*\\S+\\n[ \\t]*value:[ \\t]*"?(?<currentValue>[^"\\s]+)"?',
+      ],
+    },
   ],
   packageRules: [
     {
