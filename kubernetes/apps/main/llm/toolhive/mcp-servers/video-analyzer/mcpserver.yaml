@@ -1,0 +1,90 @@
+---
+# guimatheus92/mcp-video-analyzer: a video link (Instagram, TikTok, YouTube, ...) to key
+# frames, the text on them (Tesseract OCR) and metadata. The Karakeep reel flow in n8n
+# uses the on-screen text for tags and search; agents can ask about any public video.
+# Whisper is not configured here: the reel flow transcribes with automation/whisper.
+#
+# No published image, so like excel the official node image runs the pinned npm
+# release at start (npm cache in /tmp). yt-dlp, which it needs for platform links,
+# is the pinned official release binary, checked against the release's own SHA2-256SUMS
+# by an init container. Instagram reels with a licensed song give no video when
+# logged out; YTDLP_COOKIES (a spare account's cookie file) would fix that.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServer
+metadata:
+  name: video-analyzer
+spec:
+  image: docker.io/library/node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+  transport: stdio
+  proxyMode: streamable-http
+  proxyPort: 8080
+  env:
+    - name: HOME
+      value: /tmp
+    - name: npm_config_cache
+      value: /tmp/npm
+    - name: npm_config_update_notifier
+      value: "false"
+    # Frames and the OCR language data (downloaded on first use).
+    - name: MCP_CACHE_DIR
+      value: /tmp/mcp-video-analyzer
+    - name: PATH
+      value: /opt/tools:/usr/local/bin:/usr/bin:/bin
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 2Gi
+  podTemplateSpec:
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: yt-dlp
+          image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+          env:
+            # renovate: datasource=github-releases depName=yt-dlp/yt-dlp
+            - name: YTDLP_VERSION
+              value: "2026.12.06"
+          command:
+            - sh
+            - -ec
+            - |
+              base="https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}"
+              cd /opt/tools
+              curl -fsSL -o yt-dlp_linux "${base}/yt-dlp_linux"
+              curl -fsSL "${base}/SHA2-256SUMS" | grep ' yt-dlp_linux$' | sha256sum -c -
+              mv yt-dlp_linux yt-dlp
+              chmod 0755 yt-dlp
+          volumeMounts:
+            - name: tools
+              mountPath: /opt/tools
+      containers:
+        - name: mcp
+          env:
+            # renovate: datasource=npm depName=mcp-video-analyzer
+            - name: ANALYZER_VERSION
+              value: "0.12.1"
+          command:
+            - npx
+            - --yes
+            - mcp-video-analyzer@$(ANALYZER_VERSION)
+          volumeMounts:
+            - name: tools
+              mountPath: /opt/tools
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tools
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+  groupRef:
+    name: mcp-tools
