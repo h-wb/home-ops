@@ -33,6 +33,13 @@ spec:
       value: /tmp/mcp-video-analyzer
     - name: PATH
       value: /opt/tools:/usr/local/bin:/usr/bin:/bin
+  # ToolHive's proxy gives up on a call after 60s; a new reel takes about two
+  # minutes to download and read (the gateways allow 3m for this server too).
+  resourceOverrides:
+    proxyDeployment:
+      env:
+        - name: TOOLHIVE_PROXY_REQUEST_TIMEOUT
+          value: 3m
   resources:
     requests:
       cpu: 50m
