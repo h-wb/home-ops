@@ -110,9 +110,11 @@ The same message as one card (`SOUL.md`, "Paseo cards"):
     is that focus and the label "Focus for today (set)".
   - The old task: `Choice($old, ["Today", "A date", "This week", "Let it go"],
     label: "<its title>")`, the state `""`.
-  - When the location text asks something: `Input($where, label:
-    "Location <its date>")`, the state `""`. The location text itself is a
-    `Text` before the form, as printed.
+  - The location has no input here. When its text asks something, this
+    card says it in one `Text` line before the form ("Three location
+    questions about Sunday, on the map below.") and the `location-review`
+    skill's "In Paseo" card follows this one. When it only fixed things, its
+    first line is a `Text` line, as printed.
 - A source that failed: a last `Text` line, after the form.
 
 ## Check
