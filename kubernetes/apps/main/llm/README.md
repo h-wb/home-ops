@@ -194,7 +194,9 @@ A routine is a skill in `hermes/app/routines/<name>/SKILL.md`. With
 `metadata.schedule` (a cron line, on your clock) in its front matter it also gets a
 scheduled job: a nudge into the Hermex bot chat, where the assistant runs it (see the
 [Hermes README](hermes/README.md#routines-in-the-hermex-bot-chat)). Without one
-it is a skill the assistant loads when the task fits.
+it is a skill the assistant loads when the task fits, or one a webhook route
+fires through its job, which Home Assistant starts (`moment`,
+[wake-up route](hermes/README.md#wake-up-route)).
 
 To add one, write the folder and add its file to the `hermes-routines`
 ConfigMap (`hermes/app/kustomization.yaml`). The pod restarts, and its

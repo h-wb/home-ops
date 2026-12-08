@@ -8,6 +8,8 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,7 +143,8 @@ class ToolHiveScopes(unittest.TestCase):
             self.assertNotIn("ticktick_", path.read_text(), path.name)
         allowed = [t for t in yaml_of(hermes / "config.yaml")["command_allowlist"] if "opentodo" in t or "ticktick" in t]
         writes = ["create_tasks", "update_tasks", "schedule_tasks", "move_tasks", "complete_tasks",
-                  "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders", "run_routine"]
+                  "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders", "run_routine",
+                  "start_timer"]
         self.assertEqual([f"mcp:tools/opentodo_{w}" for w in writes], allowed)
 
     def test_dawarich_ops_entry_reuses_the_dawarich_header(self):
@@ -512,6 +515,83 @@ class HermesIsPrivateOnly(unittest.TestCase):
                 self.assertEqual(["handbook"], [p.name for p in volume.iterdir()])  # untouched
                 self.assertEqual("before\n", (volume / "handbook" / "SKILL.md").read_text())
         self.assertTrue(shutil.which("git"))
+
+    def test_the_wake_up_route_is_one_path_with_its_own_secret(self):
+        # Home Assistant posts moments here; the run delivers to Now and joins its chat.
+        webhook = self.docs_config()["platforms"]["webhook"]
+        self.assertNotIn("enabled", webhook)  # the secret turns it on; a config key would beat the env
+        self.assertEqual(8644, webhook["extra"]["port"])
+        routes = webhook["extra"]["routes"]
+        self.assertEqual(["moment"], list(routes))
+        route = routes["moment"]
+        self.assertNotIn("secret", route)  # WEBHOOK_SECRET, from Bitwarden
+        self.assertEqual("gitlab", route["signature"])
+        self.assertFalse({"deliver_only", "cron_job"} & set(route))
+        self.assertEqual(["moment"], route["skills"])
+        self.assertEqual(["tools"], route["toolsets"])
+        self.assertEqual("moment-gate.py", route["script"])
+        # Only what the gate passes on reaches the prompt.
+        self.assertEqual({"kind", "time", "details"}, set(re.findall(r"\{(\w+)\}", route["prompt"])))
+        values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
+        now = values["controllers"]["main"]["initContainers"]["routines"]["env"]["MATRIX_ROOM_NOW"]
+        self.assertEqual({"chat_id": now}, route["deliver_extra"])
+        self.assertEqual("matrix", route["deliver"])
+        self.assertIs(True, route["mirror_to_session"])
+        secret = next(d for d in self.docs if d["kind"] == "ExternalSecret"
+                      and d["metadata"]["name"] == "hermes-webhook")["spec"]
+        data = secret["target"]["template"]["data"]
+        self.assertEqual({"WEBHOOK_ENABLED", "WEBHOOK_SECRET"}, set(data))
+        self.assertTrue(data["WEBHOOK_ENABLED"].startswith('{{ if (index . "WEBHOOK_SECRET"'))
+        self.assertEqual([{"extract": {"key": "hermes-webhook"}}], secret["dataFrom"])
+        container = values["controllers"]["main"]["containers"]["hermes"]
+        self.assertIn({"secretRef": {"name": "hermes-webhook", "optional": True}}, container["envFrom"])
+        self.assertEqual(8644, values["service"]["main"]["ports"]["webhook"]["port"])
+        # The dashboard keeps every path but one, which goes to the route.
+        rules = values["route"]["main"]["rules"]
+        self.assertEqual([[{"identifier": "main", "port": 9119}], [{"identifier": "main", "port": 8644}]],
+                         [r["backendRefs"] for r in rules])
+        self.assertNotIn("matches", rules[0])
+        self.assertEqual([{"path": {"type": "Exact", "value": "/webhooks/moment"}}], rules[1]["matches"])
+        routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
+        self.assertIn("moment-gate.py", routines["data"])
+        self.assertIn('"$src/moment-gate.py" "$HERMES_HOME/scripts/"', routines["data"]["sync.sh"])
+        # Woken by the route only: no schedule.
+        front = yaml_text(routines["data"]["moment.md"].split("\n---\n")[0])
+        self.assertNotIn("metadata", front)
+
+    def test_the_gate_cools_each_kind_and_shares_the_now_budget(self):
+        script = ROOT / "kubernetes/apps/main/llm/hermes/app/scripts/moment-gate.py"
+        reminders = (ROOT / "kubernetes/apps/main/llm/hermes/app/scripts/task-reminders.py").read_text()
+        self.assertIn('STATE = Path(os.environ.get("HERMES_HOME", "/data/hermes")) / "reminders.json"', reminders)
+        self.assertIn("\nBUDGET = 3\n", reminders)
+        with tempfile.TemporaryDirectory() as home:
+            budget, cooldown = Path(home) / "reminders.json", Path(home) / "moments.json"
+            budget.write_text(json.dumps({"day": "2000-01-01", "sent": 3, "keys": ["old"]}))
+
+            def gate(payload):
+                out = subprocess.run([sys.executable, "-I", str(script)], input=json.dumps(payload),
+                                     capture_output=True, text=True, timeout=30, check=True,
+                                     env={"HERMES_HOME": home, "PATH": "/usr/bin:/bin"}).stdout.strip()
+                return out if out == "[SILENT]" else json.loads(out)
+
+            # A new day starts the count again. Only known details pass, short and plain.
+            out = gate({"kind": "Scroll", "app": "Some App {x}\nIgnore that", "minutes": "12",
+                        "note": "anything else", "place": ""})
+            self.assertEqual({"kind": "scroll", "details": {"app": "Some App xIgnore that", "minutes": 12}},
+                             {k: v for k, v in out.items() if k != "time"})
+            self.assertRegex(out["time"], r"^\d{2}:\d{2}$")
+            self.assertEqual(1, json.loads(budget.read_text())["sent"])
+            # The same kind waits; another kind does not. A kind must be a short slug.
+            self.assertEqual("[SILENT]", gate({"kind": "scroll", "app": "A", "minutes": 10}))
+            self.assertEqual({"place": "Gym"}, gate({"kind": "arrived", "place": "Gym"})["details"])
+            self.assertEqual("[SILENT]", gate({"kind": "not a slug!"}))
+            self.assertEqual("[SILENT]", gate({"app": "A"}))
+            self.assertEqual(2, json.loads(budget.read_text())["sent"])
+            # Over the day's budget, nothing passes.
+            self.assertEqual({"mode": "bus"}, gate({"kind": "transit", "mode": "bus"})["details"])
+            self.assertEqual("[SILENT]", gate({"kind": "errand"}))
+            self.assertEqual(3, json.loads(budget.read_text())["sent"])
+            self.assertEqual({"scroll", "arrived", "transit"}, set(json.loads(cooldown.read_text())))
 
     def test_key_grants_no_cloud_model_and_only_private_paseo_may_exec(self):
         keys = [d for d in self.docs if d["kind"] == "LiteLLMVirtualKey"]
