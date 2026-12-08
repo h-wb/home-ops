@@ -77,12 +77,12 @@ flowchart LR
 - Rooms are split by how much they may interrupt
   ([decision](https://github.com/h-wb/handbook/blob/main/Decisions/2026-11-19%20Rooms%20are%20split%20by%20how%20much%20they%20may%20interrupt.md)):
 
-  | Room               | What lands there                                          | Notifications    |
-  | ------------------ | --------------------------------------------------------- | ---------------- |
-  | Now                | Reminders for what starts soon, at most 3 a day           | On, the only one |
-  | Daily (once Inbox) | Briefing, location review, midday, evening, weekly review | Muted            |
-  | Homelab            | Alerts and cluster talk                                   | Muted            |
-  | Chat               | Conversations you start                                   | Replies only     |
+  | Room               | What lands there                                             | Notifications    |
+  | ------------------ | ------------------------------------------------------------ | ---------------- |
+  | Now                | Reminders for what starts soon and moments, 3 a day at most  | On, the only one |
+  | Daily (once Inbox) | Nothing scheduled; the home room for cross-platform messages | Muted            |
+  | Homelab            | Alerts and cluster talk                                      | Muted            |
+  | Chat               | Little: conversations happen in Paseo                        | Replies only     |
 
   A routine names its room in its front matter (`metadata.room`); `routines/sync.sh`
   delivers there. Daily is `MATRIX_HOME_ROOM`, where cross-platform messages land too;
@@ -100,6 +100,29 @@ flowchart LR
 The homeserver is public on `matrix.${SECRET_DOMAIN}`, which is also its server name,
 because Beeper's server reaches it over federation. It federates with
 `beeper.com` only, and registration is closed unless a token is set.
+
+### Routines in Paseo
+
+You talk to the assistant in the private Paseo (Hermes (private)), and its three rituals
+run there: the briefing, the evening check-in, which closes the day, and the weekly review.
+Each is a card (the genui plugin draws ` ```ui ` blocks), its questions answered by taps,
+one reply per card. The briefing carries yesterday's location questions
+(`location-review`). Matrix keeps what must buzz, in Now: reminders and moments. OpenTodo's
+own notifications are off, so the assistant is the one voice.
+
+The card format is in `app/SOUL.md` ("Paseo cards"); a routine without
+`metadata.schedule` gets no Hermes job. The schedules live in the private Paseo, made by
+hand, one per routine, provider `hermes-private`, kept active so you can answer:
+
+```sh
+paseo schedule create --name daily-briefing --provider hermes-private \
+  --cron "0 7 * * *" --timezone America/Toronto --no-archive-on-finish \
+  "Load the daily-briefing skill and run it. This is Paseo: write it as a card."
+```
+
+The others: `evening-checkin` at `30 21 * * *` and `weekly-review` at `0 18 * * 0`. The
+private Paseo needs the genui plugin, with its web lookups off so no private place or query
+leaves through them.
 
 ### Matrix setup
 

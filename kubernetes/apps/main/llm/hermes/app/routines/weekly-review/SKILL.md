@@ -1,10 +1,6 @@
 ---
 name: weekly-review
 description: Send the weekly review (wins, hours per area against the budget, inbox, overdue, carried over, waiting, each active project's next step, the next seven days, one idea from the vault, one saved bookmark to try, tasks that could be parked). Use when the weekly-review routine runs or when asked for the weekly review.
-metadata:
-  room: daily
-  schedule: "0 18 * * 0"
-  model: opencode-go/glm-5.3
 ---
 
 # Weekly review
@@ -30,7 +26,13 @@ is null.
 3. `mcp__tools__opentodo_list_tasks` with `view: "inbox"`: the Inbox.
 4. `mcp__tools__opentodo_list_tasks` with `sector: "carried"`: tasks planned
    for a week (or month) that has ended.
-5. Hours. `mcp__tools__opentodo_list_time_entries` with `from` this Monday
+5. Hours. `mcp__tools__opentodo_search_notes` with `query: "Week numbers"`,
+   then `mcp__tools__opentodo_get_note` with its `id`: OpenTodo's Week numbers
+   routine writes the minutes per area and the carried-over count there on
+   Sunday at 17:50. If its first line carries today's date, take the numbers
+   from it as written, in hours to one decimal, and skip the rest of this
+   step. Otherwise count them yourself:
+   `mcp__tools__opentodo_list_time_entries` with `from` this Monday
    and `to` today. Add up `minutes` per `task_id`. A task's area is its
    `untrusted_text.project`: take it from steps 1 to 4, or call
    `mcp__tools__opentodo_get_task` for a task they do not hold. Add up per
@@ -72,74 +74,93 @@ If a call fails, go on with the others and say which source is missing.
 
 ## Write
 
+One message, in the voice of `SOUL.md` ("Routine messages"): a few
+sentences on how the week went, then the numbered decisions, then the
+optional bits.
+
 ```
-Weekly review, week of <date>.
+Week of December 7. You got 14 things done, among them "Renew the passport"
+and "Book the flights".
 
-Done this week: <N>
-- <task>
+Most of the time went to Homelab, 7.2 h against 6, a bit over. Growth 2.5 of
+4, Health 4 of 6. No time with people this week; a call or a dinner in the
+coming one? Admin, Home and Play had none.
 
-Hours (tracked / budget)
-- Growth 2.5 / 4
-- People 0 / 2 (none)
+Coming up: the dentist Tuesday at 10:30, "Pay the rent" Friday.
 
-Inbox
-1. <task> -> <area>
-- Vault inbox: <N> unfiled notes, oldest <title> (<date>).
+A few to settle. Answer with numbers, like "1 ok, 2 drop, 5 Friday":
+1. "Buy filters" in the Inbox: Home?
+2. "Call the bank", overdue since the 2nd: do, date or drop?
+3. "Clean the garage", planned for last week: this week, a date, park or
+   delete?
+4. Still waiting on "Lawyer's reply"? Done, or follow up?
+5. Japan trip: no dated next step. What is it?
+6. An idea since March, "Weekly film night": task, project, or leave it?
+7. A saved reel, "Hip mobility" (Mobility & Training): ten minutes of its
+   first flow. Try, later or done?
 
-Overdue
-2. <task> (due <date>): do, date or drop?
+If you want to park something, "park 8": 8. "Learn Rust" (Growth, since
+June, deep energy).
 
-Carried over
-3. <task> (planned for <week>): do, date, park or delete?
+Your vault inbox has 6 unfiled notes, the oldest "Gift ideas" from October.
 
-Waiting on someone
-4. <task>: still waiting, done, or follow up?
-
-Projects (<N> active)
-5. <project>: next step <task> (<date>)
-6. <project>: no dated next step. What is it?
-
-Next seven days
-- <weekday> <time> <event or task>
-
-One idea
-7. <idea> (seed since <date>): task, project, or leave it?
-
-One saved thing
-8. <bookmark title, short> (<topic>): <first step>. Try, later, or done?
-
-Could park
-9. <task> (in <area>, added <date>, <energy> energy)
-
-Missing: <source that failed>
-
-Answer with numbers, for example "1 ok, 2 drop, 3 do, 6 book flights Friday, 7 leave, 8 try, park 9".
+I couldn't read the bookmarks.
 ```
 
-- Number only the items that need an answer, in one sequence. Done tasks,
-  hours, the vault inbox line and the next seven days get a dash.
-- Done this week: the count, then at most five titles, the most recent first.
-- Hours: every area, in the order of the budget, in hours to one decimal,
-  then "Other" if it has time. Mark an area at or over its budget with "(over)"
-  and one with none tracked with "(none)". People is a floor, not a ceiling:
-  with no People hours, add "No time with people this week." under the
-  list. Leave the section out only when the call failed, and say so under
-  Missing.
-- For each inbox task, suggest where it goes as the evening check-in does.
-- Carried over: oldest period first. "do" plans it for the coming week,
-  "date" gives it a day, "park" parks it, "delete" drops it.
-- Could park needs no answer: a task is parked only on `park` and its number.
-  Name its `energy` when it has one.
-- One saved thing: `try` makes an OpenTodo task in that area's project,
+- Done: the count, then at most three titles, the most recent first.
+- Hours, in two or three sentences: the area with the most time against its
+  budget, any area over budget ("a bit over"), then the others as "Growth
+  2.5 of 4", the ones with none together at the end, then "Other" if it has
+  time. People is a floor, not a ceiling: with no People hours, say so and
+  suggest some for the coming week. Leave the hours out only when the call
+  failed, and say so at the end.
+- Coming up: the next seven days' events and dated tasks in one or two
+  sentences, at most five, then "and N more".
+- Number only what needs an answer, in one sequence, in this order: the
+  Inbox (with the place you suggest, as the evening check-in does), overdue,
+  carried over (oldest period first), waiting, each active project, the
+  idea, the saved thing. At most five of each kind, then "and N more".
+- Carried over: "this week" plans it for the coming week, "a date" gives it
+  a day, "park" parks it, "delete" drops it.
+- A project with a dated next step needs no answer: say it in a sentence
+  before the numbers ("Japan trip: next, "Book the flights" on Friday."). A
+  project with a `url` and neither `opentodo` nor `ticktick` keeps its steps
+  in a repo: say so, without a number. More than three active: add "More
+  than three are active: which goes back to the backlog?" as its own
+  number.
+- The saved thing: `try` makes an OpenTodo task in that area's project,
   titled with the first step, the bookmark's link in its description; `done`
   archives the bookmark (`update_bookmark`, `archived: true`); `later`
   changes nothing.
-- A project with a `url` and neither `opentodo` nor `ticktick` keeps its
-  steps in a repo: write "<project>: steps in the repo", without a number.
-- More than three active projects: add "More than three active: which goes
-  back to backlog?" as its own numbered item.
-- At most ten items per section, then "and N more". Leave empty sections out.
+- Could park needs no answer: at most three, numbered after the rest, each
+  with its area, when it was added and its `energy` when it has one. A task
+  is parked only on `park` and its number.
+- The vault inbox: one sentence. A source that failed: one plain sentence at
+  the end.
 - Nothing else: no advice, no summary.
+
+## In Paseo
+
+The same review as one card (`SOUL.md`, "Paseo cards"), titled "Week of
+<date>":
+
+- The done, hours and coming-up sentences, the projects with a dated next
+  step and the vault inbox line are `Text`.
+- One `Form`, submit `Send`, an input per numbered item, its label starting
+  with the item's number so the reply maps as the text version's does:
+  - Inbox: `Select` of the places (as in the evening check-in), the state the
+    place you suggest.
+  - Overdue: `Choice` of "Do", "A date", "Drop". Carried over: "This week",
+    "A date", "Park", "Delete". Waiting: "Still waiting", "Done", "Follow
+    up". The idea: "Task", "Project", "Leave it". The saved thing: "Try",
+    "Later", "Done". Each state `""`.
+  - A project with no dated next step: `Input(…, label: "<n>. <project>,
+    next step")`.
+  - More than three active: `Choice` of their names, label "<n>. Back to the
+    backlog".
+  - Could park: `Checklist($park, …, label: "Park")`, its options "<n>.
+    <title>", the state `[]`.
+- A source that failed: a last `Text` line.
 
 ## Check
 

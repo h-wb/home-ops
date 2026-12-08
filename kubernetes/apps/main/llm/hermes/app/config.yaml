@@ -69,7 +69,8 @@ approvals:
   cron_mode: deny
 # "Always" answers from chat, per server/tool: mcp:<server>/<tool>. The tools
 # gateway is untrusted (below), so these OpenTodo task, focus and habit writes run
-# without asking; trashing, projects, labels, notes, routines, events and every
+# without asking, and so does running a routine the user saved (its steps are theirs);
+# trashing, projects, labels, notes, making or changing a routine, events and every
 # other server still ask.
 command_allowlist:
   - "mcp:tools/opentodo_create_tasks"
@@ -82,6 +83,7 @@ command_allowlist:
   - "mcp:tools/opentodo_set_today_focus"
   - "mcp:tools/opentodo_log_habit"
   - "mcp:tools/opentodo_add_reminders"
+  - "mcp:tools/opentodo_run_routine"
   # The location-review routine's morning pass. It decides for itself what is
   # safe to write (no question open, routine places, walking legs) and changes
   # nothing otherwise, so it may run with nobody there to say yes. Both

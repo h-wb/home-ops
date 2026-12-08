@@ -45,7 +45,6 @@ configMapGenerator:
     files:
       - alert-triage.md=./routines/alert-triage/SKILL.md
       - daily-briefing.md=./routines/daily-briefing/SKILL.md
-      - midday-nudge.md=./routines/midday-nudge/SKILL.md
       - evening-checkin.md=./routines/evening-checkin/SKILL.md
       - task-reminders.py=./scripts/task-reminders.py
       - task-followup.md=./routines/task-followup/SKILL.md
