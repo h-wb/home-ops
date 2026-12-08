@@ -14,8 +14,8 @@ assistant (Karakeep MCP on its gateway). Every bookmark takes the same path.
 ## Topics and areas
 
 Every bookmark gets 1 to 3 of 18 fixed topics, so tags do not multiply and nothing
-is sorted by hand. The five areas (the same as in TickTick and the vault) are smart
-lists over them, each topic a sub-list:
+is sorted by hand. The five areas (the same as in the vault; OpenTodo splits Life
+into Home, People and Play) are smart lists over them, each topic a sub-list:
 
 | Area    | Topics                                                                               |
 | ------- | ------------------------------------------------------------------------------------ |

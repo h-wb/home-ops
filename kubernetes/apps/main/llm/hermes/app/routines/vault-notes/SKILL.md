@@ -16,7 +16,7 @@ say in one line what you are about to write. Times are Toronto time.
 ## A capture from chat
 
 The user says "note: …", "remember …", or sends a thought that is not a task.
-A maybe ("I might", "someday") is a note too; a decided to-do is a TickTick
+A maybe ("I might", "someday") is a note too; a decided to-do is an OpenTodo
 task.
 
 `mcp__tools__vault_inbox_create_note` with `path: "Notes/<YYYY-MM-DD HHmm>.md"`
@@ -35,8 +35,9 @@ Plain sentences, the facts only.
 
 `mcp__tools__vault_inbox_patch_frontmatter` on the note's path. Values that
 point at notes are links in quotes, like `"[[Projects]]"`. `status` is a list
-with one value. A project's `ticktick` is its parent task's link:
-`https://ticktick.com/webapp/#p/<projectId>/tasks/<taskId>`.
+with one value. A project's `opentodo` is its parent task's link:
+`https://opentodo.${SECRET_DOMAIN}/task/<taskId>`. A `ticktick` link from
+before the move stays as it is.
 
 ## Archive
 

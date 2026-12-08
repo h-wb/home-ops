@@ -1,7 +1,9 @@
 # OpenTodo
 
-Tasks, on trial against [Vikunja](../vikunja/README.md) as a self-hosted replacement for
-[Personal tasks](https://github.com/h-wb/handbook/blob/main/Systems/Personal%20tasks.md).
+Tasks: the self-hosted replacement for TickTick in
+[Personal tasks](https://github.com/h-wb/handbook/blob/main/Systems/Personal%20tasks.md),
+tried against [Vikunja](../vikunja/README.md). The assistant reads and writes it through its
+tool gateway ([wiring](../../llm/docs/wiring.md#the-assistant)).
 
 ## First start
 
@@ -10,9 +12,25 @@ The owner account is created once, on the setup screen, with the setup code from
 Kanidm by email alone: link it under **Settings → Account → Security → Linked accounts**.
 Others sign in with Kanidm once **Allow new accounts via SSO** is on, or by invitation.
 
-`OPENTODO_MCP` and `OPENTODO_CALDAV` only preset their switches on the first start;
-Settings wins after that. Calendar sync with Google needs a Google OAuth client, set in
-**Settings → Integrations → Calendar sync**.
+`OPENTODO_MCP`, `OPENTODO_CALDAV` and `OPENTODO_CALENDAR_FEEDS` only preset their switches on
+the first start; Settings wins after that. Calendar sync with Google needs a Google OAuth
+client, set in **Settings → Integrations → Calendar sync**.
 
 The image has no shell. Back up with the volume snapshots (kopiur) or OpenTodo's own
 scheduled backups.
+
+## Calendars
+
+The assistant reads your calendars from OpenTodo (`list_calendar_events`), so subscribe each
+one in **Settings → Integrations → Calendar feeds** with its private iCal address. On an
+instance that started before `OPENTODO_CALENDAR_FEEDS` was set, turn the switch on there
+first. The server fetches the feeds itself, through the internet egress its pod label
+allows.
+
+## The assistant
+
+The assistant's token is `OPENTODO_API_TOKEN` in the Bitwarden item `toolhive`, created with
+the `agent` scope; its writes also need assistant changes turned on in OpenTodo's settings.
+The assistant writes the briefing, the evening check-in and the weekly review; OpenTodo's own
+routines stay silent (the 00:05 habit ticks, the 05:00 clean-up of overdue undated tasks,
+"Bad day"), so no routine of OpenTodo's sends what the assistant already says.
