@@ -2,7 +2,7 @@
 area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
-reviewed: 2026-11-24
+reviewed: 2026-12-09
 summary: Traces assistant and workshop workflows and shows what crosses scope boundaries.
 topics:
   - "[[Assistant]]"
@@ -193,7 +193,35 @@ Code moves from general to private. What you say in step 5 is your call.
 
 ## G. A homelab alert
 
-Status: planned, not built. An alert becomes one task, the assistant tells you, and the fix is a coding job as in flow D. The design is with its task on the board, HOMEL-58. The `alert-triage` routine exists but has no schedule, so it does not run.
+Status: built (HOMEL-58); runs once OpenTodo's webhook to Chaski is set up
+
+Every warning or critical alert becomes a card on the OpenTodo Alerts board, in the Build workspace. Moving a card to In progress starts an agent that investigates it and reports on the card. Pushover still pages for critical alerts.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Y as You<br/>phone, laptop
+    box rgba(240,170,82,0.18) Private scope
+        participant H as Assistant<br/>trusted models
+        participant T as Private tools<br/>named tools
+        participant P as Private workshop<br/>trusted models
+    end
+    box rgba(120,174,252,0.18) General scope
+        participant G as General workshop<br/>any model
+        participant X as Homelab<br/>monitoring, Chaski, OpenTodo
+    end
+    Note over X: Alertmanager → Chaski →<br/>one card in Firing
+    Y->>X: move the card to In progress
+    X->>G: Chaski starts an agent with the card id
+    X-->>G: the card, the alert, pods, events, logs
+    G->>X: findings as a comment, card to Review
+    Y->>G: the fix, as in flow D
+```
+
+Alertmanager sends each alert alone (receiver `opentodo`) to Chaski's `alerts` route, which creates the card with an `Idempotency-Key` from the alert's fingerprint and start time, so a repeat adds nothing. OpenTodo's webhook (`task.updated`, project Alerts) reaches Chaski's `alert-start` route, which passes only moves into In progress and calls the general daemon's `create_agent`. Both routes are in `default/chaski`.
+
+- Why it is safe: alerts and cards are general data. The agent is read-only, gets only the card id in its prompt, and checks the card itself before it does anything. Starting it is your move.
+- What it costs: Chaski cannot check OpenTodo's signature (OpenTodo signs the timestamp and body), so any pod that can reach Chaski can start an investigation for a card id. Resolved alerts do not close their card; the agent finds out when it starts.
 
 ## H. A larger change, orchestrated
 
