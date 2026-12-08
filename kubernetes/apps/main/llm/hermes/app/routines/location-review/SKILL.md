@@ -36,7 +36,75 @@ Location: <the first line, without the word AUTO>
 
 Then, if it printed them, the `ALSO FIXED:` line and the `STILL OPEN` lines,
 as printed. Do not call any other tool in this step. The briefing places this text: in
-Paseo, see its "In Paseo" section.
+Paseo, see its "In Paseo" section, and when the text asks something, this skill's
+"In Paseo" below draws the questions.
+
+## In Paseo
+
+When `day_auto` asked something, its questions are a card of their own, sent
+right after the briefing's card, drawn from the `MAP` line it printed after
+`END MESSAGE` (one JSON object: `day`; `stays` in order, each with `name`,
+`from`, `to`, `lat`, `lon` and `q`, the number of the question about it;
+`questions`, each with `q`, `kind` (stop, leg or track), `at`, a leg's
+`until`, `lat`, `lon`, the `places` nearby with their distance `m`, a leg's
+`to`, and `default`). The user answers on the map, without Dawarich open.
+
+1. Title: "Location, <the day's weekday and date>".
+2. The overview: one `Map` of every stay and question in time order, with
+   `route: true`. A stay's pin: `name` its place, `note` its times. A
+   question's pin: `name` "❓ HH:MM stop" (or "❓ HH:MM" for a leg), `note`
+   what it is. Map numbers its pins itself: no question numbers in names,
+   and no separate timeline (its list is the timeline).
+3. `Tabs`, one per moment, named by time ("12:14 stop", "17:31 trip to
+   Martine's"). A leg and the stop questions inside it (their `at` between
+   the leg's `at` and `until`) share one tab. Each tab is a `Row` of a
+   zoomed `Map` (the spot as "You" and its `places`; for a leg both ends and
+   its stops, `route: true`) and a `Stack`: one `Text` line of what the
+   points show, then a `Choice` per question.
+4. Every `Choice` ends with "Other", followed by
+   `$q2 == "Other" ? Input($q2o, placeholder: "...") : Text("")`, written
+   out for each question: an `Input` takes its `$state` itself, never
+   through a helper. A stop: "Passing" and its nearest places. A leg:
+   "Walk", "Bike", "Streetcar", "Car / Uber". A track: "Noise", "Keep". The
+   state is the default ("Passing" for "passing").
+5. No `Form` here. The reply is built live with `+` (no backquoted
+   template) and sent by a button, the date first so it comes back to this
+   skill:
+
+```ui
+$q1 = "Passing"
+$q1o = ""
+$q2 = "Walk"
+$q2o = ""
+pick = (v, o) => v == "Other" ? (o || "?") : v
+reply = "Location 2026-12-06: 1 " + pick($q1, $q1o) + ", 2 " + pick($q2, $q2o)
+Card("Location, Sunday the 6th", [
+  Map([
+    {name: "Home", lat: 43.6532, lng: -79.3832, note: "until 11:14"},
+    {name: "❓ 12:14 stop", lat: 43.6540, lng: -79.3860, note: "4 min, by Cafe Luna"},
+    {name: "❓ 17:31", lat: 43.6532, lng: -79.3832, note: "2.8 km to the wine bar"},
+    {name: "Wine bar", lat: 43.6600, lng: -79.4000, note: "18:00-20:58"}
+  ], route: true),
+  Tabs(["12:14 stop", "17:31 trip to the wine bar"], [
+    Row([
+      Map([{name: "You", lat: 43.6540, lng: -79.3860, note: "12:14-12:18"}, {name: "Cafe Luna", lat: 43.6541, lng: -79.3861, note: "17 m"}]),
+      Stack([Text("4 minutes, on the way home."), Choice($q1, ["Passing", "Cafe Luna", "Other"], label: "What was it?"), $q1 == "Other" ? Input($q1o, placeholder: "Where were you?") : Text("")])
+    ]),
+    Row([
+      Map([{name: "Home", lat: 43.6532, lng: -79.3832, note: "left 17:31"}, {name: "Wine bar", lat: 43.6600, lng: -79.4000, note: "18:00"}], route: true),
+      Stack([Text("Walking pace, then 1.5 km at up to 28 km/h."), Choice($q2, ["Walk", "Bike", "Streetcar", "Car / Uber", "Other"], label: "How did you get there?"), $q2 == "Other" ? Input($q2o, placeholder: "How did you get there?") : Text("")])
+    ])
+  ]),
+  Text(reply),
+  Button("Send answers", Send(reply))
+])
+```
+
+Where the points suggest what the plan did not (a wait at a stop, then a
+ride at 28 km/h, is a streetcar, not the bike the speed guessed), say it in
+that tab's line; the default stays the tool's. The days on the `STILL OPEN`
+lines stay text in the briefing; when the user asks for one, draw the same
+card from `day_plan`'s `MAP` line.
 
 ## When the user replies with answers
 
@@ -45,7 +113,10 @@ The message numbers its questions. The user answers with those numbers
 
 1. `mcp__tools__dawarich_ops_day_fix_check` with `day` (the date of the
    message they are answering) and `reply`, the user's text exactly as they
-   typed it. Do not translate it and do not turn it into ids.
+   typed it. Do not translate it and do not turn it into ids. From the card,
+   the reply is `Location <date>: 1 …, 2 …`: the date is `day`, the rest
+   after the colon is `reply`. An answer "?" or in words the tool does not
+   read is a correction for that question: see the next section.
 2. If the result has a `plan:` line, call `mcp__tools__dawarich_ops_day_fix`
    with the same `day`, the same `reply`, and `plan`, the token on that
    line. Then send the MESSAGE block it prints: that is the day as it now
@@ -86,7 +157,8 @@ call; for two corrections, do the first to the end, then the second.
 
 ## When the user asks about a day
 
-`mcp__tools__dawarich_ops_day_plan` with `day`, then send its MESSAGE block.
+`mcp__tools__dawarich_ops_day_plan` with `day`, then send its MESSAGE block,
+or in Paseo the card of "In Paseo" from its `MAP` line.
 Use it for a date on the `STILL OPEN` list, or when the user asks what a day
 looks like.
 

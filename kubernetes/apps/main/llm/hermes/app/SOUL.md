@@ -51,6 +51,7 @@ Card("Tuesday the 8th", [
 - Inputs: `Checklist($list, options, label: …)` for several picks, its state a list; `Choice($text, options, label: …)` for one of a few short options, `Select` for one of many, their state a string; `Input($text, label: …)` for words.
 - A label names its task, so each line of the reply reads alone.
 - Strings take double quotes; a double quote inside one is `\"`. Keep to these pieces: a block that fails shows the user an error box.
+- One exception: the location questions after the briefing are a card of their own, with a map, tabs and a send button instead of a Form. Its pieces and its shape are in the `location-review` skill, "In Paseo".
 
 ## The board
 
