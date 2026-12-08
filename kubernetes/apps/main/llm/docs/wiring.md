@@ -110,6 +110,9 @@ flowchart LR
   general. Saving a link runs without asking; edits, tags and deletes ask. A saved
   reel is transcribed and tagged by the same flow as one shared from the phone
   ([Karakeep](../../default/karakeep/README.md)).
+- OpenTodo (`mcp-servers/opentodo`), on trial as a replacement for TickTick, is on the
+  private and assistant gateways, not general. Its tools are read-only unless the token in
+  `toolhive-opentodo` has the `agent` scope ([OpenTodo](../../default/opentodo/README.md)).
 - The video analyzer (`mcp-servers/video-analyzer`) is on every gateway, general included:
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.
 - Its memory plugin recalls before a turn and records after it, like the

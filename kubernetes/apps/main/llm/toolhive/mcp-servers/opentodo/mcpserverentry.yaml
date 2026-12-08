@@ -1,0 +1,24 @@
+---
+# OpenTodo's built-in MCP endpoint, on trial (default/opentodo). Personal tasks:
+# mcp-general does not list it. The token's scope decides what the tools may do:
+# a read-only token gets read tools, an `agent` token also gets the write tools
+# once the owner and the account allow assistant changes.
+#
+# The gateway pods mount this entry's header secret themselves, so if the secret
+# is missing every gateway fails to start, not just this backend.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: opentodo
+spec:
+  remoteUrl: http://opentodo.default.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-opentodo
+          key: authorization
+  groupRef:
+    name: mcp-tools
