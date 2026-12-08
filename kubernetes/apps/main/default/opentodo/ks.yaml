@@ -29,6 +29,8 @@ spec:
       APP_NAMESPACE: *namespace
       KOPIUR_SCHEDULE: "29 * * * *"
       KOPIUR_CAPACITY: 2Gi
+      KOPIUR_PUID: "65532"
+      KOPIUR_PGID: "65532"
       OIDC_DISPLAY_NAME: OpenTodo
       OIDC_CALLBACK: /api/v1/auth/oidc/callback
       OIDC_CLIENT_ID_KEY: OPENTODO_OIDC_CLIENT_ID
