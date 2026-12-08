@@ -22,7 +22,7 @@ spec:
             image:
               # linuxserver until home-operations publishes a v5 build
               repository: ghcr.io/linuxserver/sonarr
-              tag: develop-5.0.0.3041-ls214@sha256:88aa15dff00a9161eb2900d0158b35dea2649e0c89995716af3259bed5a0d2e9
+              tag: develop-5.0.0.3119-ls215@sha256:c403ae68db3c07e3f2c7f6cb3c520e587c2b77a4c09a7b7263eb4f43e4b4b33a
             # skip s6-overlay: its preinit can't own /run without root
             command: ["/app/sonarr/bin/Sonarr", "-nobrowser", "-data=/config"]
             env:
