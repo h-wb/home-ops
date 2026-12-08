@@ -37,6 +37,9 @@ spec:
         - workload: video-analyzer
         # No private data in this list.
         - workload: orbit
+        # TEMPORARY (2026-12): Dawarich day fixes from a general Paseo session.
+        # Remove once 2026-12-05 is fixed; Dawarich is private-tier data.
+        - workload: dawarich-ops
     optimizer:
       embeddingModel: embed
       embeddingProvider: openai
