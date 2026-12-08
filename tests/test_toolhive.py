@@ -82,7 +82,9 @@ class ToolHiveScopes(unittest.TestCase):
                    "homeassistant", "ticktick"}
         aggregation = self.resource("VirtualMCPServer", "mcp-general")["spec"]["config"]["aggregation"]
         self.assertEqual("deny", aggregation["defaultToolVisibility"])
-        self.assertFalse({t["workload"] for t in aggregation["tools"]} & private)
+        # TEMPORARY (2026-12): Dawarich day fixes; remove with the gateway entry.
+        temporary = {"dawarich-ops"}
+        self.assertFalse({t["workload"] for t in aggregation["tools"]} & (private - temporary))
         # TickTick is listed under its entry's name, with a token from Bitwarden.
         server = ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/ticktick"
         entry = (server / "mcpserverentry.yaml").read_text()
