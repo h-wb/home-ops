@@ -24,6 +24,9 @@ timezone `America/Toronto`, whatever the clock here says.
      Keep those whose `assignee_ids` holds the user's id and whose
      `status_id` is Todo's. Never list the project without a query: it is
      too long for one answer.
+   - The pilot (`SOUL.md`, "The board"): `mcp__tools__opentodo_search_tasks`
+     with `query: "Your step"` and `workspace: "Build"`, open ones only. List
+     them with the board's steps, by the `HOMEL-<n>` of their title.
 2. `mcp__tools__opentodo_today_summary` with `timezone: "America/Toronto"`:
    `due_today`, `overdue` (however old) and `focus`, the ids of today's
    focus already set: by Close the day last night (tomorrow's first thing)

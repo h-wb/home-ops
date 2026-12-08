@@ -58,6 +58,15 @@ read-only task tools (`orbit_get_task`, `orbit_list_tasks`,
 layer in `toolhive/config/`. The general gateway sends the writing token and
 lists all of it.
 
+Until 2026-12-22 one outcome of the board, `HOMEL-43`, is piloted in OpenTodo's
+`Build` workspace. The general gateway reaches it through `opentodo-build`, OpenTodo
+signed in as a separate build account that is a member of that workspace only
+(Bitwarden item `toolhive`, field `OPENTODO_BUILD_TOKEN`); the private gateways list
+that entry's read tools only. The assistant's own OpenTodo token sees every workspace
+of the owner, Build included, so there the rule that it never writes the board is an
+instruction in `SOUL.md`, not a token. Whether that is enough is one of the pilot's
+questions.
+
 ToolHive's gateways take callers anonymously, so who reaches each one is the
 boundary. In-cluster clients (Hermes, Paseo) call the service with no
 key, and `toolhive/config/networkpolicy.yaml` admits only that scope's pods.
