@@ -67,7 +67,12 @@ right after the briefing's card, drawn from the `MAP` line it printed after
    through a helper. A stop: "Passing" and its nearest places. A leg:
    "Walk", "Bike", "Streetcar", "Car / Uber". A track: "Noise", "Keep". The
    state is the default ("Passing" for "passing").
-5. No `Form` here. The reply is built live with `+` (no backquoted
+5. A last tab, "Something wrong?": any stay can be wrong even when nothing
+   asked about it (the bar it guessed was another one). A `Select` of the
+   stays as `"<key> · <name>"` (each stay's `key` in the `MAP` line, like
+   `stop 18:00`) and an `Input` for the right place. When the input is
+   filled, the reply gains `, <key> <place>`. One correction per send.
+6. No `Form` here. The reply is built live with `+` (no backquoted
    template) and sent by a button, the date first so it comes back to this
    skill:
 
@@ -76,8 +81,11 @@ $q1 = "Passing"
 $q1o = ""
 $q2 = "Walk"
 $q2o = ""
+$fixat = "stop 18:00 · Wine bar"
+$fixto = ""
 pick = (v, o) => v == "Other" ? (o || "?") : v
-reply = "Location 2026-12-06: 1 " + pick($q1, $q1o) + ", 2 " + pick($q2, $q2o)
+fix = $fixto == "" ? "" : ", " + $fixat.split(" · ")[0] + " " + $fixto
+reply = "Location 2026-12-06: 1 " + pick($q1, $q1o) + ", 2 " + pick($q2, $q2o) + fix
 Card("Location, Sunday the 6th", [
   Map([
     {name: "Home", lat: 43.6532, lng: -79.3832, note: "until 11:14"},
@@ -85,7 +93,7 @@ Card("Location, Sunday the 6th", [
     {name: "❓ 17:31", lat: 43.6532, lng: -79.3832, note: "2.8 km to the wine bar"},
     {name: "Wine bar", lat: 43.6600, lng: -79.4000, note: "18:00-20:58"}
   ], route: true),
-  Tabs(["12:14 stop", "17:31 trip to the wine bar"], [
+  Tabs(["12:14 stop", "17:31 trip to the wine bar", "Something wrong?"], [
     Row([
       Map([{name: "You", lat: 43.6540, lng: -79.3860, note: "12:14-12:18"}, {name: "Cafe Luna", lat: 43.6541, lng: -79.3861, note: "17 m"}]),
       Stack([Text("4 minutes, on the way home."), Choice($q1, ["Passing", "Cafe Luna", "Other"], label: "What was it?"), $q1 == "Other" ? Input($q1o, placeholder: "Where were you?") : Text("")])
@@ -93,6 +101,10 @@ Card("Location, Sunday the 6th", [
     Row([
       Map([{name: "Home", lat: 43.6532, lng: -79.3832, note: "left 17:31"}, {name: "Wine bar", lat: 43.6600, lng: -79.4000, note: "18:00"}], route: true),
       Stack([Text("Walking pace, then 1.5 km at up to 28 km/h."), Choice($q2, ["Walk", "Bike", "Streetcar", "Car / Uber", "Other"], label: "How did you get there?"), $q2 == "Other" ? Input($q2o, placeholder: "How did you get there?") : Text("")])
+    ]),
+    Stack([
+      Select($fixat, ["stop 00:00 · Home", "stop 18:00 · Wine bar"], label: "Which stay is wrong?"),
+      Input($fixto, placeholder: "Where it really was")
     ])
   ]),
   Text(reply),
@@ -114,14 +126,18 @@ The message numbers its questions. The user answers with those numbers
 1. `mcp__tools__dawarich_ops_day_fix_check` with `day` (the date of the
    message they are answering) and `reply`, the user's text exactly as they
    typed it. Do not translate it and do not turn it into ids. From the card,
-   the reply is `Location <date>: 1 …, 2 …`: the date is `day`, the rest
+   the reply is `Location <date>: 1 …, 2 …`, perhaps with `stop 18:00 <place>`
+   at the end (a correction the tool reads as it is): the date is `day`, the rest
    after the colon is `reply`. An answer "?" or in words the tool does not
    read is a correction for that question: see the next section.
-2. If the result has a `plan:` line, call `mcp__tools__dawarich_ops_day_fix`
+2. Read the plan before applying. An answer that became a new place named
+   after the words typed ("Just The Streetcar Stop") was misread: ask that
+   one again, with "passing" or the place, and do not apply.
+3. If the result has a `plan:` line, call `mcp__tools__dawarich_ops_day_fix`
    with the same `day`, the same `reply`, and `plan`, the token on that
    line. Then send the MESSAGE block it prints: that is the day as it now
    stands.
-3. If the result has no `plan:` line, send its MESSAGE block and the line
+4. If the result has no `plan:` line, send its MESSAGE block and the line
    under it that starts with `not applied` or `nothing to fix`. A question
    still open means the user has to answer it: ask only that.
 
@@ -169,6 +185,14 @@ looks like.
 - Never write a spec, and never call `day_apply`.
 - A day that says `not settled` is still receiving points. Tell the user and
   leave it: the next morning's run looks at it again.
-- A day with no points at all, or a ride that changed mode halfway, is not
-  for this routine. Say it is noted and that it needs the workshop
-  (`dawarich-fix-day`, or `dawarich-reconstruct-day` for missing data).
+- Never tell the user a leg, a ride or a stay is not there without reading
+  the day: `mcp__tools__dawarich_ops_day_summary` with `day` lists every
+  track under "existing tracks" and the raw stays and moves. A track or
+  points over the stretch mean it is a fix, never a reconstruction: answer
+  the stop at the end of the ride ("Home", or the place), or `day_change`
+  `stop` to add that stay; the leg is then built and its mode asked, and
+  `day_change` `mode` sets it. A ride shows in the app as long as its track
+  exists, whatever the timeline says.
+- Only hours with no point at all, or a ride that changed mode halfway that
+  `day_change` cannot split, need the workshop (`dawarich-reconstruct-day`
+  or `dawarich-fix-day`). Say so plainly and leave the day as it is.
