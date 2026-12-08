@@ -45,6 +45,14 @@ spec:
               expression:
                 - evt.Meta.target_fqdn == 'karakeep.${SECRET_DOMAIN}' && evt.Meta.http_path startsWith '/dashboard/' && evt.Meta.http_path contains '_rsc='
                 - evt.Meta.target_fqdn == 'dawarich.${SECRET_DOMAIN}' && evt.Meta.http_path startsWith '/assets/'
+          plex-whitelist.yaml: |
+            name: home-ops/plex-whitelist
+            description: "Whitelist Plex poster thumbnails that 404 when the artwork is missing"
+            filter: "evt.Meta.service == 'http' && evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'plex.${SECRET_DOMAIN}'"
+            whitelist:
+              reason: "plex missing artwork"
+              expression:
+                - evt.Meta.http_verb == 'GET' && evt.Meta.http_status == '404' && evt.Meta.http_path startsWith '/photo/:/transcode'
     lapi:
       envFrom:
         - secretRef:
