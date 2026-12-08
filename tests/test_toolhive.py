@@ -403,7 +403,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
                 self.assertIn(front["metadata"]["model"], allowed, name)
                 self.assertRegex(front["metadata"]["schedule"], r"^\S+ \S+ \S+ \S+ \S+$", name)
                 scheduled.append(name)
-        self.assertIn("daily-briefing", scheduled)
+        self.assertIn("location-review", scheduled)
+        # Paseo schedules run these, as cards; a Hermes job too would send each twice.
+        self.assertFalse({"daily-briefing", "midday-nudge", "evening-checkin", "weekly-review"} & set(scheduled))
 
     def test_shared_skills_are_declared_synced_pinned_and_read_only(self):
         # The skill groups the assistant takes, from h-wb/skills, reach the pod the

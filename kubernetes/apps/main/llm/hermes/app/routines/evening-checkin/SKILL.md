@@ -1,10 +1,6 @@
 ---
 name: evening-checkin
 description: Send the evening check-in (today's wins, the tasks that keep slipping, habits at risk, where each inbox task goes, then Close the day in the app). Use when the evening-checkin routine runs.
-metadata:
-  room: daily
-  schedule: "30 21 * * *"
-  model: opencode-go/glm-5.3
 ---
 
 # Evening check-in
@@ -82,6 +78,25 @@ When you're ready, close the day in OpenTodo.
 - The close sentence comes last, but for a source that failed: one plain
   sentence after it.
 - Nothing else: no advice, no summary.
+
+## In Paseo
+
+The same message as one card (`SOUL.md`, "Paseo cards"), titled "Evening":
+
+- The wins sentence is `Text`.
+- One `Form`, submit `Send`, a question per item, in the order of the text
+  version:
+  - Each slipping task: `Choice(…, ["Drop it", "Shrink it", "Give it a
+    time", "Leave it"], label: "<title>, moved N times")`, the state `""`.
+  - Each Inbox task: `Select(…, ["Home", "Admin", "Health", "Growth",
+    "People", "Play", "Homelab", "Park", "Drop", "Board"], label: "Inbox:
+    <title>")`, the state the place you suggest.
+  - Habits: `Checklist($slipped, …, label: "Slipped today (untick)")`, the
+    options the daily free-day habits by their `list_habits` titles, the
+    state `[]`; and, when a target habit is unmet,
+    `Checklist($did, …, label: "Did today")` with those habits.
+- After the form, `Text`: the at-risk habits in one sentence, then "Then
+  close the day in OpenTodo." A source that failed: a last `Text` line.
 
 ## Check
 

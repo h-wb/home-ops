@@ -1,10 +1,6 @@
 ---
 name: daily-briefing
 description: Write the morning briefing (today's tasks and events, every overdue task, this week's planned tasks, the chores, a proposed focus, your steps that are ready on the build board, one old undated task to settle). Use when the daily-briefing routine runs or when asked for the briefing.
-metadata:
-  room: daily
-  schedule: "0 7 * * *"
-  model: opencode-go/glm-5.3
 ---
 
 # Daily briefing
@@ -96,6 +92,21 @@ I couldn't read the calendar this morning.
 - The old task comes last but for what is missing, with its energy when it
   has one. The user may ignore it: tomorrow brings another.
 - A source that failed: one plain sentence at the end.
+
+## In Paseo
+
+The same message as one card (`SOUL.md`, "Paseo cards"):
+
+- Title: the weekday and the date. The day, then the chores and board steps,
+  are `Text`.
+- One `Form`, submit `Send`:
+  - `Checklist($focus, …, label: "Focus for today")`: the options are the
+    three you propose and the other tasks due today or planned this week, at
+    most six; the state is the three. When the focus is already set, the state
+    is that focus and the label "Focus for today (set)".
+  - The old task: `Choice($old, ["Today", "A date", "This week", "Let it go"],
+    label: "<its title>")`, the state `""`.
+- A source that failed: a last `Text` line, after the form.
 
 ## Check
 

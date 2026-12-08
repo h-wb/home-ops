@@ -1,10 +1,6 @@
 ---
 name: midday-nudge
 description: Send the midday nudge (what is still open today, the focus included). Use when the midday-nudge routine runs.
-metadata:
-  room: daily
-  schedule: "30 12 * * *"
-  model: opencode-go/glm-5.3
 ---
 
 # Midday nudge
@@ -42,6 +38,11 @@ Midday: "Renew the passport" is still open, your focus, and the call at
 - The chores as a count. Overdue: the count, or the title when there is one.
   Leave either out when there is none.
 - No question and no advice. The evening check-in asks.
+
+## In Paseo
+
+One card (`SOUL.md`, "Paseo cards"), titled "Midday", holding the sentence as
+`Text`. No form: it asks nothing.
 
 ## Check
 

@@ -1,10 +1,6 @@
 ---
 name: weekly-review
 description: Send the weekly review (wins, hours per area against the budget, inbox, overdue, carried over, waiting, each active project's next step, the next seven days, one idea from the vault, one saved bookmark to try, tasks that could be parked). Use when the weekly-review routine runs or when asked for the weekly review.
-metadata:
-  room: daily
-  schedule: "0 18 * * 0"
-  model: opencode-go/glm-5.3
 ---
 
 # Weekly review
@@ -136,6 +132,29 @@ I couldn't read the bookmarks.
 - The vault inbox: one sentence. A source that failed: one plain sentence at
   the end.
 - Nothing else: no advice, no summary.
+
+## In Paseo
+
+The same review as one card (`SOUL.md`, "Paseo cards"), titled "Week of
+<date>":
+
+- The done, hours and coming-up sentences, the projects with a dated next
+  step and the vault inbox line are `Text`.
+- One `Form`, submit `Send`, an input per numbered item, its label starting
+  with the item's number so the reply maps as the text version's does:
+  - Inbox: `Select` of the places (as in the evening check-in), the state the
+    place you suggest.
+  - Overdue: `Choice` of "Do", "A date", "Drop". Carried over: "This week",
+    "A date", "Park", "Delete". Waiting: "Still waiting", "Done", "Follow
+    up". The idea: "Task", "Project", "Leave it". The saved thing: "Try",
+    "Later", "Done". Each state `""`.
+  - A project with no dated next step: `Input(…, label: "<n>. <project>,
+    next step")`.
+  - More than three active: `Choice` of their names, label "<n>. Back to the
+    backlog".
+  - Could park: `Checklist($park, …, label: "Park")`, its options "<n>.
+    <title>", the state `[]`.
+- A source that failed: a last `Text` line.
 
 ## Check
 
