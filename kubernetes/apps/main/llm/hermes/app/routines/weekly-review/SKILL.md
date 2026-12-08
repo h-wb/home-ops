@@ -26,7 +26,13 @@ is null.
 3. `mcp__tools__opentodo_list_tasks` with `view: "inbox"`: the Inbox.
 4. `mcp__tools__opentodo_list_tasks` with `sector: "carried"`: tasks planned
    for a week (or month) that has ended.
-5. Hours. `mcp__tools__opentodo_list_time_entries` with `from` this Monday
+5. Hours. `mcp__tools__opentodo_search_notes` with `query: "Week numbers"`,
+   then `mcp__tools__opentodo_get_note` with its `id`: OpenTodo's Week numbers
+   routine writes the minutes per area and the carried-over count there on
+   Sunday at 17:50. If its first line carries today's date, take the numbers
+   from it as written, in hours to one decimal, and skip the rest of this
+   step. Otherwise count them yourself:
+   `mcp__tools__opentodo_list_time_entries` with `from` this Monday
    and `to` today. Add up `minutes` per `task_id`. A task's area is its
    `untrusted_text.project`: take it from steps 1 to 4, or call
    `mcp__tools__opentodo_get_task` for a task they do not hold. Add up per

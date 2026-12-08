@@ -34,12 +34,18 @@ then report once.
   "Today's focus".
 - The old task: "Today" adds it to the focus, "A date" and "This week" as in
   "The briefing's old task" (ask the day), "Let it go" as "Drop it".
-- An unfinished task (the evening card): "Tomorrow" and "This week" as in
-  "Not done, with a new date", without asking again even when it has slipped;
-  "Park" as in "Park"; "Done" completes it. "The N others": the same for each
-  unfinished task the card did not name.
-- A slipping task: "Drop it", "Shrink it" and "Give it a time" as in "A task
-  that keeps slipping"; "Tomorrow" moves it as above.
+- The evening card, in this order:
+  1. Its other answers first: "Done" completes, "Park" as in "Park", "This
+     week" as in "Not done, with a new date", "Drop it" as in "A task that
+     keeps slipping"; the Inbox and the habits as below.
+  2. Then the rest moves at once: `mcp__tools__opentodo_run_routine` with
+     `routine: "Leftovers to tomorrow"`. It moves every open one-off task due
+     today or overdue without a time to tomorrow and comments `Postponed` on
+     each, so "Tomorrow", "The N others" and an unanswered line all land
+     there. A timed task answered "Tomorrow" moves by itself, as in "Not done,
+     with a new date". If the routine fails, move them one by one that way.
+  3. Last, the questions: "Shrink it" and "Give it a time" as in "A task that
+     keeps slipping".
 - "Inbox: <title>": file it there, as in "File the inbox"; "Board" too.
 - "Slipped today (untick)": untick each habit named; "Did today": tick each.
 - "Location <date>": the user's answer to the location questions; hand it,
@@ -47,6 +53,14 @@ then report once.
   with answers", for that date.
 - The weekly review's lines: by number, as in "The weekly review"; "Park"
   parks each number named.
+
+## A bad day
+
+"Bad day", "rough day", "I can't today": ask for the one task that still
+matters today, unless the user named it. Then
+`mcp__tools__opentodo_run_routine` with `routine: "Bad day"` and that task's
+`task_id`: it moves every other undated task of today to tomorrow and keeps
+that one. Say it in one line, no pep talk: "Done. Just <task> today."
 
 ## Done
 

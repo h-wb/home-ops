@@ -145,7 +145,7 @@ class ToolHiveScopes(unittest.TestCase):
             self.assertNotIn("ticktick_", path.read_text(), path.name)
         allowed = [t for t in yaml_of(hermes / "config.yaml")["command_allowlist"] if "opentodo" in t or "ticktick" in t]
         writes = ["create_tasks", "update_tasks", "schedule_tasks", "move_tasks", "complete_tasks",
-                  "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders"]
+                  "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders", "run_routine"]
         self.assertEqual([f"mcp:tools/opentodo_{w}" for w in writes], allowed)
 
     def test_dawarich_ops_entry_reuses_the_dawarich_header(self):

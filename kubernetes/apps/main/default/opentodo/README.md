@@ -32,6 +32,7 @@ allows.
 The assistant's token is `OPENTODO_API_TOKEN` in the Bitwarden item `toolhive`, created with
 the `agent` scope; its writes also need assistant changes turned on in OpenTodo's settings.
 The assistant writes the briefing, the evening check-in and the weekly review; OpenTodo's own
-routines stay silent (the 00:05 habit ticks, the 05:00 clean-up of overdue undated tasks,
-"Bad day"), so no routine of OpenTodo's sends what the assistant already says. Its push
+routines stay silent (the 00:05 habit ticks, the 05:00 clean-up of overdue undated tasks, the
+Sunday "Week numbers" note the weekly review reads, and "Leftovers to tomorrow" and "Bad day",
+which the assistant runs), so no routine of OpenTodo's sends what the assistant already says. Its push
 notifications are off on the phone for the same reason: the assistant is the one voice.
