@@ -68,19 +68,20 @@ approvals:
   # A scheduled run has nobody to ask, so a call that needs a yes is refused.
   cron_mode: deny
 # "Always" answers from chat, per server/tool: mcp:<server>/<tool>. The tools
-# gateway is untrusted (below), so these TickTick task writes run without asking;
-# habits, calendars, projects and every other server still ask.
+# gateway is untrusted (below), so these OpenTodo task, focus and habit writes run
+# without asking; trashing, projects, labels, notes, routines, events and every
+# other server still ask.
 command_allowlist:
-  - "mcp:tools/ticktick_create_task"
-  - "mcp:tools/ticktick_batch_add_tasks"
-  - "mcp:tools/ticktick_update_task"
-  - "mcp:tools/ticktick_batch_update_tasks"
-  - "mcp:tools/ticktick_complete_task"
-  - "mcp:tools/ticktick_complete_tasks_in_project"
-  - "mcp:tools/ticktick_delete_task"
-  - "mcp:tools/ticktick_move_task"
-  - "mcp:tools/ticktick_unassign_task"
-  - "mcp:tools/ticktick_add_comment"
+  - "mcp:tools/opentodo_create_tasks"
+  - "mcp:tools/opentodo_update_tasks"
+  - "mcp:tools/opentodo_schedule_tasks"
+  - "mcp:tools/opentodo_move_tasks"
+  - "mcp:tools/opentodo_complete_tasks"
+  - "mcp:tools/opentodo_reopen_tasks"
+  - "mcp:tools/opentodo_add_comment"
+  - "mcp:tools/opentodo_set_today_focus"
+  - "mcp:tools/opentodo_log_habit"
+  - "mcp:tools/opentodo_add_reminders"
   # The location-review routine's morning pass. It decides for itself what is
   # safe to write (no question open, routine places, walking legs) and changes
   # nothing otherwise, so it may run with nobody there to say yes. Both

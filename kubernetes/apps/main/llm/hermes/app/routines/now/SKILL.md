@@ -25,20 +25,19 @@ answer should come fast.
      names the place, a journey means on the way.
    - If the newest point is more than 30 minutes old, the user is "last
      seen" at that time, not "at" a place now.
-2. Next. Events from now until the end of today, in three calls:
-   `mcp__tools__ticktick_list_calendar_accounts`; for each account,
-   `mcp__tools__ticktick_list_calendars` with its `account_id`; then
-   `mcp__tools__ticktick_query_calendar_events` with
-   `client_timezone: "America/Toronto"`, `query.accountId`,
-   `query.calendarIds` (every calendar of that account), `query.begin` now
-   and `query.end` tomorrow at 12:00. Keep the first event that has not
-   ended, and say if it is happening now.
-3. Open. `mcp__tools__ticktick_filter_tasks` with `filter: {status: [0]}`
-   and `client_timezone: "America/Toronto"`. From this one result:
-   - Due today: a `dueDate` today, timed ones first by time.
-   - Overdue: a `dueDate` before today. Only their count.
-   - Focus: open tasks with priority 5, the focus the user last confirmed.
-   - Leave out the list named `Someday` and tasks tagged `waiting`.
+2. Next. `mcp__tools__opentodo_list_calendar_events` with `from` today and
+   `to` tomorrow. A `start.time` with a `start.tz` is in that zone: compare
+   and give it in Toronto time; without `tz` it is already the user's. Keep
+   the first event that has not ended (`end`), up to tomorrow at 12:00, and
+   say if it is happening now.
+3. Open. `mcp__tools__opentodo_today_summary` with
+   `timezone: "America/Toronto"`. From this one result:
+   - Due today: `due_today`, timed ones first by time.
+   - Overdue: `overdue`. Only their count.
+   - Focus: `focus`, the ids of today's focus. A focus task that is not in
+     `due_today` gets its title from `mcp__tools__opentodo_get_task`.
+   - Leave out habits (`habit` true), chores (`untrusted_text.section`
+     `Chores` in `Home`) and tasks labelled `waiting`.
 4. Waiting on the user. `mcp__general_workshop_status__list_agents` and
    `mcp__private_workshop_status__list_agents`: the agents with
    `requiresAttention` true, by `title` and `attentionReason`. Skip a

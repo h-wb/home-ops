@@ -79,7 +79,7 @@ class ToolHiveScopes(unittest.TestCase):
     def test_general_gateway_never_lists_private_data(self):
         # Cloud models sit behind general; private's gateway serves everything.
         private = {"vault-ro", "vault-inbox", "vault-review", "dawarich", "dawarich-ops", "metabase",
-                   "homeassistant", "ticktick"}
+                   "homeassistant", "ticktick", "opentodo"}
         aggregation = self.resource("VirtualMCPServer", "mcp-general")["spec"]["config"]["aggregation"]
         self.assertEqual("deny", aggregation["defaultToolVisibility"])
         # TEMPORARY (2026-12): Dawarich day fixes; remove with the gateway entry.
@@ -136,6 +136,17 @@ class ToolHiveScopes(unittest.TestCase):
         for path in [hermes / "SOUL.md", *(hermes / "routines").glob("*/SKILL.md")]:
             self.assertNotIn("homelab_tasks", path.read_text(), path.name)
             self.assertNotIn("personal_tasks", path.read_text(), path.name)
+
+    def test_the_assistant_works_in_opentodo(self):
+        # TickTick's entry stays for a rollback week; nothing of the assistant calls it.
+        hermes = ROOT / "kubernetes/apps/main/llm/hermes/app"
+        for path in [hermes / "SOUL.md", hermes / "scripts/task-reminders.py",
+                     *(hermes / "routines").glob("*/SKILL.md")]:
+            self.assertNotIn("ticktick_", path.read_text(), path.name)
+        allowed = [t for t in yaml_of(hermes / "config.yaml")["command_allowlist"] if "opentodo" in t or "ticktick" in t]
+        writes = ["create_tasks", "update_tasks", "schedule_tasks", "move_tasks", "complete_tasks",
+                  "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders"]
+        self.assertEqual([f"mcp:tools/opentodo_{w}" for w in writes], allowed)
 
     def test_dawarich_ops_entry_reuses_the_dawarich_header(self):
         # One user API key: the ops entry mounts the secret mcp-dawarich owns.

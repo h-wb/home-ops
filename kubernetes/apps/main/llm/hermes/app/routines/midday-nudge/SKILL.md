@@ -13,16 +13,18 @@ Read, then write one short message. Change nothing here.
 
 ## Read
 
-Call these tools by their exact names with `tool_call`.
+Call these tools by their exact names with `tool_call`. If a name is not
+found, search for the part after `mcp__tools__`.
 
-1. `mcp__tools__ticktick_list_undone_tasks_by_time_query` with
-   `query_command: "today"` and `client_timezone: "America/Toronto"`: what is
-   still open today.
-2. `mcp__tools__ticktick_filter_tasks` with `filter: {status: [0]}` and
-   `client_timezone: "America/Toronto"`: every open task. Keep those with a
-   `dueDate` before today, however old: what is overdue. Keep also those with
-   priority 5 and no `dueDate`, not tagged `waiting`: the focus confirmed
-   without a date. Drop any that step 1 already returned.
+1. `mcp__tools__opentodo_today_summary` with `timezone: "America/Toronto"`:
+   `due_today`, still open, `overdue`, however old, and `focus`, the ids of
+   today's focus. Leave out habits (`habit` true). Chores, tasks whose
+   `untrusted_text.project` is `Home` and `untrusted_text.section` is
+   `Chores`, stay out of the lists: they are only counted, on the routine
+   line.
+2. For each id of `focus` that step 1 did not return:
+   `mcp__tools__opentodo_get_task` with `timezone: "America/Toronto"`. Keep
+   it if it is not `completed`.
 
 If nothing is open today, in focus or overdue, reply with only `[SILENT]`.
 
@@ -30,14 +32,16 @@ If nothing is open today, in focus or overdue, reply with only `[SILENT]`.
 
 ```
 Still open today
+- <task> (focus)
 - <time if it has one> <task>
-- <undated focus task> (focus)
 
+Routine: <N> chores open
 Overdue: <N>, oldest: <task> (due <date>)
 ```
 
-- Highest priority first, then by time. At most five tasks, then "and N more".
-- Leave the overdue line out when there is none.
+- Today's focus first, then by time, then by priority (1 is the highest). At
+  most five tasks, then "and N more".
+- Leave the routine and overdue lines out when there is none.
 - No questions and no advice. The evening check-in asks.
 
 ## Check

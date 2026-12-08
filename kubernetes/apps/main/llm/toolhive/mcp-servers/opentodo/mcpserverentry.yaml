@@ -1,5 +1,5 @@
 ---
-# OpenTodo's built-in MCP endpoint, on trial (default/opentodo). Personal tasks:
+# OpenTodo's built-in MCP endpoint (default/opentodo), the assistant's tasks. Personal tasks:
 # mcp-general does not list it. The token's scope decides what the tools may do:
 # a read-only token gets read tools, an `agent` token also gets the write tools
 # once the owner and the account allow assistant changes.

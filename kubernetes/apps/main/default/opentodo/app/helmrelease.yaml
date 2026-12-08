@@ -40,6 +40,7 @@ spec:
               OPENTODO_OIDC_DISPLAY_NAME: Kanidm
               OPENTODO_MCP: "true"
               OPENTODO_CALDAV: "true"
+              OPENTODO_CALENDAR_FEEDS: "true"
               TZ: Europe/Paris
             envFrom:
               - secretRef:
@@ -78,7 +79,7 @@ spec:
           gethomepage.dev/group: Personal
           gethomepage.dev/name: OpenTodo
           gethomepage.dev/icon: mdi-checkbox-marked-outline
-          gethomepage.dev/description: Tasks (trial)
+          gethomepage.dev/description: Tasks
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN}"
         parentRefs:

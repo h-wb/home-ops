@@ -110,9 +110,11 @@ flowchart LR
   general. Saving a link runs without asking; edits, tags and deletes ask. A saved
   reel is transcribed and tagged by the same flow as one shared from the phone
   ([Karakeep](../../default/karakeep/README.md)).
-- OpenTodo (`mcp-servers/opentodo`), on trial as a replacement for TickTick, is on the
-  private and assistant gateways, not general. Its tools are read-only unless the token in
-  `toolhive-opentodo` has the `agent` scope ([OpenTodo](../../default/opentodo/README.md)).
+- OpenTodo (`mcp-servers/opentodo`) holds the assistant's tasks, habits, tracked time and
+  calendars, in place of TickTick. It is on the private and assistant gateways, not general.
+  Its tools are read-only unless the token in `toolhive-opentodo` has the `agent` scope
+  ([OpenTodo](../../default/opentodo/README.md)). TickTick (`mcp-servers/ticktick`) stays on
+  the gateways for a week, to roll back to.
 - The video analyzer (`mcp-servers/video-analyzer`) is on every gateway, general included:
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.
 - Its memory plugin recalls before a turn and records after it, like the
@@ -120,16 +122,16 @@ flowchart LR
 - Routines: skills in `hermes/app/routines/`, mounted read-only. One whose
   front matter has a schedule gets a job when the pod starts, on Toronto time,
   delivered on Matrix, reminders to Now and the rest to Daily: the briefing at 07:00, a location review
-  at 08:30, a nudge at 12:30, a check-in at 20:30, reminders every half hour from
+  at 08:30, a nudge at 12:30, a check-in at 21:30, reminders every half hour from
   08:00 to 21:30 (a script with no model, at most three a day), and a weekly review on Sunday at 18:00. What each does is in its
   `SKILL.md`. A routine's message joins the chat, so you can answer it; the
   `task-followup` skill then acts on the tasks. Ask "now" or "what's next" and
   the `now` skill answers in a few lines: where you are, the next event, what is
   open today, and any workshop agent waiting on you. It cannot see your screen yet.
 - A scheduled run has nobody to ask, so a call that needs a yes is refused.
-  The TickTick task writes and the location review's day pass are approved for
-  good, so a scheduled run can make them; the other routines are written to read
-  only, which is an instruction and not a lock.
+  The OpenTodo task, focus and habit writes and the location review's day pass
+  are approved for good, so a scheduled run can make them; the other routines are
+  written to read only, which is an instruction and not a lock.
 - Documentation: the shared `handbook` skill says how to find the one page
   that answers, and it reads pages from git through the GitHub tool. It holds
   no copy.
