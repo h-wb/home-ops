@@ -1,10 +1,6 @@
 ---
 name: location-review
-description: Review yesterday's location history in Dawarich each morning, fix what needs no one, ask the user the rest, and apply their answers or corrections. Use when the location-review routine runs, or when the user answers it or asks to review, fix, change or correct a day's location data.
-metadata:
-  room: daily
-  schedule: "30 8 * * *"
-  model: opencode-go/glm-5.3
+description: Review yesterday's location history in Dawarich, as part of the morning briefing, fix what needs no one, ask the user the rest, and apply their answers or corrections. Use when the daily-briefing routine reaches its location step, or when the user answers it or asks to review, fix, change or correct a day's location data.
 ---
 
 # Location review
@@ -24,7 +20,7 @@ Every tool prints a block between the lines `MESSAGE` and `END MESSAGE`.
 That block is for the user. Send it exactly as printed: same lines, same
 numbers, nothing added inside it, nothing left out.
 
-## The scheduled run
+## In the briefing
 
 One call: `mcp__tools__dawarich_ops_day_auto` with no arguments. It looks at
 yesterday and the week before, fixes by itself the days where there is
@@ -39,7 +35,8 @@ Location: <the first line, without the word AUTO>
 ```
 
 Then, if it printed them, the `ALSO FIXED:` line and the `STILL OPEN` lines,
-as printed. Do not call any other tool in the scheduled run.
+as printed. Do not call any other tool in this step. The briefing places this text: in
+Paseo, see its "In Paseo" section.
 
 ## When the user replies with answers
 

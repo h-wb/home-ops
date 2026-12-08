@@ -34,10 +34,17 @@ then report once.
   "Today's focus".
 - The old task: "Today" adds it to the focus, "A date" and "This week" as in
   "The briefing's old task" (ask the day), "Let it go" as "Drop it".
+- An unfinished task (the evening card): "Tomorrow" and "This week" as in
+  "Not done, with a new date", without asking again even when it has slipped;
+  "Park" as in "Park"; "Done" completes it. "The N others": the same for each
+  unfinished task the card did not name.
 - A slipping task: "Drop it", "Shrink it" and "Give it a time" as in "A task
-  that keeps slipping"; "Leave it" changes nothing.
+  that keeps slipping"; "Tomorrow" moves it as above.
 - "Inbox: <title>": file it there, as in "File the inbox"; "Board" too.
 - "Slipped today (untick)": untick each habit named; "Did today": tick each.
+- "Location <date>": the user's answer to the location questions; hand it,
+  exactly as typed, to the `location-review` skill's "When the user replies
+  with answers", for that date.
 - The weekly review's lines: by number, as in "The weekly review"; "Park"
   parks each number named.
 
