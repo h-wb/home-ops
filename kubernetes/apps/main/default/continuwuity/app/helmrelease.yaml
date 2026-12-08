@@ -31,7 +31,7 @@ spec:
           app:
             image:
               repository: ghcr.io/continuwuity/continuwuity
-              tag: v26.9.4@sha256:5f21a556290df5b6eda30c7d695288f5c4b06f9529a64e2cae040297287496c3
+              tag: v26.11.1@sha256:85e6ebbd27532cc71c7be3cd41357fb13c03ddf8cffce348eda396caf45e2fc2
             env:
               CONTINUWUITY_SERVER_NAME: matrix.${SECRET_DOMAIN}
               CONTINUWUITY_ADDRESS:
