@@ -56,11 +56,18 @@ spec:
     lapi:
       envFrom:
         - secretRef:
-            name: &secret crowdsec-secret
+            name: crowdsec-secret
+        - secretRef:
+            name: crowdsec-console
       podAnnotations:
-        secret.reloader.stakater.com/reload: *secret
+        secret.reloader.stakater.com/reload: crowdsec-secret,crowdsec-console
       env:
         - name: USE_WAL
+          value: "true"
+        # Enrolls in the CrowdSec Console on start; already enrolled is a no-op.
+        - name: ENROLL_INSTANCE_NAME
+          value: ${CLUSTER}
+        - name: ENABLE_CONSOLE_CONTEXT
           value: "true"
       persistentVolume:
         data:
