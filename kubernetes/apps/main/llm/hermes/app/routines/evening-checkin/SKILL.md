@@ -44,45 +44,44 @@ If a call fails, go on with the others and say which source is missing.
 
 ## Write
 
+Short paragraphs, in the voice of `SOUL.md` ("Routine messages"), in this
+order. Leave a paragraph out when it has nothing.
+
 ```
-Today: 4 done, 1 h 20 min tracked.
+Four things done today, 1 h 20 tracked.
 
-Slipping
-1. <task> has slipped 3 times: drop it, make it smaller, or block a time?
+"Call the bank" has slipped three times now. Drop it, shrink it to a first
+step, or give it a real time?
 
-Inbox, where do these go?
-2. <task> -> <area>
-3. <task> -> drop
+Two in the Inbox: "Buy furnace filters" looks like Home, and I'd drop the
+article link. Okay?
 
-Habits
-- At risk: <habit>, <habit>
-- Slipped on one ticked today? Say "untick <habit>". Did <target habit> today? Say so and I tick it.
+"No phone in bed" is at risk this week. If you slipped on a free-day habit
+today, say "untick" and which one, and tell me if you went for that run.
 
-Then close the day in OpenTodo, at the end of Today.
-
-Missing: <source that failed>
+When you're ready, close the day in OpenTodo.
 ```
 
-- The wins line comes first: the count and the time tracked. Leave out the
-  part that is zero, and the line when both are: no blame.
-- Slipping: N is the number of `Postponed` comments. The user's answer
-  decides before the close moves the task again.
-- One numbering across all sections, so the user can answer "1 smaller,
-  inbox ok".
-- At most five slipping tasks and five inbox tasks, then "and N more".
-- For each inbox task, suggest one area from its title: Admin (money,
+- The wins come first: the count and the time tracked. Leave out the part
+  that is zero, and the sentence when both are.
+- Slipping: at most two tasks, in one question, with how many times each
+  moved (the number of `Postponed` comments). The user's answer decides
+  before the close moves the task again.
+- The Inbox: at most three tasks, each with the place you suggest, then "and
+  N more in the Inbox". For each, one area from its title: Admin (money,
   papers, accounts), Health, Growth (learning, inner work), Home (the home,
   errands, chores), People (friends, family, partner, gifts), Play (fun,
-  games, outings), Homelab (the user's own homelab time), or `park` for an
+  games, outings), Homelab (the user's own homelab time), or park, for an
   undated task worth keeping but not now. Build work (servers, software, the
-  assistant) gets `board`: it goes on the build board, not in OpenTodo.
-  Suggest `drop` for a bare link or something already past.
-- Habits: name the habits at risk as `list_habits` titles them. Always add
-  the untick line: the free-day habits were ticked for the user at midnight.
-  Name the unmet target habits in it; leave that half out when there are
-  none.
-- The close line is always last but for Missing.
-- Leave a section out when it is empty. Nothing else: no advice, no summary.
+  assistant) goes on the board, not in OpenTodo: say so. Suggest dropping a
+  bare link or something already past.
+- Habits: the ones at risk by their `list_habits` titles. Always ask about a
+  slip: the free-day habits were ticked for the user at midnight. Name the
+  unmet target habits in the same sentence; leave that half out when there
+  are none.
+- The close sentence comes last, but for a source that failed: one plain
+  sentence after it.
+- Nothing else: no advice, no summary.
 
 ## Check
 

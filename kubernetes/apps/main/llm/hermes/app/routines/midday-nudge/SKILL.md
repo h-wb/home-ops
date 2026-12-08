@@ -30,19 +30,18 @@ If nothing is open today, in focus or overdue, reply with only `[SILENT]`.
 
 ## Write
 
-```
-Still open today
-- <task> (focus)
-- <time if it has one> <task>
+One or two sentences, in the voice of `SOUL.md` ("Routine messages"):
 
-Routine: <N> chores open
-Overdue: <N>, oldest: <task> (due <date>)
+```
+Midday: "Renew the passport" is still open, your focus, and the call at
+15:00. Two chores left, and "Call the bank" is still overdue.
 ```
 
 - Today's focus first, then by time, then by priority (1 is the highest). At
-  most five tasks, then "and N more".
-- Leave the routine and overdue lines out when there is none.
-- No questions and no advice. The evening check-in asks.
+  most three tasks, then "and N more".
+- The chores as a count. Overdue: the count, or the title when there is one.
+  Leave either out when there is none.
+- No question and no advice. The evening check-in asks.
 
 ## Check
 

@@ -60,59 +60,42 @@ If a call fails, go on with the others and say which source is missing.
 
 ## Write
 
-Plain text for a phone, in this shape. Leave a section out when it is empty.
+A few short paragraphs, in the voice of `SOUL.md` ("Routine messages"), in
+this order. Leave a paragraph out when it has nothing.
 
 ```
-Good morning. <weekday>, <date>.
+Morning. Tuesday the 8th: the dentist at 10:30, and "Renew the passport" is
+due. "Call the bank" has been overdue since Thursday. You planned "Fix the
+bike" for this week.
 
-Today
-- <time> <event>
-1. <task>
+For focus I'd take the passport, the bank call and "Draft the slides". Sound
+right?
 
-Overdue
-2. <task> (due <date>)
+Chores today: the dishes and the laundry. On the board, HOMEL-87 (measure
+the lag) is waiting on you.
 
-This week
-3. <task>
+One old one: "Sort the photos", there since March, low energy. Today, a
+date, or let it go?
 
-In focus
-4. <task>
-
-Routine: 5. <chore>, 6. <chore>
-
-Board, your steps
-- HOMEL-<n> <title>
-
-Focus: 4 (set), 1, 2. Reply ok, or other numbers.
-
-Old task: 7. <task> (added <date>, <energy> energy). Add it to the focus, give it a date, or drop it?
-
-Missing: <source that failed>
+I couldn't read the calendar this morning.
 ```
 
-- Number every OpenTodo task, Today, Overdue, This week, In focus, Routine
-  and the old task, in one sequence, so the user can answer with numbers.
-  Events and board steps get a dash.
-- In focus: the tasks of the focus already set that no other section lists.
-  Get each one's title with `mcp__tools__opentodo_get_task`.
-- The focus line names at most three numbers, those already set first and
-  marked `(set)`. When all three are set it reads "Focus: 4, 1, 2 (set)."
-  and asks nothing. Leave it out when there is no task.
-- Name a task's energy (`energy`: deep, medium or low) on the old task line
-  only, when it has one.
-- Routine: one line, the chores due today or overdue, at most five, then
-  "and N more".
-- Events first, by start time, then tasks.
-- Board steps: the number and the title only, lowest number first, at most
-  five, then "and N more on the board". The board is read here, never
-  written.
-- Overdue: oldest due date first. A task with a deadline today or past says
-  so: "(deadline <date>)".
-- One line per item, no notes or descriptions, at most ten per section; then
-  "and N more".
-- The old task line comes last. The user may ignore it: tomorrow brings
-  another one.
-- If every section is empty, say that nothing is due today.
+- The day: today's events by start time, then the tasks due today, then the
+  overdue ones, oldest first, then this week's. A task with a deadline today
+  or past says so ("the deadline was Monday"). Name at most five tasks in
+  all, the timed ones and the highest priority (1) first; the rest is
+  "and N more due". Nothing due and no event: "Morning. Nothing's due
+  today."
+- The focus: at most three tasks, those already set first. When all three
+  are set: "Focus is set: A, B and C." and no question. Leave the paragraph
+  out when there is no task to propose. A task of the focus
+  already set gets its title from `mcp__tools__opentodo_get_task`.
+- Chores: at most five, then "and N more". Board steps: the number and a
+  few words of the title, lowest number first, at most three, then "and N
+  more on the board". The board is read here, never written.
+- The old task comes last but for what is missing, with its energy when it
+  has one. The user may ignore it: tomorrow brings another.
+- A source that failed: one plain sentence at the end.
 
 ## Check
 
