@@ -1,0 +1,21 @@
+---
+# OpenTodo again, as the build account: a separate account that is a member of the
+# Build workspace only, so these tools see nothing of the owner's personal tasks.
+# The build board's pilot (HOMEL-43) lives there. mcp-general lists every tool; the
+# private gateways list the read tools only, as with Orbit.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: opentodo-build
+spec:
+  remoteUrl: http://opentodo.default.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-opentodo-build
+          key: authorization
+  groupRef:
+    name: mcp-tools

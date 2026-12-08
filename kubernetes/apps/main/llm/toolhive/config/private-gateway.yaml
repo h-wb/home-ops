@@ -34,6 +34,14 @@ spec:
             - list_task_statuses
             - list_labels
             - get_me
+        # The board's pilot in OpenTodo: read-only too.
+        - workload: opentodo-build
+          filter:
+            - get_task
+            - list_tasks
+            - search_tasks
+            - list_projects
+            - list_workspaces
         # Its own description is 2494 tokens, over the embedder's 2048-token limit:
         # the indexing request failed whole and the gateway had no tool search.
         - workload: homeassistant

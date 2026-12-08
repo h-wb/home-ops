@@ -103,11 +103,16 @@ class ToolHiveScopes(unittest.TestCase):
                 self.assertNotIn("compositeToolRefs", self.resource("VirtualMCPServer", gateway)["spec"])
                 entries = [t for t in config["aggregation"]["tools"] if t["workload"].startswith("orbit")]
                 self.assertEqual([{"workload": "orbit", "filter": read_only}], entries)
+                # The board's pilot in OpenTodo's Build workspace, read-only the same way.
+                build = [t for t in config["aggregation"]["tools"] if t["workload"] == "opentodo-build"]
+                self.assertEqual([{"workload": "opentodo-build", "filter": ["get_task", "list_tasks", "search_tasks",
+                                                                           "list_projects", "list_workspaces"]}], build)
                 self.assertEqual({"orbit": {"type": "externalAuthConfigRef",
                                             "externalAuthConfigRef": {"name": "orbit-read"}}},
                                  self.resource("VirtualMCPServer", gateway)["spec"]["outgoingAuth"]["backends"])
         general = self.resource("VirtualMCPServer", "mcp-general")["spec"]["config"]["aggregation"]["tools"]
         self.assertIn({"workload": "orbit"}, general)
+        self.assertIn({"workload": "opentodo-build"}, general)
         self.assertNotIn("backends", self.resource("VirtualMCPServer", "mcp-general")["spec"]["outgoingAuth"])
         server = ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/orbit"
         entry = yaml_of(server / "mcpserverentry.yaml")["spec"]

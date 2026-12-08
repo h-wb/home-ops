@@ -32,6 +32,14 @@ spec:
             - list_task_statuses
             - list_labels
             - get_me
+        # The board's pilot in OpenTodo: read-only too.
+        - workload: opentodo-build
+          filter:
+            - get_task
+            - list_tasks
+            - search_tasks
+            - list_projects
+            - list_workspaces
         - workload: github
           filter:
             - get_file_contents

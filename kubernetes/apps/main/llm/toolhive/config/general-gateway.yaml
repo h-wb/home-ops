@@ -37,6 +37,8 @@ spec:
         - workload: video-analyzer
         # No private data in this list.
         - workload: orbit
+        # The build account's OpenTodo: the Build workspace only.
+        - workload: opentodo-build
         # TEMPORARY (2026-12): Dawarich day fixes from a general Paseo session.
         # Remove once 2026-12-05 is fixed; Dawarich is private-tier data.
         - workload: dawarich-ops
