@@ -394,7 +394,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         sync_sh = routines["data"]["sync.sh"]
         self.assertNotIn("--deliver matrix", sync_sh)
         self.assertNotIn("--provider", sync_sh)
-        self.assertEqual(2, sync_sh.count("--deliver bot-chat"))
+        self.assertEqual(3, sync_sh.count("--deliver bot-chat"))
         folder = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
         skills = {key[:-3]: text for key, text in routines["data"].items() if key.endswith(".md")}
         self.assertEqual({d.name for d in folder.iterdir() if d.is_dir()}, set(skills))
@@ -517,7 +517,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertTrue(shutil.which("git"))
 
     def test_the_wake_up_route_is_one_path_with_its_own_secret(self):
-        # Home Assistant posts moments here; the run delivers to Now and joins its chat.
+        # Home Assistant posts moments here; the route fires the moment job, which delivers to
+        # the Hermex Bot Chat.
         webhook = self.docs_config()["platforms"]["webhook"]
         self.assertNotIn("enabled", webhook)  # the secret turns it on; a config key would beat the env
         self.assertEqual(8644, webhook["extra"]["port"])
@@ -526,17 +527,13 @@ class HermesIsPrivateOnly(unittest.TestCase):
         route = routes["moment"]
         self.assertNotIn("secret", route)  # WEBHOOK_SECRET, from Bitwarden
         self.assertEqual("gitlab", route["signature"])
-        self.assertFalse({"deliver_only", "cron_job"} & set(route))
-        self.assertEqual(["moment"], route["skills"])
-        self.assertEqual(["tools"], route["toolsets"])
+        self.assertEqual("moment", route["cron_job"])
+        # A cron_job route ignores these; the job's own settings apply.
+        self.assertFalse({"deliver_only", "deliver", "deliver_extra", "skills", "toolsets"} & set(route))
         self.assertEqual("moment-gate.py", route["script"])
         # Only what the gate passes on reaches the prompt.
         self.assertEqual({"kind", "time", "details"}, set(re.findall(r"\{(\w+)\}", route["prompt"])))
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
-        now = values["controllers"]["main"]["initContainers"]["routines"]["env"]["MATRIX_ROOM_NOW"]
-        self.assertEqual({"chat_id": now}, route["deliver_extra"])
-        self.assertEqual("matrix", route["deliver"])
-        self.assertIs(True, route["mirror_to_session"])
         secret = next(d for d in self.docs if d["kind"] == "ExternalSecret"
                       and d["metadata"]["name"] == "hermes-webhook")["spec"]
         data = secret["target"]["template"]["data"]
@@ -555,9 +552,10 @@ class HermesIsPrivateOnly(unittest.TestCase):
         routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
         self.assertIn("moment-gate.py", routines["data"])
         self.assertIn('"$src/moment-gate.py" "$HERMES_HOME/scripts/"', routines["data"]["sync.sh"])
-        # Woken by the route only: no schedule.
+        # Woken by the route through its job, which delivers to the Bot Chat.
         front = yaml_text(routines["data"]["moment.md"].split("\n---\n")[0])
         self.assertNotIn("metadata", front)
+        self.assertIn("--name moment \\\n  --skill moment --timezone \"$zone\" --deliver bot-chat", routines["data"]["sync.sh"])
 
     def test_the_gate_cools_each_kind_and_shares_the_now_budget(self):
         script = ROOT / "kubernetes/apps/main/llm/hermes/app/scripts/moment-gate.py"
