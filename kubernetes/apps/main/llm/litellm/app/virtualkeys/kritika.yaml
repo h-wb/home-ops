@@ -8,6 +8,8 @@
 # - `mistral/mistral-large-4`: only reached as the router's fallback for luna-max
 #   when Luna's quota is out (routerSettings.fallbacks in litellmproxy.yaml);
 #   listed so the fallback passes this key's model access check.
+# - maxBudget: $1 a day caps that Mistral fallback (ChatGPT counts as $0 here). Over
+#   it, the key is refused until the day resets.
 # The value is copied into the Bitwarden `kritika` item, since kritika runs in its
 # own namespace.
 apiVersion: litellm.home-operations.com/v1alpha1
@@ -19,6 +21,8 @@ spec:
   keyAlias: Kritika
   secretName: litellm-key-kritika
   secretKey: api-key
+  maxBudget: "1"
+  budgetDuration: 1d
   models:
     - chatgpt/gpt-6-luna-max
     - mistral/mistral-large-4
