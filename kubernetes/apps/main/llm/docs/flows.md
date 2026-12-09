@@ -62,7 +62,7 @@ You write in the messaging app, Matrix, from Beeper or any Matrix app signed in 
 
 Status: partly today
 
-A scheduled job gathers your day and sends it to you. Nobody has to ask. The job is a schedule in the private workshop, and the briefing a card there you answer by tapping.
+A scheduled job gathers your day and sends it to you. Nobody has to ask. The job nudges the assistant in its Hermex bot chat, the briefing is a message there, and what it asks you answer with taps once you reply.
 
 ```mermaid
 sequenceDiagram

@@ -87,9 +87,12 @@ spec:
               HTTP_PROXY: http://127.0.0.1:9
               https_proxy: http://127.0.0.1:9
               http_proxy: http://127.0.0.1:9
-              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1
+              # The Hermex push relay goes direct; the egress policy allows only that name.
+              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,hermex-relay.hermex-relay.workers.dev
               no_proxy: *no-proxy
               # Matrix stays off until hermes-matrix carries a token (externalsecret.yaml).
+              # The Hermex app's default relay: it sees device tokens and timing, never the text.
+              HERMEX_PUSH_RELAY_URL: https://hermex-relay.hermex-relay.workers.dev
               MATRIX_HOMESERVER: http://continuwuity.default.svc.cluster.local:8080
               MATRIX_E2EE_MODE: required
               MATRIX_SESSION_SCOPE: room
@@ -170,12 +173,15 @@ spec:
         globalMounts:
           - path: /etc/hermes
             readOnly: true
-      # The Memini plugin and Mistral's vibe-acp (plugin-sync/).
+      # The Memini and Hermex push plugins and Mistral's vibe-acp (plugin-sync/).
       plugins:
         existingClaim: hermes-plugins
         globalMounts:
           - path: /data/hermes/plugins/memini
             subPath: memini
+            readOnly: true
+          - path: /data/hermes/plugins/hermex-push
+            subPath: hermex-push
             readOnly: true
           - path: /opt/vibe-acp
             subPath: vibe-acp

@@ -1,6 +1,9 @@
 ---
 name: evening-checkin
 description: Close the day (today's wins, where each unfinished task goes, the tasks that keep slipping, where each inbox task goes, the habits). Use when the evening-checkin routine runs or when the user asks to close the day.
+metadata:
+  room: bot
+  schedule: "30 21 * * *"
 ---
 
 # Evening check-in

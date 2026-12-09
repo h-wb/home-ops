@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes the Memini Hermes plugin and Mistral's vibe-acp, both pinned, to the shared volume
+# Writes the Memini and Hermex push Hermes plugins and Mistral's vibe-acp, all pinned, to the shared volume
 # that each Hermes pod mounts read-only ($HERMES_HOME/plugins/memini, /opt/vibe-acp). The
 # agent pods never fetch them themselves: their egress has no GitHub.
 # Flux substitutes dollar-brace references in this file, so it uses only plain $VAR forms.
@@ -15,6 +15,19 @@ cp /tmp/plugin.yaml /plugins/memini/plugin.yaml
 # The directory may predate this Job (kubelet creates subPath mount points), so set files only.
 chmod a+r,go-w /plugins/memini/__init__.py /plugins/memini/plugin.yaml
 echo "memini plugin $MEMINI_PLUGIN_REF written"
+
+# hermex-push, the Hermex app's push plugin: its plugin/ folder, emptied and refilled in place.
+curl -fsSLo /tmp/hermex-push.tar.gz "https://codeload.github.com/uzairansaruzi/hermex-push/tar.gz/$HERMEX_PUSH_REF"
+echo "$HERMEX_PUSH_SHA256  /tmp/hermex-push.tar.gz" | sha256sum -c -
+mkdir /tmp/hermex-push
+tar -xzf /tmp/hermex-push.tar.gz -C /tmp/hermex-push
+push="/tmp/hermex-push/hermex-push-$HERMEX_PUSH_REF/plugin"
+rm -rf "$push/hermex_push_tests"
+mkdir -p /plugins/hermex-push
+find /plugins/hermex-push -mindepth 1 -delete
+cp -R "$push/." /plugins/hermex-push/
+chmod -R a+rX,go-w /plugins/hermex-push
+echo "hermex-push plugin $HERMEX_PUSH_REF written"
 
 # vibe-acp, the Vibe provider's agent (../vibe/): Mistral's build, a 450 MB directory. Hermes
 # mounts it by subPath, so it is emptied and refilled in place; skipped when already current.

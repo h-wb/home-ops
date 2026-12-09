@@ -107,3 +107,32 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+---
+# The Hermex push plugin posts sealed notifications to its relay (NO_PROXY in the HelmRelease).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-private-push
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-private
+      assistant.scope: private
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s-app: kube-dns
+            k8s:io.kubernetes.pod.namespace: kube-system
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: hermex-relay.hermex-relay.workers.dev
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
