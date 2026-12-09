@@ -1,6 +1,6 @@
 ---
 name: location-review
-description: Review yesterday's location history in Dawarich, as part of the morning briefing, fix what needs no one, ask the user the rest, and apply their answers or corrections. Use when the daily-briefing routine reaches its location step, or when the user answers it or asks to review, fix, change or correct a day's location data.
+description: Review yesterday's location history in Dawarich, as part of the morning briefing, fix what needs no one, ask the user the rest, and apply their answers or corrections; and today's questions in the evening, saved for the next morning. Use when the daily-briefing or evening-checkin routine reaches its location step, or when the user answers it or asks to review, fix, change or correct a day's location data, today's included.
 ---
 
 # Location review
@@ -118,10 +118,33 @@ that tab's line; the default stays the tool's. The days on the `STILL OPEN`
 lines stay text in the briefing; when the user asks for one, draw the same
 card from `day_plan`'s `MAP` line.
 
+## Today, before it settles
+
+A day can be fixed only once it has settled: over, and no upload for six
+hours. Today's questions can still be answered while the user remembers:
+the answers are saved, and the next morning's `day_auto` applies them.
+
+- When the evening check-in reaches its location step, or the user asks
+  about today: `mcp__tools__dawarich_ops_day_plan` with today's date. With
+  questions, draw the card of "In Paseo" from its `MAP` line, titled
+  "Location, today"; without, say nothing about it.
+- The answers come back as `Location <today's date>: …`, as from any
+  card: see the next section.
+
 ## When the user replies with answers
 
 The message numbers its questions. The user answers with those numbers
 ("1 bike, 2 passing, 3 the cafe"), or says "ok" to take the defaults.
+
+When the date is today's, or `day_fix_check` says `not applied: the day is
+not settled yet`, save instead of fixing:
+`mcp__tools__dawarich_ops_day_save` with the same `day` and `reply`. It
+writes nothing to Dawarich. Read the plan it prints as in step 2 below,
+then send its MESSAGE block and one line: "Saved. Applied tomorrow
+morning, once the day has settled." Questions still open in it are asked
+the same way, and saved the same way.
+
+Otherwise:
 
 1. `mcp__tools__dawarich_ops_day_fix_check` with `day` (the date of the
    message they are answering) and `reply`, the user's text exactly as they
@@ -183,8 +206,9 @@ looks like.
 - Never call `day_fix` or `day_change` without the `plan:` token from its
   `_check` call for the same arguments, made in this conversation.
 - Never write a spec, and never call `day_apply`.
-- A day that says `not settled` is still receiving points. Tell the user and
-  leave it: the next morning's run looks at it again.
+- A day that says `not settled` is still receiving points: never fix it.
+  Save the user's answers with `day_save` ("Today, before it settles");
+  the next morning's run applies them.
 - Never tell the user a leg, a ride or a stay is not there without reading
   the day: `mcp__tools__dawarich_ops_day_summary` with `day` lists every
   track under "existing tracks" and the raw stays and moves. A track or

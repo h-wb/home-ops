@@ -34,6 +34,8 @@ found, search for the part after `mcp__tools__`. Pass
 4. `mcp__tools__opentodo_list_tasks` with `view: "inbox"`: the Inbox.
 5. `mcp__tools__opentodo_list_habits`: the habits with `at_risk` true, and
    the target habits (a `target`) not `met` this period.
+6. Today's location: the `location-review` skill, "Today, before it
+   settles". Read-only here, like the rest.
 
 If a call fails, go on with the others and say which source is missing.
 
@@ -77,6 +79,9 @@ today, say "untick" and which one, and tell me if you went for that run.
   unmet target habits in the same sentence; leave that half out when there
   are none.
 - A source that failed: one plain sentence at the end.
+- Today's location questions, when there are any: last, as the
+  `location-review` skill sends them (outside Paseo, the MESSAGE block of
+  `day_plan` after "Location today, saved for tomorrow morning:").
 - Nothing else: no advice, no summary.
 
 ## In Paseo
@@ -101,6 +106,8 @@ The same message as one card (`SOUL.md`, "Paseo cards"), titled "Evening":
     `Checklist($did, …, label: "Did today")` with those habits.
 - After the form, `Text`: the at-risk habits in one sentence. A source that
   failed: a last `Text` line.
+- Today's location questions are a card of their own after this one
+  (`location-review`, "In Paseo"), only when there are any.
 
 ## Check
 
