@@ -26,15 +26,7 @@ spec:
       conflictResolutionConfig:
         prefixFormat: "{workload}_"
       tools:
-        # Read-only: the board flows here, never back.
-        - workload: orbit
-          filter:
-            - get_task
-            - list_tasks
-            - list_task_statuses
-            - list_labels
-            - get_me
-        # The board's pilot in OpenTodo: read-only too.
+        # The build board, read-only: it flows here, never back.
         - workload: opentodo-build
           filter:
             - get_task
@@ -69,11 +61,6 @@ spec:
     type: anonymous
   outgoingAuth:
     source: discovered
-    backends:
-      orbit:
-        type: externalAuthConfigRef
-        externalAuthConfigRef:
-          name: orbit-read
   # Prometheus metrics on the diagnostics port (9464), off the MCP port: the MCP
   # port is anonymous, so metrics get their own port and NetworkPolicy rule.
   telemetryConfigRef:
@@ -93,12 +80,6 @@ spec:
       volumes:
         - name: vmcp-tmp
           emptyDir: {}
-      # Orbit answers only on its public origin, through the internal gateway
-      # (mcp-servers/orbit); that name does not resolve inside the cluster.
-      hostAliases:
-        - ip: ${SVC_GATEWAY_INTERNAL}
-          hostnames:
-            - orbit.${SECRET_DOMAIN}
       containers:
         - name: vmcp
           volumeMounts:

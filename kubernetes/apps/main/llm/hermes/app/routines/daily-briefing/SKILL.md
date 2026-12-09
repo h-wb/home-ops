@@ -14,19 +14,11 @@ Call these tools by their exact names with `tool_call`. If a name is not
 found, search for the part after `mcp__tools__`. The day is the user's:
 timezone `America/Toronto`, whatever the clock here says.
 
-1. The board, read-only: three calls.
-   - `mcp__tools__orbit_get_me`: `user.id` is the user's id on the board.
-   - `mcp__tools__orbit_list_task_statuses` with
-     `project_id: "01a20b1d-1555-72d7-8277-76cfb9212e3e"`: the id of the
-     status named `Todo`.
-   - `mcp__tools__orbit_list_tasks` with that `project_id`,
-     `query: "Your step"` and `limit: 100`: the steps written for the user.
-     Keep those whose `assignee_ids` holds the user's id and whose
-     `status_id` is Todo's. Never list the project without a query: it is
-     too long for one answer.
-   - The pilot (`SOUL.md`, "The board"): `mcp__tools__opentodo_search_tasks`
-     with `query: "Your step"` and `workspace: "Build"`, open ones only. List
-     them with the board's steps, by the `HOMEL-<n>` of their title.
+1. The board, read-only (`SOUL.md`, "The board"): one call.
+   `mcp__tools__opentodo_search_tasks` with `query: "Your step"` and
+   `workspace: "Build"`, open ones only. Keep those with an assignee (on the
+   board only the user's steps are assigned) whose `untrusted_text.section`
+   is `Todo`. List them by the `HOMEL-<n>` of their title.
 2. `mcp__tools__opentodo_today_summary` with `timezone: "America/Toronto"`:
    `due_today`, `overdue` (however old) and `focus`, the ids of today's
    focus already set: by Close the day last night (tomorrow's first thing)

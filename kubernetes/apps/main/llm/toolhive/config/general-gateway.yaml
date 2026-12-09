@@ -35,9 +35,7 @@ spec:
         - workload: excel
         # Public videos by link; reads no private data.
         - workload: video-analyzer
-        # No private data in this list.
-        - workload: orbit
-        # The build account's OpenTodo: the Build workspace only.
+        # The build board: the build account's OpenTodo, the Build workspace only.
         - workload: opentodo-build
         # TEMPORARY (2026-12): Dawarich day fixes from a general Paseo session.
         # Remove once 2026-12-05 is fixed; Dawarich is private-tier data.
@@ -75,12 +73,6 @@ spec:
       volumes:
         - name: vmcp-tmp
           emptyDir: {}
-      # Orbit answers only on its public origin, through the internal gateway
-      # (mcp-servers/orbit); that name does not resolve inside the cluster.
-      hostAliases:
-        - ip: ${SVC_GATEWAY_INTERNAL}
-          hostnames:
-            - orbit.${SECRET_DOMAIN}
       containers:
         - name: vmcp
           volumeMounts:
