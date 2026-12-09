@@ -51,7 +51,7 @@ spec:
                 cpu: 50m
                 memory: 512Mi
               limits:
-                memory: 2Gi
+                memory: 3Gi
     defaultPodOptions:
       securityContext:
         # image entrypoint must start as root to apply PUID/PGID, then drops privileges
