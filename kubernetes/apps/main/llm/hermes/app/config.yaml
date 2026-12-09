@@ -133,9 +133,15 @@ platforms:
 # checking NO_PROXY. The egress policy still decides where they may go.
 gateway:
   trust_env: false
+# The gateway serves the dashboard itself (its Webapp), on the port the old dashboard service used;
+# that service is off (externalsecret.yaml). Sign-in is the same basic auth.
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9119
+  public_url: https://hermes.${SECRET_DOMAIN}
 # Reached through envoy-internal; forwarded headers are trusted from pod addresses only.
 dashboard:
-  public_url: https://hermes.${SECRET_DOMAIN}
   trusted_proxies:
     - 10.42.0.0/16
 security:
