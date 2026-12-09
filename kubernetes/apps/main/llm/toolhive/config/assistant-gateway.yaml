@@ -43,6 +43,19 @@ spec:
               description: >-
                 Create, list, restore or delete Home Assistant backups. Restoring
                 replaces the current configuration, so ask before doing it.
+            # The original writes options.<assistant>.should_expose, which Hermes
+            # flags as a role tag on every connect.
+            ha_get_entity:
+              description: >-
+                Get entity registry entries (area, name, aliases, labels, icon,
+                disabled/hidden, device, config entry, unique_id, options) for one
+                entity_id or a list, or resolve a unique_id (narrow with domain or
+                platform). Without entity_id and unique_id: the registry settings
+                and the entities exposed to voice assistants, or only those exposed
+                to exposed_to ('conversation', 'cloud.alexa',
+                'cloud.google_assistant'). An entry's exposure is under
+                options.ASSISTANT_ID.should_expose. Change entries with
+                ha_set_entity; read state with ha_get_state.
   incomingAuth:
     type: anonymous
   outgoingAuth:

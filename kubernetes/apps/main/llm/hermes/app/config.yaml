@@ -140,6 +140,8 @@ dashboard:
     - 10.42.0.0/16
 security:
   redact_secrets: true
+  # No egress for catalog plugins or SDKs: fail at once instead of trying at every start.
+  allow_lazy_installs: false
 agent:
   image_input_mode: text
   disabled_toolsets:
@@ -177,6 +179,8 @@ tools:
     enabled: "on"
 # Sub-agents get the parent's toolsets, so no shell there either.
 delegation:
+  # v1 dropped the default cap of 250 steps; keep it so a subagent cannot run unbounded on the plan.
+  max_iterations: 250
   max_spawn_depth: 1
   max_concurrent_children: 3
   orchestrator_enabled: false
@@ -214,7 +218,15 @@ mcp_servers:
     headers:
       Authorization: Bearer $${PASEO_GENERAL_PASSWORD}
     tools:
-      include: [list_profiles, list_workspaces, list_agents, get_agent_status, get_agent_activity]
+      include:
+        [
+          list_profiles,
+          list_workspaces,
+          inspect_workspace,
+          list_agents,
+          get_agent_status,
+          get_agent_activity,
+        ]
       resources: false
       prompts: false
   general_workshop:
@@ -237,7 +249,15 @@ mcp_servers:
     headers:
       Authorization: Bearer $${PASEO_PRIVATE_PASSWORD}
     tools:
-      include: [list_profiles, list_workspaces, list_agents, get_agent_status, get_agent_activity]
+      include:
+        [
+          list_profiles,
+          list_workspaces,
+          inspect_workspace,
+          list_agents,
+          get_agent_status,
+          get_agent_activity,
+        ]
       resources: false
       prompts: false
   private_workshop:

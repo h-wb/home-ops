@@ -140,7 +140,7 @@ spec:
             resources:
               requests:
                 cpu: 50m
-                memory: 512Mi
+                memory: 1Gi
               # Each model call also starts a vibe-acp of about 200 MB (vibe/).
               limits:
                 memory: 2Gi
@@ -175,11 +175,13 @@ spec:
                 port: *webhook
     persistence:
       # The managed config, read-only: wins over anything the agent writes.
+      # The file only: the image keeps its own files in /etc/hermes (build-uid).
       config:
         type: configMap
         name: hermes-config-private
         globalMounts:
-          - path: /etc/hermes
+          - path: /etc/hermes/config.yaml
+            subPath: config.yaml
             readOnly: true
       # The Memini and Hermex push plugins and Mistral's vibe-acp (plugin-sync/).
       plugins:

@@ -308,7 +308,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
         # only lookups, and the two tools that start work, which must ask on every call.
         config = self.docs_config()["mcp_servers"]
-        lookups = ["list_profiles", "list_workspaces", "list_agents", "get_agent_status", "get_agent_activity"]
+        lookups = ["list_profiles", "list_workspaces", "inspect_workspace", "list_agents", "get_agent_status", "get_agent_activity"]
         for scope, host in (("general", "paseo"), ("private", "paseo-private")):
             with self.subTest(scope=scope):
                 status, start = config[f"{scope}_workshop_status"], config[f"{scope}_workshop"]
