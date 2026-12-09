@@ -407,8 +407,10 @@ subnet route.
 ## Dashboard
 
 `https://hermes.${SECRET_DOMAIN}` on `envoy-internal`: LAN and tailnet only,
-username `hermes`. It serves the browser dashboard and the iOS clients (Hermes
-Mobile, Hermex), which connect to the same address. Away from home the phone reaches it
+username `hermes`. It serves the browser Webapp and the iOS clients (Hermes
+Mobile, Hermex), which connect to the same address. The gateway serves it itself
+(`webapp` in `app/config.yaml`, port 9119); the image's separate dashboard service,
+deprecated in v1, stays off. Away from home the phone reaches it
 over the VPN, and resolves the name only because the router forwards the domain to
 k8s-gateway.
 
@@ -429,7 +431,7 @@ Telegram is disabled in the managed config and no ExternalSecret maps them.
 | `MATRIX_ACCESS_TOKEN`      | From step 4; withheld until `MATRIX_ALLOWED_USERS` is set                              |
 | `MATRIX_ALLOWED_USERS`     | Full Matrix IDs it answers (commas): `@you:beeper.com`, `@you:matrix.${SECRET_DOMAIN}` |
 | `MATRIX_RECOVERY_KEY`      | From step 3; lets the bot verify its own device                                        |
-| `DASHBOARD_PASSWORD`       | Starts the dashboard (optional)                                                        |
+| `DASHBOARD_PASSWORD`       | The dashboard's sign-in; without it the gateway keeps the dashboard off (optional)     |
 | `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                      |
 | `VIBE_API_KEY`             | A Mistral Vibe key (Vibe sign-in, not an API key); text models fail without it         |
 | `WEBHOOK_SECRET`           | Turns the wake-up route on and is its secret; Home Assistant keeps a copy              |
