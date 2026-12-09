@@ -193,9 +193,9 @@ Code moves from general to private. What you say in step 5 is your call.
 
 ## G. A homelab alert
 
-Status: built (HOMEL-58); runs once OpenTodo's webhook to Chaski is set up
+Status: works today
 
-Every warning or critical alert becomes a card on the OpenTodo Alerts board, in the Build workspace. Moving a card to In progress starts an agent that investigates it and reports on the card. Pushover still pages for critical alerts.
+Every warning or critical alert becomes a card on the OpenTodo Alerts board, in the Build workspace. Moving a card to In progress starts an agent that investigates it, opens a pull request when the fix is in home-ops, and reports on the card. It assigns the card to you only when it needs you. Pushover still pages as before.
 
 ```mermaid
 sequenceDiagram
@@ -214,13 +214,14 @@ sequenceDiagram
     Y->>X: move the card to In progress
     X->>G: Chaski starts an agent with the card id
     X-->>G: the card, the alert, pods, events, logs
-    G->>X: findings as a comment, card to Review
-    Y->>G: the fix, as in flow D
+    G->>X: a pull request when the fix is in git
+    G->>X: findings as a comment, card to Review,<br/>assigned to you if it needs you
+    Y->>X: merge the pull request
 ```
 
 Alertmanager sends each alert alone (receiver `opentodo`) to Chaski's `alerts` route, which creates the card with an `Idempotency-Key` from the alert's fingerprint and start time, so a repeat adds nothing. OpenTodo's webhook (`task.updated`, project Alerts) reaches Chaski's `alert-start` route, which passes only moves into In progress and calls the general daemon's `create_agent`. Both routes are in `default/chaski`.
 
-- Why it is safe: alerts and cards are general data. The agent is read-only, gets only the card id in its prompt, and checks the card itself before it does anything. Starting it is your move.
+- Why it is safe: alerts and cards are general data. The agent changes nothing on the cluster, gets only the card id in its prompt, and checks the card itself first. Its only write is a pull request, which it never merges. Starting it is your move.
 - What it costs: Chaski cannot check OpenTodo's signature (OpenTodo signs the timestamp and body), so any pod that can reach Chaski can start an investigation for a card id. Resolved alerts do not close their card; the agent finds out when it starts.
 
 ## H. A larger change, orchestrated
