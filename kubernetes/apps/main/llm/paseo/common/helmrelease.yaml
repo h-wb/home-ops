@@ -35,7 +35,7 @@ spec:
           tools:
             image: &image
               repository: ghcr.io/getpaseo/paseo
-              tag: 0.20.0
+              tag: 0.20.3
             # components/dotfiles: the fetch applies everything; private adds its flags.
             command: ["/bin/sh", "/opt/dotfiles/dotfiles-bootstrap"]
             args: ["fetch-all"]
