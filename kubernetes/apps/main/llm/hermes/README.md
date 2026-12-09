@@ -240,7 +240,7 @@ sequenceDiagram
     J->>N: one or two sentences, or nothing
 ```
 
-- **The secret** is `WEBHOOK_SECRET` in the Bitwarden item `hermes-webhook`
+- **The secret** is `WEBHOOK_SECRET` in the Bitwarden item `hermes`, read into the Secret `hermes-webhook`
   (`app/externalsecret.yaml`), which also turns the platform on; Home Assistant keeps a
   copy in its `secrets.yaml`. Home Assistant cannot sign a body, so it sends the secret as
   a header (`X-Gitlab-Token`, the route's `signature: gitlab`); a wrong one gets the same
@@ -267,8 +267,7 @@ sequenceDiagram
 
 ### Setup
 
-1. In Bitwarden, an item `hermes-webhook` with one field, `WEBHOOK_SECRET`: a long random
-   string.
+1. In the Bitwarden item `hermes`, a field `WEBHOOK_SECRET`: a long random string.
 2. On the iPhone: Tailscale with VPN On Demand, then the Home Assistant app, signed in to
    the edge Home Assistant, with the location, motion (activity) and Focus sensors on. On
    the Mac, the Home Assistant app too.
@@ -278,7 +277,7 @@ sequenceDiagram
    ```yaml
    hermes_moment_url: https://<internal gateway address>/webhooks/moment
    hermes_host: hermes.<your domain>
-   hermes_webhook_secret: <WEBHOOK_SECRET from hermes-webhook>
+   hermes_webhook_secret: <WEBHOOK_SECRET from the hermes item>
    ```
 
 4. In `configuration.yaml`, the call and the helpers the scroll automation keeps its
@@ -433,6 +432,6 @@ Telegram is disabled in the managed config and no ExternalSecret maps them.
 | `DASHBOARD_PASSWORD`       | Starts the dashboard (optional)                                                        |
 | `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                      |
 | `VIBE_API_KEY`             | A Mistral Vibe key (Vibe sign-in, not an API key); text models fail without it         |
+| `WEBHOOK_SECRET`           | Turns the wake-up route on and is its secret; Home Assistant keeps a copy              |
 
-The OpenCode Go key is `OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`, not here, and
-the wake-up route's secret is in `hermes-webhook` ([Wake-up route](#wake-up-route)).
+The OpenCode Go key is `OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`, not here.

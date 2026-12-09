@@ -96,7 +96,7 @@ flowchart LR
   use the same address. Envoy-internal is the only way in the pod's rules allow.
 - Wake-up route: one path of the same host, `/webhooks/moment`, goes to Hermes's webhook
   platform instead. Home Assistant on the edge calls it over the tailnet with a shared
-  secret (Bitwarden `hermes-webhook`) when one of its automations, kept by hand there,
+  secret (`WEBHOOK_SECRET` in Bitwarden `hermes`) when one of its automations, kept by hand there,
   sees a moment (`{kind, ...details}`, such as ten minutes in a phone app). A no-model gate
   holds each kind for 90 minutes and keeps the daily budget; the route fires the `moment`
   job, which delivers to the Hermex bot chat ([hermes](../hermes/README.md#wake-up-route)).

@@ -539,7 +539,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         data = secret["target"]["template"]["data"]
         self.assertEqual({"WEBHOOK_ENABLED", "WEBHOOK_SECRET"}, set(data))
         self.assertTrue(data["WEBHOOK_ENABLED"].startswith('{{ if (index . "WEBHOOK_SECRET"'))
-        self.assertEqual([{"extract": {"key": "hermes-webhook"}}], secret["dataFrom"])
+        self.assertEqual([{"extract": {"key": "hermes"}}], secret["dataFrom"])
         container = values["controllers"]["main"]["containers"]["hermes"]
         self.assertIn({"secretRef": {"name": "hermes-webhook", "optional": True}}, container["envFrom"])
         self.assertEqual(8644, values["service"]["main"]["ports"]["webhook"]["port"])

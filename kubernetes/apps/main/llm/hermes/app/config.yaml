@@ -112,7 +112,7 @@ platforms:
   matrix:
     extra:
       catch_up_window_seconds: 3600
-  # The wake-up route (README, Wake-up route). Off until hermes-webhook carries
+  # The wake-up route (README, Wake-up route). Off until the hermes item carries
   # WEBHOOK_SECRET, which turns it on and is the route's secret. No `enabled` key
   # here: it would beat the env.
   webhook:
