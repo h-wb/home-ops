@@ -20,7 +20,7 @@ timezone `America/Toronto`, whatever the clock here says.
    `mcp__tools__opentodo_search_tasks` with `query: "Your step"` and
    `workspace: "Build"`, open ones only. Keep those with an assignee (on the
    board only the user's steps are assigned) whose `untrusted_text.section`
-   is `Todo`. List them by the `HOMEL-<n>` of their title.
+   is `Todo`. List them by number (`HOMEL-<n>`, `<n>` being the number that starts their title).
 2. `mcp__tools__opentodo_today_summary` with `timezone: "America/Toronto"`:
    `due_today`, `overdue` (however old) and `focus`, the ids of today's
    focus already set: by Close the day last night (tomorrow's first thing)
