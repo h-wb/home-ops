@@ -36,3 +36,13 @@ routines stay silent (the 00:05 habit ticks, the 05:00 clean-up of overdue undat
 Sunday "Week numbers" note the weekly review reads, and "Leftovers to tomorrow" and "Bad day",
 which the assistant runs), so no routine of OpenTodo's sends what the assistant already says. Its push
 notifications are off on the phone for the same reason: the assistant is the one voice.
+
+## The alerts board
+
+The Build workspace's **Alerts** project is the homelab alert board
+([flow G](../../llm/docs/flows.md#g-a-homelab-alert)): Alertmanager creates a card in
+Firing through Chaski, and a card moved to In progress starts an investigating agent. That
+second half needs two owner settings, both under **Settings → Integrations → Webhooks**:
+**Allow private network targets** on, and a webhook to
+`http://chaski.default.svc.cluster.local:8080/hooks/alert-start` for `task.updated` on the
+Alerts project. `networkpolicy.yaml` lets the pod reach Chaski.

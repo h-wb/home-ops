@@ -21,6 +21,15 @@ spec:
           - name: alertname
             value: Watchdog
             matchType: =
+      # Alerts board in OpenTodo, via Chaski (HOMEL-58)
+      - receiver: opentodo
+        continue: true
+        groupBy:
+          - "..."
+        matchers:
+          - name: severity
+            value: warning|critical
+            matchType: =~
       - receiver: pushover
         matchers:
           - name: severity
@@ -48,6 +57,10 @@ spec:
 
   receivers:
     - name: blackhole
+    - name: opentodo
+      webhookConfigs:
+        - url: http://chaski.default.svc.cluster.local:8080/hooks/alerts
+          sendResolved: false
     - name: heartbeat
       webhookConfigs:
         - urlSecret:
