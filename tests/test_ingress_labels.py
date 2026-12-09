@@ -17,7 +17,6 @@ LABEL = re.compile(r"^\s*ingress\.home\.arpa/([\w-]+):\s*(\S+)", re.M)
 # The apps whose own NetworkPolicy the gateway labels replaced; each admitted its gateway only.
 LOCKED = {
     "kubernetes/apps/main/default/code-server/app": "envoy-external",
-    "kubernetes/apps/main/default/orbit/app": "envoy-internal",
     "kubernetes/apps/main/llm/hermes/app": "envoy-internal",
 }
 

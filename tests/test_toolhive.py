@@ -111,7 +111,7 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertNotIn("backends", self.resource("VirtualMCPServer", "mcp-general")["spec"]["outgoingAuth"])
 
     def test_orbit_has_left_every_gateway(self):
-        # Orbit held the board until 2026-12-09 (HOMEL-199); its app stays, read-only, off the gateways.
+        # Orbit held the board until 2026-12-09 (HOMEL-199); its app is gone, and it stays off the gateways.
         for gateway in ("mcp-assistant", "mcp-private", "mcp-general"):
             with self.subTest(gateway=gateway):
                 spec = self.resource("VirtualMCPServer", gateway)["spec"]

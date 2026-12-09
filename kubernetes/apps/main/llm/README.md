@@ -57,8 +57,8 @@ tools; the private gateways list its read tools only (`get_task`, `list_tasks`,
 `search_tasks`, `list_projects`, `list_workspaces`, in `toolhive/config/`). The
 assistant's own OpenTodo token sees every workspace of the owner, Build included,
 so there the rule that it never writes the board is an instruction in `SOUL.md`,
-not a token. Orbit held the board until 2026-12-09 (HOMEL-199); its app stays
-deployed, off every gateway.
+not a token. Orbit held the board until 2026-12-09 (HOMEL-199); its app was
+removed after the move.
 
 ToolHive's gateways take callers anonymously, so who reaches each one is the
 boundary. In-cluster clients (Hermes, Paseo) call the service with no
