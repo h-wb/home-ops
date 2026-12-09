@@ -1,11 +1,10 @@
-"""Reminders for the Now room, with no model: what starts in the next half hour.
+"""Reminders for the Hermex Bot Chat, with no model: what starts in the next half hour.
 
 Hermes runs this every half hour (routines/sync.sh, a no-agent job) and posts what it prints;
 printing nothing sends nothing. It reads OpenTodo through the assistant's tool gateway, the
 same tools the routines use. Plain rules decide (README, Messaging): timed tasks and events
 that start in the window, each once, and at most BUDGET messages a day; over budget, the rest
-wait for the briefing and the evening check-in. A failure exits non-zero, which Hermes reports
-to the Homelab room, not to Now.
+wait for the briefing and the evening check-in. A failure exits non-zero, which Hermes reports.
 
 Standard library only: it runs under the Hermes image's Python.
 """
@@ -22,7 +21,7 @@ GATEWAY = "http://vmcp-mcp-assistant.llm.svc.cluster.local:4483/mcp"
 ZONE_NAME = "America/Toronto"
 ZONE = ZoneInfo(ZONE_NAME)
 WINDOW = timedelta(minutes=30)
-# Messages a day in Now, the one room that buzzes.
+# Reminders a day: each buzzes the phone.
 BUDGET = 3
 STATE = Path(os.environ.get("HERMES_HOME", "/data/hermes")) / "reminders.json"
 # In-cluster: no proxy, whatever the environment says.
@@ -124,7 +123,7 @@ def main():
     if not items:
         return
     if state["sent"] >= BUDGET:
-        print(f"Over the Now budget ({BUDGET} a day): {len(items)} reminder(s) held.", file=sys.stderr)
+        print(f"Over the budget ({BUDGET} a day): {len(items)} reminder(s) held.", file=sys.stderr)
         return
     state["sent"] += 1
     state["keys"] += [key for key, _ in items]

@@ -60,42 +60,33 @@ flowchart LR
   (`OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`) and its user agent are in
   `litellm/app/models/opencode.yaml`. Without the header Go refuses every call and the
   fallback answers instead, so check LiteLLM's logs after a change.
-- **Models.** `opencode-go/glm-5.3` everywhere, the routines included (`metadata.model`).
+- **Models.** `opencode-go/glm-5.3` everywhere, the routines included (they run in the Bot Chat, on its model).
   Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
 - **Vibe.** The Mistral Vibe provider (`app/vibe/`, `vibe-acp` in `app/plugin-sync/`)
   is still loaded but nothing uses it; it goes once Go has run for two weeks.
 
 ## Messaging
 
-- Matrix only. Telegram is disabled in the managed config
-  (`platforms.telegram.enabled: false` in `app/config.yaml`). The bot
+- Two ways to talk to the assistant: the Hermex app's Bot Chat, where everything scheduled
+  arrives (below), and Matrix, which only answers. Telegram is disabled in the managed config
+  (`platforms.telegram.enabled: false` in `app/config.yaml`). The Matrix bot is
   `@hermes:matrix.${SECRET_DOMAIN}` on our own homeserver,
   [Continuwuity](../../default/continuwuity/) in `default`, reached in-cluster.
   End-to-end encrypted (`MATRIX_E2EE_MODE=required`), one conversation per
   room. You talk to it from Beeper (a Beeper account is a Matrix account) or
   from any Matrix app signed in to an account on our server.
-- Rooms are split by how much they may interrupt
-  ([decision](https://github.com/h-wb/handbook/blob/main/Decisions/2026-11-19%20Rooms%20are%20split%20by%20how%20much%20they%20may%20interrupt.md)):
-
-  | Room               | What lands there                                             | Notifications    |
-  | ------------------ | ------------------------------------------------------------ | ---------------- |
-  | Now                | Reminders for what starts soon and moments, 3 a day at most  | On, the only one |
-  | Daily (once Inbox) | Nothing scheduled; the home room for cross-platform messages | Muted            |
-  | Homelab            | Alerts and cluster talk                                      | Muted            |
-  | Chat               | Little: conversations happen in the Hermex bot chat          | Replies only     |
-
-  A routine names its room in its front matter (`metadata.room`); `routines/sync.sh`
-  delivers there. Daily is `MATRIX_HOME_ROOM`, where cross-platform messages land too;
-  the managed value wins over a `!sethome` in chat. Now and Homelab are
-  `MATRIX_ROOM_NOW` and `MATRIX_ROOM_HOMELAB` on the `routines` init container; a room
-  left empty there sends its routines to Daily. Muting is set in your Matrix app.
+- One channel buzzes: nothing scheduled goes to Matrix, so its rooms are only for talking.
+  This replaces the
+  [rooms split by how much they may interrupt](https://github.com/h-wb/handbook/blob/main/Decisions/2026-11-19%20Rooms%20are%20split%20by%20how%20much%20they%20may%20interrupt.md).
+  `MATRIX_HOME_ROOM` is where a message to Matrix goes when you ask for one; the managed
+  value wins over a `!sethome` in chat.
 
   Reminders use no model: `app/scripts/task-reminders.py` runs every half hour
   as a no-agent job, reads OpenTodo's timed tasks and calendar events through the
-  tool gateway and prints what starts in the next half hour, each item once. Over
-  3 messages a day it holds the rest for the briefing and the evening check-in. A
-  failed run is reported to Homelab. Invite the bot to every room you want to talk
-  in, not just the Space.
+  tool gateway and prints what starts in the next half hour, each item once, into the
+  Bot Chat, where the assistant passes it on in a line. Over 3 a day it holds the rest
+  for the briefing and the evening check-in. A failed run pushes on its own. Invite the
+  bot to every Matrix room you want to talk in, not just the Space.
 
 The homeserver is public on `matrix.${SECRET_DOMAIN}`, which is also its server name,
 because Beeper's server reaches it over federation. It federates with
@@ -106,7 +97,7 @@ because Beeper's server reaches it over federation. It federates with
 You talk to the assistant in the Hermex app, in its Bots tab: the assistant's Bot Chat, one
 conversation read like texts. Its three rituals arrive there: the briefing at 07:00, the
 evening check-in at 21:30, which closes the day, and the weekly review on Sunday at 18:00.
-Each is a routine with `metadata.room: bot`, for which `routines/sync.sh` makes a job with no
+Each is a routine with `metadata.schedule`, for which `routines/sync.sh` makes a job with no
 model that posts "Run the <name> routine." into the Bot Chat (`--deliver bot-chat`). The
 assistant runs the routine there as one turn of the conversation, on the chat's own model, so
 your reply has its context, and its reply buzzes your phone (push, below). The message asks
@@ -119,7 +110,7 @@ check-in adds today's, saved and applied the next morning, once the day has sett
 of a day is in Paseo: in the private Paseo (Hermes (private)), ask for "location" or a
 routine and it comes as a card (the genui plugin draws ` ```ui ` blocks; `app/SOUL.md`,
 "Paseo cards"), with its web lookups off so no private place or query leaves through them.
-Matrix keeps what must buzz, in Now: reminders and moments. OpenTodo's own notifications are
+Reminders reach the Bot Chat too; Matrix only answers. OpenTodo's own notifications are
 off, so the assistant is the one voice.
 
 The Bot Chat must exist before the first delivery reaches it, and only a delivery may create

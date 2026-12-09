@@ -33,11 +33,9 @@ done
 
 # A skill with a schedule in its front matter gets a job that loads it, on your
 # clock. Jobs are rebuilt on every start; one whose skill is gone is removed.
-# Its `room` (bot, now, homelab, daily) picks where it is delivered. Daily is the home room,
-# reached as plain "matrix" so the message joins that room's conversation (cron
-# mirror_delivery); Hermes mirrors into an explicitly named room only on request.
-# A `bot` routine is a model-free nudge into the Hermex Bot Chat: the assistant runs the
-# routine there, as one turn of that conversation, so the user's reply has its context.
+# Everything scheduled is delivered to the Hermex Bot Chat, the one place that buzzes; Matrix
+# only answers. A routine with a schedule is a model-free nudge there: the assistant runs the
+# routine as one turn of that conversation, so the user's reply has its context.
 zone=$(sed -n 's/^timezone: //p' /etc/hermes/config.yaml)
 mkdir -p "$HERMES_HOME/scripts" || failed=1
 mine="$HERMES_HOME/.routine-jobs"
@@ -48,39 +46,21 @@ fi
 for file in "$src"/*.md; do
   name=$(basename "$file" .md)
   schedule=$(sed -n 's/^  schedule: "\(.*\)"$/\1/p' "$file")
-  model=$(sed -n 's/^  model: //p' "$file")
-  room=$(sed -n 's/^  room: //p' "$file")
   [ -n "$schedule" ] || continue
-  if [ "$room" = bot ]; then
-    printf 'print("Run the %s routine.")\n' "$name" > "$HERMES_HOME/scripts/routine-$name.py" || failed=1
-    $hermes cron remove "$name" >/dev/null 2>&1
-    $hermes cron create "$schedule" --name "$name" --script "routine-$name.py" --no-agent \
-      --timezone "$zone" --deliver bot-chat || failed=1
-    echo "$name" >> "$mine"
-    continue
-  fi
-  case "$room" in
-    now) target=$MATRIX_ROOM_NOW ;;
-    homelab) target=$MATRIX_ROOM_HOMELAB ;;
-    *) target= ;;
-  esac
-  deliver=matrix
-  if [ -n "$target" ]; then deliver="matrix:$target"; fi
+  printf 'print("Run the %s routine.")\n' "$name" > "$HERMES_HOME/scripts/routine-$name.py" || failed=1
   $hermes cron remove "$name" >/dev/null 2>&1
-  $hermes cron create "$schedule" "Run the $name routine." --name "$name" --skill "$name" \
-    --timezone "$zone" --deliver "$deliver" --provider litellm --model "$model" || failed=1
+  $hermes cron create "$schedule" --name "$name" --script "routine-$name.py" --no-agent \
+    --timezone "$zone" --deliver bot-chat || failed=1
   echo "$name" >> "$mine"
 done
 
-# Reminders run with no model (scripts/task-reminders.py): the script is the job, and what it
-# prints is the message to Now. Hermes runs only scripts from its own scripts folder. A failed
-# run is reported to Homelab, which does not buzz.
-mkdir -p "$HERMES_HOME/scripts" && cp "$src/task-reminders.py" "$HERMES_HOME/scripts/" || failed=1
-deliver=matrix
-if [ -n "$MATRIX_ROOM_NOW" ]; then deliver="matrix:$MATRIX_ROOM_NOW"; fi
+# Reminders run with no model (scripts/task-reminders.py): what it prints reaches the Bot Chat,
+# where the assistant passes it on in a line. Hermes runs only scripts from its own scripts
+# folder. A failed run pushes on its own (hermex-push, notify_cron).
+cp "$src/task-reminders.py" "$HERMES_HOME/scripts/" || failed=1
 $hermes cron remove task-reminders >/dev/null 2>&1
 $hermes cron create "*/30 8-21 * * *" --name task-reminders --script task-reminders.py --no-agent \
-  --timezone "$zone" --deliver "$deliver" --failure-deliver "matrix:$MATRIX_ROOM_HOMELAB" || failed=1
+  --timezone "$zone" --deliver bot-chat || failed=1
 echo task-reminders >> "$mine"
 
 $hermes cron list || failed=1

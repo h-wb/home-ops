@@ -191,10 +191,9 @@ Agent Skills format), kept in git, so every agent here can read it.
 ### Routines
 
 A routine is a skill in `hermes/app/routines/<name>/SKILL.md`. With
-`metadata.schedule` (a cron line, on your clock) and `metadata.model` in its
-front matter it also gets a scheduled job, delivered on Matrix to the room in its
-`metadata.room` (`now`, `homelab`, or Daily by default; see the
-[Hermes README](hermes/README.md#messaging)). Without them
+`metadata.schedule` (a cron line, on your clock) in its front matter it also gets a
+scheduled job: a nudge into the Hermex bot chat, where the assistant runs it (see the
+[Hermes README](hermes/README.md#routines-in-the-hermex-bot-chat)). Without one
 it is a skill the assistant loads when the task fits.
 
 To add one, write the folder and add its file to the `hermes-routines`
