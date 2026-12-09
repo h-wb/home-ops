@@ -28,7 +28,7 @@ spec:
           - "..."
         matchers:
           - name: severity
-            value: warning|critical
+            value: warning|error|critical
             matchType: =~
       # Everything else, as the root receiver did before the route above
       - receiver: pushover
