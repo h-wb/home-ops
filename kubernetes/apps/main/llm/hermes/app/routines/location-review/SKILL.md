@@ -74,7 +74,9 @@ right after the briefing's card, drawn from the `MAP` line it printed after
    filled, the reply gains `, <key> <place>`. One correction per send.
 6. No `Form` here. The reply is built live with `+` (no backquoted
    template) and sent by a button, the date first so it comes back to this
-   skill:
+   skill. When the `MAP` line has a `url`, a `Row` of that button and
+   `Button("Open in Dawarich", OpenUrl(<url>), icon: "external-link")`,
+   the url written out as printed:
 
 ```ui
 $q1 = "Passing"
@@ -108,7 +110,10 @@ Card("Location, Sunday the 6th", [
     ])
   ]),
   Text(reply),
-  Button("Send answers", Send(reply))
+  Row([
+    Button("Send answers", Send(reply), variant: "primary"),
+    Button("Open in Dawarich", OpenUrl("https://dawarich.example.org/map/v2?panel=timeline&date=2026-12-06"), icon: "external-link")
+  ])
 ])
 ```
 
