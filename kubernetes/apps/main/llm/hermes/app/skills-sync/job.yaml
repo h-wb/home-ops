@@ -34,7 +34,7 @@ spec:
             # A commit of h-wb/skills main: the id pins the content. Renovate moves it.
             - name: SKILLS_REF
               # renovate: depName=https://github.com/h-wb/skills branch=main
-              value: 6cb85cee6275654372884564a19eb3d578cb9f75
+              value: f7ef7a65f3e47666bd61d011373e3b9392107fd4
           resources:
             requests:
               cpu: 10m
