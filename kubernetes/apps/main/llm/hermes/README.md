@@ -82,7 +82,7 @@ flowchart LR
   | Now                | Reminders for what starts soon and moments, 3 a day at most  | On, the only one |
   | Daily (once Inbox) | Nothing scheduled; the home room for cross-platform messages | Muted            |
   | Homelab            | Alerts and cluster talk                                      | Muted            |
-  | Chat               | Little: conversations happen in Paseo                        | Replies only     |
+  | Chat               | Little: conversations happen in the Hermex bot chat          | Replies only     |
 
   A routine names its room in its front matter (`metadata.room`); `routines/sync.sh`
   delivers there. Daily is `MATRIX_HOME_ROOM`, where cross-platform messages land too;
@@ -101,30 +101,44 @@ The homeserver is public on `matrix.${SECRET_DOMAIN}`, which is also its server 
 because Beeper's server reaches it over federation. It federates with
 `beeper.com` only, and registration is closed unless a token is set.
 
-### Routines in Paseo
+### Routines in the Hermex bot chat
 
-You talk to the assistant in the private Paseo (Hermes (private)), and its three rituals
-run there: the briefing, the evening check-in, which closes the day, and the weekly review.
-Each is a card (the genui plugin draws ` ```ui ` blocks), its questions answered by taps,
-one reply per card. The briefing carries yesterday's location questions
-(`location-review`), drawn as a second card after it: a map of the day, a tab per
-moment with its own map, and a send button. The evening check-in adds today's, if
-any: those answers are saved and applied the next morning, once the day has settled. Matrix keeps what must buzz, in Now: reminders and moments. OpenTodo's
-own notifications are off, so the assistant is the one voice.
+You talk to the assistant in the Hermex app, in its Bots tab: the assistant's Bot Chat, one
+conversation read like texts. Its three rituals arrive there: the briefing at 07:00, the
+evening check-in at 21:30, which closes the day, and the weekly review on Sunday at 18:00.
+Each is a routine with `metadata.room: bot`, for which `routines/sync.sh` makes a job with no
+model that posts "Run the <name> routine." into the Bot Chat (`--deliver bot-chat`). The
+assistant runs the routine there as one turn of the conversation, on the chat's own model, so
+your reply has its context, and its reply buzzes your phone (push, below). The message asks
+in words, since nobody is there when it is sent; once you reply, what is still open comes as
+a question card (Hermes's `clarify`), answered by taps. Numbers can come as an ` ```html `
+block, opened with View. The format is in `app/SOUL.md` ("Hermex").
 
-The card format is in `app/SOUL.md` ("Paseo cards"); a routine without
-`metadata.schedule` gets no Hermes job. The schedules live in the private Paseo, made by
-hand, one per routine, provider `hermes-private`, kept active so you can answer:
+The briefing carries yesterday's location questions (`location-review`) as text; the evening
+check-in adds today's, saved and applied the next morning, once the day has settled. The map
+of a day is in Paseo: in the private Paseo (Hermes (private)), ask for "location" or a
+routine and it comes as a card (the genui plugin draws ` ```ui ` blocks; `app/SOUL.md`,
+"Paseo cards"), with its web lookups off so no private place or query leaves through them.
+Matrix keeps what must buzz, in Now: reminders and moments. OpenTodo's own notifications are
+off, so the assistant is the one voice.
+
+The Bot Chat must exist before the first delivery reaches it, and only a delivery may create
+it: one made with `hermes chat -c "Bot Chat" --create-if-missing` belongs to the command
+line, and Hermex cannot send to it. On a new data volume, the first scheduled routine creates
+it; to have it at once:
 
 ```sh
-paseo schedule create --name daily-briefing --provider hermes-private \
-  --cron "0 7 * * *" --timezone America/Toronto --no-archive-on-finish \
-  "Load the daily-briefing skill and run it. This is Paseo: write it as a card."
+kubectl -n llm exec -it hermes-private-0 -c hermes -- hermes cron run daily-briefing
 ```
 
-The others: `evening-checkin` at `30 21 * * *` and `weekly-review` at `0 18 * * 0`. The
-private Paseo needs the genui plugin, with its web lookups off so no private place or query
-leaves through them.
+Push comes from the `hermex-push` plugin (`plugin-sync/`, pinned, enabled in
+`app/config.yaml`), which seals each notification on the pod (AES-256-GCM) and posts it to
+Hermex's relay, a Cloudflare Worker that forwards it to Apple: the relay sees device tokens,
+session ids and timing, never the text. The pod reaches only the relay's name
+(`hermes-private-push` in `app/networkpolicy.yaml`, and `NO_PROXY`). Pair the phone in
+Hermex, Settings, Notifications: the plugin is already loaded, so pairing installs nothing.
+Scheduled jobs push only when they fail (`notify_cron`), and a routine's reply is a Bot Chat
+turn, so it pushes as a reply.
 
 ### Matrix setup
 
@@ -211,7 +225,9 @@ flowchart LR
 
 `https://hermes.${SECRET_DOMAIN}` on `envoy-internal`: LAN and tailnet only,
 username `hermes`. It serves the browser dashboard and the iOS clients (Hermes
-Mobile, Hermex), which connect to the same address.
+Mobile, Hermex), which connect to the same address. Away from home the phone reaches it
+over the VPN, and resolves the name only because the router forwards the domain to
+k8s-gateway.
 
 The password is an admin login: the dashboard edits Hermes's own settings and
 runs chats with the assistant's tools. The managed config (`/etc/hermes`) still

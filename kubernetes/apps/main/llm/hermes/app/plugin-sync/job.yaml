@@ -34,6 +34,11 @@ spec:
               value: a33ab53c4bdb54a3d62fcbf647b8909bd315865c361a1a188c31d4694cb65ee3
             - name: MEMINI_PLUGIN_YAML_SHA256
               value: 9df16985cbe9179fa03d0354d7f66de82c3a709b865dc6fa07a62564422a5f76
+            # uzairansaruzi/hermex-push 0.8.2 (plugin/plugin.yaml), untagged: the commit's tarball.
+            - name: HERMEX_PUSH_REF
+              value: 40c51821957a471d708a138e5c55b15cfc232aef
+            - name: HERMEX_PUSH_SHA256
+              value: 9c78d60875ab3d275d4c42c40ed90dbe5427d9deebae787b7606b39b2b45f10f
             # mistralai/mistral-vibe v3.2.1: vibe-acp-linux-x86_64-3.2.1.tar.gz and its release digest.
             - name: VIBE_ACP_VERSION
               value: 3.2.1

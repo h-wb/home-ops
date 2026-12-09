@@ -294,12 +294,12 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
                           ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("continuwuity", 8080)}, reach)
-        # Of the internet, Mistral only, for vibe-acp (hermes/README.md#model).
-        (cilium,) = [d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]
-        out = [rule for rule in cilium["spec"]["egress"] if "toFQDNs" in rule]
-        self.assertEqual([[{"matchName": "api.mistral.ai"}, {"matchName": "chat.mistral.ai"}]],
-                         [rule["toFQDNs"] for rule in out])
-        self.assertEqual([[{"ports": [{"port": "443", "protocol": "TCP"}]}]], [rule["toPorts"] for rule in out])
+        # Of the internet, Mistral for vibe-acp (hermes/README.md#model) and the Hermex push relay.
+        cilium = [d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]
+        out = [rule for policy in cilium for rule in policy["spec"]["egress"] if "toFQDNs" in rule]
+        self.assertEqual({"api.mistral.ai", "chat.mistral.ai", "hermex-relay.hermex-relay.workers.dev"},
+                         {name["matchName"] for rule in out for name in rule["toFQDNs"]})
+        self.assertEqual([[{"ports": [{"port": "443", "protocol": "TCP"}]}]] * 2, [rule["toPorts"] for rule in out])
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
@@ -337,10 +337,11 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse([name for name in env if name.startswith("TELEGRAM_")])
         self.assertEqual("required", env["MATRIX_E2EE_MODE"])
         self.assertTrue(env["MATRIX_HOMESERVER"].startswith("http://continuwuity.default.svc.cluster.local:"))
-        # A closed proxy: only what NO_PROXY names, in the cluster, is reached through it.
+        # A closed proxy: only what NO_PROXY names, in the cluster or the push relay, goes direct.
         self.assertEqual("http://127.0.0.1:9", env["HTTPS_PROXY"])
         for name in ("NO_PROXY", "no_proxy"):
-            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1", env[name])
+            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,hermex-relay.hermex-relay.workers.dev",
+                             env[name])
         self.assertIn({"secretRef": {"name": "hermes-matrix", "optional": True}}, container["envFrom"])
         secret = next(d for d in self.docs if d["kind"] == "ExternalSecret"
                       and d["metadata"]["name"] == "hermes-matrix")["spec"]
@@ -385,7 +386,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
         self.assertNotIn("${", routines["data"]["sync.sh"])  # Flux would substitute it
         # Every skill is named after its file, and every folder in the repo is shipped. One with
-        # a schedule runs through LiteLLM on a model the assistant's key allows.
+        # a schedule runs through LiteLLM on a model the assistant's key allows; one in the
+        # bot chat is a nudge there, answered on the chat's own model.
         self.assertIn("--provider litellm ", routines["data"]["sync.sh"])
         allowed = next(d for d in self.docs if d["kind"] == "LiteLLMVirtualKey")["spec"]["models"]
         folder = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
@@ -396,12 +398,15 @@ class HermesIsPrivateOnly(unittest.TestCase):
             front = yaml_text(text.split("\n---\n")[0])
             self.assertEqual(name, front["name"])
             if "metadata" in front:
-                self.assertIn(front["metadata"]["model"], allowed, name)
+                if front["metadata"].get("room") == "bot":
+                    self.assertNotIn("model", front["metadata"], name)
+                else:
+                    self.assertIn(front["metadata"]["model"], allowed, name)
                 self.assertRegex(front["metadata"]["schedule"], r"^\S+ \S+ \S+ \S+ \S+$", name)
-                scheduled.append(name)
-        # Paseo schedules run these, as cards, and the briefing runs the location review;
-        # a Hermes job too would send each twice.
-        self.assertFalse({"daily-briefing", "evening-checkin", "weekly-review", "location-review"} & set(scheduled))
+                scheduled.append((name, front["metadata"].get("room")))
+        # The rituals run in the Hermex bot chat, on its model; the briefing runs the location review.
+        self.assertEqual({("daily-briefing", "bot"), ("evening-checkin", "bot"), ("weekly-review", "bot")},
+                         {s for s in scheduled if s[0] in {"daily-briefing", "evening-checkin", "weekly-review", "location-review"}})
 
     def test_shared_skills_are_declared_synced_pinned_and_read_only(self):
         # The skill groups the assistant takes, from h-wb/skills, reach the pod the

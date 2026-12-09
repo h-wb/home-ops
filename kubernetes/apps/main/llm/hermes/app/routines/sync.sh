@@ -33,10 +33,13 @@ done
 
 # A skill with a schedule in its front matter gets a job that loads it, on your
 # clock. Jobs are rebuilt on every start; one whose skill is gone is removed.
-# Its `room` (now, homelab, daily) picks where it is delivered. Daily is the home room,
+# Its `room` (bot, now, homelab, daily) picks where it is delivered. Daily is the home room,
 # reached as plain "matrix" so the message joins that room's conversation (cron
 # mirror_delivery); Hermes mirrors into an explicitly named room only on request.
+# A `bot` routine is a model-free nudge into the Hermex Bot Chat: the assistant runs the
+# routine there, as one turn of that conversation, so the user's reply has its context.
 zone=$(sed -n 's/^timezone: //p' /etc/hermes/config.yaml)
+mkdir -p "$HERMES_HOME/scripts" || failed=1
 mine="$HERMES_HOME/.routine-jobs"
 if [ -f "$mine" ]; then
   while read -r name; do $hermes cron remove "$name" >/dev/null 2>&1 </dev/null; done < "$mine"
@@ -48,6 +51,14 @@ for file in "$src"/*.md; do
   model=$(sed -n 's/^  model: //p' "$file")
   room=$(sed -n 's/^  room: //p' "$file")
   [ -n "$schedule" ] || continue
+  if [ "$room" = bot ]; then
+    printf 'print("Run the %s routine.")\n' "$name" > "$HERMES_HOME/scripts/routine-$name.py" || failed=1
+    $hermes cron remove "$name" >/dev/null 2>&1
+    $hermes cron create "$schedule" --name "$name" --script "routine-$name.py" --no-agent \
+      --timezone "$zone" --deliver bot-chat || failed=1
+    echo "$name" >> "$mine"
+    continue
+  fi
   case "$room" in
     now) target=$MATRIX_ROOM_NOW ;;
     homelab) target=$MATRIX_ROOM_HOMELAB ;;

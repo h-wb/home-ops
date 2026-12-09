@@ -122,12 +122,13 @@ flowchart LR
   workshops' one. General memory it can only read.
 - Routines: skills in `hermes/app/routines/`, mounted read-only. One whose
   front matter has a schedule gets a job when the pod starts, on Toronto time,
-  delivered on Matrix; today only the reminders, to Now every half hour from
-  08:00 to 21:30 (a script with no model, at most three a day). The briefing at
-  07:00 (with yesterday's location questions), the evening check-in at 21:30,
-  which closes the day, and the weekly review on Sunday at 18:00 run from
-  schedules in the private Paseo instead, each a card you answer by tapping
-  ([Routines in Paseo](../hermes/README.md#routines-in-paseo)). What each does
+  delivered on Matrix or in the Hermex bot chat. The reminders go to Now every
+  half hour from 08:00 to 21:30 (a script with no model, at most three a day).
+  The briefing at 07:00 (with yesterday's location questions), the evening
+  check-in at 21:30, which closes the day, and the weekly review on Sunday at
+  18:00 are nudges into the Hermex bot chat, where the assistant runs them and
+  asks what is open with question cards
+  ([Routines in the Hermex bot chat](../hermes/README.md#routines-in-the-hermex-bot-chat)). What each does
   is in its `SKILL.md`. A routine's message joins the chat, so you can answer it; the
   `task-followup` skill then acts on the tasks. Ask "now" or "what's next" and
   the `now` skill answers in a few lines: where you are, the next event, what is

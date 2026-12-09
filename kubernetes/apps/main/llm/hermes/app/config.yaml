@@ -148,6 +148,10 @@ skills:
   # How much of each skill's description the model sees in the skill index. The
   # default, 60 characters, cuts off the part that says when to use a skill.
   index_desc_limit: 1024
+# Push to the Hermex app (plugin-sync/). Memory and model-provider plugins need no entry.
+plugins:
+  enabled:
+    - hermex-push
 tools:
   tool_search:
     enabled: "on"
