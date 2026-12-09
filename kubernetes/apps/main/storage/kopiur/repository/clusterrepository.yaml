@@ -29,6 +29,10 @@ spec:
       region: ca-west-1
       tls:
         disableTls: true
+  # Close epochs faster so maintenance compacts index blobs (8k+ at 24h).
+  parameters:
+    epoch:
+      minDuration: 6h
   encryption:
     passwordSecretRef:
       name: kopiur-repository-secret
