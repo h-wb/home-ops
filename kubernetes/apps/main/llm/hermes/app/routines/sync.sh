@@ -57,11 +57,20 @@ done
 # Reminders run with no model (scripts/task-reminders.py): what it prints reaches the Bot Chat,
 # where the assistant passes it on in a line. Hermes runs only scripts from its own scripts
 # folder. A failed run pushes on its own (hermex-push, notify_cron).
-cp "$src/task-reminders.py" "$HERMES_HOME/scripts/" || failed=1
+# The moment route's gate (scripts/moment-gate.py) is a script of that folder too.
+cp "$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/" || failed=1
 $hermes cron remove task-reminders >/dev/null 2>&1
 $hermes cron create "*/30 8-21 * * *" --name task-reminders --script task-reminders.py --no-agent \
   --timezone "$zone" --deliver bot-chat || failed=1
 echo task-reminders >> "$mine"
+
+# Moments (README, Wake-up route): the webhook route fires this job with the moment as its
+# context; it runs the moment skill, and its message reaches the Bot Chat. The yearly schedule
+# is only there because a job needs one: with no moment in its context the skill says nothing.
+$hermes cron remove moment >/dev/null 2>&1
+$hermes cron create "0 3 1 1 *" "Run the moment routine on the moment below." --name moment \
+  --skill moment --timezone "$zone" --deliver bot-chat || failed=1
+echo moment >> "$mine"
 
 $hermes cron list || failed=1
 if [ "$failed" = 1 ]; then echo "ROUTINES SYNC FAILED: see the errors above"; fi

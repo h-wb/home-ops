@@ -51,4 +51,6 @@ configMapGenerator:
       - location-review.md=./routines/location-review/SKILL.md
       - vault-notes.md=./routines/vault-notes/SKILL.md
       - now.md=./routines/now/SKILL.md
+      - moment.md=./routines/moment/SKILL.md
+      - moment-gate.py=./scripts/moment-gate.py
       - sync.sh=./routines/sync.sh

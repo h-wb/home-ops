@@ -84,6 +84,9 @@ command_allowlist:
   - "mcp:tools/opentodo_log_habit"
   - "mcp:tools/opentodo_add_reminders"
   - "mcp:tools/opentodo_run_routine"
+  # A yes to a moment's offer starts the timer on that task. A running timer is
+  # taken over only with `stop_running`, after asking (the moment skill).
+  - "mcp:tools/opentodo_start_timer"
   # The location-review routine's morning pass. It decides for itself what is
   # safe to write (no question open, routine places, walking legs) and changes
   # nothing otherwise, so it may run with nobody there to say yes. Both
@@ -109,6 +112,23 @@ platforms:
   matrix:
     extra:
       catch_up_window_seconds: 3600
+  # The wake-up route (README, Wake-up route). Off until the hermes item carries
+  # WEBHOOK_SECRET, which turns it on and is the route's secret. No `enabled` key
+  # here: it would beat the env.
+  webhook:
+    extra:
+      port: 8644
+      routes:
+        moment:
+          # Home Assistant cannot sign a body: the secret is a header (X-Gitlab-Token),
+          # sent over the tailnet and the internal gateway only.
+          signature: gitlab
+          # Per kind a cooldown, and the daily budget shared with the reminders; it also
+          # keeps only the known detail fields.
+          script: moment-gate.py
+          prompt: "Moment: {kind} at {time}. Details: {details}"
+          # The job (routines/sync.sh) runs the moment skill and delivers to the Bot Chat.
+          cron_job: moment
 # Adapters connect directly: Matrix applies the pod's closed HTTP(S)_PROXY without
 # checking NO_PROXY. The egress policy still decides where they may go.
 gateway:

@@ -134,6 +134,9 @@ spec:
               - secretRef:
                   name: hermes-dashboard
                   optional: true
+              - secretRef:
+                  name: hermes-webhook
+                  optional: true
             resources:
               requests:
                 cpu: 50m
@@ -147,8 +150,11 @@ spec:
         ports:
           http:
             port: &port 9119
+          webhook:
+            port: &webhook 8644
     # The dashboard, for the iOS apps and the browser: LAN and tailnet only.
     # No gateway OIDC: native clients can't follow a login redirect.
+    # One path goes to the wake-up route instead, which checks its own secret.
     route:
       main:
         hostnames:
@@ -160,6 +166,13 @@ spec:
           - backendRefs:
               - identifier: main
                 port: *port
+          - matches:
+              - path:
+                  type: Exact
+                  value: /webhooks/moment
+            backendRefs:
+              - identifier: main
+                port: *webhook
     persistence:
       # The managed config, read-only: wins over anything the agent writes.
       config:

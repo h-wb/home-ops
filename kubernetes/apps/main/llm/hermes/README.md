@@ -2,7 +2,7 @@
 area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
-reviewed: 2026-11-24
+reviewed: 2026-12-08
 summary: Describes the Hermes deployment, Matrix integration, dashboard and media processing boundaries.
 topics:
   - "[[Assistant]]"
@@ -24,7 +24,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/externalsecret.yaml`      | Messaging, dashboard and workshop credentials             |
 | `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)  |
 | `app/SOUL.md`, `app/routines/` | Standing instructions and scheduled routines              |
-| `app/scripts/`                 | The reminders script, run with no model                   |
+| `app/scripts/`                 | The reminders script and the wake-up route's gate         |
 | `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job |
 | `app/vibe/`                    | The Mistral Vibe model provider (ACP), unused             |
 | `app/plugin-sync/`             | The Memini plugin and `vibe-acp`, pinned, and their Job   |
@@ -85,7 +85,8 @@ flowchart LR
   as a no-agent job, reads OpenTodo's timed tasks and calendar events through the
   tool gateway and prints what starts in the next half hour, each item once, into the
   Bot Chat, where the assistant passes it on in a line. Over 3 a day it holds the rest
-  for the briefing and the evening check-in. A failed run pushes on its own. Invite the
+  for the briefing and the evening check-in. Moments ([Wake-up route](#wake-up-route))
+  count against the same 3. A failed run pushes on its own. Invite the
   bot to every Matrix room you want to talk in, not just the Space.
 
 The homeserver is public on `matrix.${SECRET_DOMAIN}`, which is also its server name,
@@ -212,6 +213,197 @@ flowchart LR
 - Renovate moves the pin: a custom manager in `.renovaterc.json5` follows `main` of h-wb/skills (datasource `git-refs`) and opens a pull request that sets `SKILLS_REF` to its new head. That, like a change to `SKILL_GROUPS`, reruns the Job.
 - A routine is a skill only the assistant runs, kept beside it here; a skill other agents use goes to h-wb/skills.
 
+## Wake-up route
+
+Home Assistant tells the assistant about a moment, and the assistant offers one thing that
+fits it in the Bot Chat, or says nothing (HOMEL-47 on the board). The route is Hermes's own webhook
+platform, `moment` in `app/config.yaml` (`platforms.webhook`):
+`POST https://hermes.${SECRET_DOMAIN}/webhooks/moment` with `{kind, ...details}`, for example
+`{"kind": "scroll", "app": "<app>", "minutes": 12}`. That one path goes to the route's port,
+8644; the rest of the host stays the dashboard. Kinds are open-ended: what decides that a
+moment happened is a Home Assistant automation, kept by hand in Home Assistant.
+
+```mermaid
+sequenceDiagram
+    participant P as iPhone Shortcuts
+    participant HA as Home Assistant (edge)
+    participant E as envoy-internal (main)
+    participant H as Hermes
+    participant J as moment job
+    participant N as Bot Chat
+    P->>HA: Fire Event phone_app_opened / closed {app}, over the tailnet
+    Note over HA: an automation decides a moment happened
+    HA->>E: POST {kind, details} + secret, over the tailnet
+    E->>H: /webhooks/moment only
+    Note over H: moment-gate.py: cooldown per kind, daily budget
+    H->>J: fires the job, the moment as its context
+    J->>N: one or two sentences, or nothing
+```
+
+- **The secret** is `WEBHOOK_SECRET` in the Bitwarden item `hermes`, read into the Secret `hermes-webhook`
+  (`app/externalsecret.yaml`), which also turns the platform on; Home Assistant keeps a
+  copy in its `secrets.yaml`. Home Assistant cannot sign a body, so it sends the secret as
+  a header (`X-Gitlab-Token`, the route's `signature: gitlab`); a wrong one gets the same
+  404 as an unknown route.
+- **Who can reach it.** The pod admits envoy-internal only (its pod label). Home Assistant
+  reaches that gateway over the tailnet: main's subnet router advertises its address
+  (`TAILSCALE_ROUTES` in `network/tailscale/ks.yaml`) and the edge node accepts routes.
+  Nothing resolves internal names on the edge, so Home Assistant calls the address with
+  the host as a header and does not check the certificate; the tailnet carries it
+  encrypted.
+- **The gate**, `app/scripts/moment-gate.py`, with no model: one moment of a kind per 90
+  minutes, and the daily budget shared with the reminders (`reminders.json`, 3 a day
+  together). A moment that passes counts, even if the skill then finds nothing to offer.
+  It keeps the kind, a short slug, and only the details `app`, `place`, `mode` (names, 40
+  characters at most) and `minutes`; everything else is dropped.
+- **The run.** The route fires the `moment` job (`cron_job`, made by `routines/sync.sh`),
+  the moment as its context. The job runs the `moment` skill with nobody to approve a write,
+  so it only reads OpenTodo, and delivers its message to the Bot Chat. The assistant passes
+  it on there, where a "yes" starts the offered task's timer (`start_timer`, approved for
+  good).
+- **The log.** Each moment's message and what you answered, or your silence, is in the Bot
+  Chat; a yes is also a time entry with the note `moment: <kind>`. The
+  weekly review does not read them yet (HOMEL-52).
+
+### Setup
+
+1. In the Bitwarden item `hermes`, a field `WEBHOOK_SECRET`: a long random string.
+2. On the iPhone: Tailscale with VPN On Demand, then the Home Assistant app, signed in to
+   the edge Home Assistant, with the location, motion (activity) and Focus sensors on. On
+   the Mac, the Home Assistant app too.
+3. In Home Assistant's `secrets.yaml`, the address of main's internal gateway (the one its
+   Tailscale router advertises), the host and the secret:
+
+   ```yaml
+   hermes_moment_url: https://<internal gateway address>/webhooks/moment
+   hermes_host: hermes.<your domain>
+   hermes_webhook_secret: <WEBHOOK_SECRET from the hermes item>
+   ```
+
+4. In `configuration.yaml`, the call and the helpers the scroll automation keeps its
+   session in, then restart Home Assistant:
+
+   ```yaml
+   rest_command:
+     hermes_moment:
+       url: !secret hermes_moment_url
+       method: post
+       verify_ssl: false
+       content_type: application/json
+       headers:
+         Host: !secret hermes_host
+         X-Gitlab-Token: !secret hermes_webhook_secret
+       payload: >-
+         {{ {"kind": kind, "app": app | default(""), "minutes": minutes | default(""),
+             "place": place | default(""), "mode": mode | default("")} | to_json }}
+
+   input_datetime:
+     scroll_started:
+       name: Scroll session started
+       has_date: true
+       has_time: true
+     scroll_closed:
+       name: Scroll session last closed
+       has_date: true
+       has_time: true
+
+   input_text:
+     scroll_app:
+       name: Scroll session app
+   ```
+
+5. In Shortcuts, Automation, two personal automations on the apps to watch, each with Run
+   Immediately on and Notify When Run off:
+   - App, the apps, Is Opened. Action: Home Assistant, Fire Event, event type
+     `phone_app_opened`, event data `{"app": "<Shortcut Input>"}` (the variable, as text).
+   - The same with Is Closed and `phone_app_closed`.
+6. In Home Assistant, Settings, Automations, two new automations, each pasted in Edit in
+   YAML. The scroll moment: ten minutes in one app with no close (the same app back within
+   a minute is the same session), between 08:00 and 23:00, with no Focus on. The companion
+   apps report whether a Focus is on, not which one, so any Focus holds it.
+
+   ```yaml
+   alias: Scroll, a watched app closed
+   mode: queued
+   triggers:
+     - trigger: event
+       event_type: phone_app_closed
+   actions:
+     - action: input_datetime.set_datetime
+       target:
+         entity_id: input_datetime.scroll_closed
+       data:
+         timestamp: "{{ now().timestamp() }}"
+   ```
+
+   ```yaml
+   alias: Scroll, ten minutes in a watched app
+   mode: restart
+   triggers:
+     - trigger: event
+       event_type: phone_app_opened
+   variables:
+     app: "{{ trigger.event.data.app | default('An app', true) }}"
+     started: "{{ state_attr('input_datetime.scroll_started', 'timestamp') | float(0) }}"
+     closed: "{{ state_attr('input_datetime.scroll_closed', 'timestamp') | float(0) }}"
+     same: >-
+       {{ app == states('input_text.scroll_app')
+          and (closed < started or now().timestamp() - closed < 60) }}
+   actions:
+     - if: "{{ not same }}"
+       then:
+         - action: input_datetime.set_datetime
+           target:
+             entity_id: input_datetime.scroll_started
+           data:
+             timestamp: "{{ now().timestamp() }}"
+         - action: input_text.set_value
+           target:
+             entity_id: input_text.scroll_app
+           data:
+             value: "{{ app }}"
+     - variables:
+         since: "{{ started if same else now().timestamp() }}"
+     - wait_for_trigger:
+         - trigger: event
+           event_type: phone_app_closed
+       timeout: "{{ [0, 600 - (now().timestamp() - since)] | max | int }}"
+       continue_on_timeout: true
+     - condition: template
+       value_template: "{{ wait.trigger is none }}"
+     - condition: time
+       after: "08:00:00"
+       before: "23:00:00"
+     - condition: template
+       value_template: >-
+         {{ integration_entities('mobile_app') | select('match', 'binary_sensor\\..*_focus$')
+            | select('is_state', 'on') | list | count == 0 }}
+     - action: rest_command.hermes_moment
+       data:
+         kind: scroll
+         app: "{{ app }}"
+         minutes: "{{ ((now().timestamp() - since) / 60) | round(0) | int }}"
+   ```
+
+To try it, fire `phone_app_opened` with `{"app": "Test"}` from the developer tools and read
+the automation's trace, or call the action `rest_command.hermes_moment` with `kind: test`:
+the route answers `202` when it starts a run and `200` with `ignored` when the gate holds
+it. Another moment is another automation that calls `rest_command.hermes_moment` with its
+own `kind` and details; the skill handles kinds it does not know from their name.
+
+The tailnet policy allows everything today. Once it is tightened, with `hosts` entries for
+the three addresses, these paths need:
+
+```json
+{ "action": "accept", "src": ["edge-node"], "dst": ["internal-gateway:443"] },
+{ "action": "accept", "src": ["autogroup:member"], "dst": ["home-assistant:8123"] }
+```
+
+`edge-node` is the edge node's own tailnet address (Home Assistant runs on the node's
+network, so the call starts there), `internal-gateway` main's internal gateway, and
+`home-assistant` Home Assistant's address on the edge LAN, reached through the node's
+subnet route.
+
 ## Dashboard
 
 `https://hermes.${SECRET_DOMAIN}` on `envoy-internal`: LAN and tailnet only,
@@ -240,5 +432,6 @@ Telegram is disabled in the managed config and no ExternalSecret maps them.
 | `DASHBOARD_PASSWORD`       | Starts the dashboard (optional)                                                        |
 | `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                      |
 | `VIBE_API_KEY`             | A Mistral Vibe key (Vibe sign-in, not an API key); text models fail without it         |
+| `WEBHOOK_SECRET`           | Turns the wake-up route on and is its secret; Home Assistant keeps a copy              |
 
 The OpenCode Go key is `OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`, not here.

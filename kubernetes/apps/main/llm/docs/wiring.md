@@ -70,6 +70,8 @@ flowchart LR
     A -->|"read-only key, lookups only"| G
     A -->|"access token; end-to-end encrypted"| MX
     D -->|"password; envoy-internal only"| A
+    HA["Home hub<br/>Home Assistant, edge"]:::private
+    HA -->|"secret header; tailnet, envoy-internal, one path"| A
     A -->|"daemon password; every start asks"| GW
     A -->|"daemon password; every start asks"| PW
     classDef private fill:#fbe9cf,stroke:#9a5200,color:#17212b
@@ -90,8 +92,14 @@ flowchart LR
   Matrix IDs on its allow list; approvals are answered with a reaction (not checked). It only answers:
   nothing scheduled goes there (the Hermex bot chat gets it). Telegram is switched off, and the pod's network rules allow
   no destination on the internet.
-- Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in; the only
-  inbound connection the pod's rules allow. The iOS apps use the same address.
+- Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in. The iOS apps
+  use the same address. Envoy-internal is the only way in the pod's rules allow.
+- Wake-up route: one path of the same host, `/webhooks/moment`, goes to Hermes's webhook
+  platform instead. Home Assistant on the edge calls it over the tailnet with a shared
+  secret (`WEBHOOK_SECRET` in Bitwarden `hermes`) when one of its automations, kept by hand there,
+  sees a moment (`{kind, ...details}`, such as ten minutes in a phone app). A no-model gate
+  holds each kind for 90 minutes and keeps the daily budget; the route fires the `moment`
+  job, which delivers to the Hermex bot chat ([hermes](../hermes/README.md#wake-up-route)).
 - Key: `hermes-private`, six trusted models. Text is GLM 5.3 on OpenCode Go, the one
   Go model on the key (zero retention, [Hermes](../hermes/README.md#model)); the rest are
   Mistral's API: GLM 5.3 (the fallback when Go fails), Medium, Small, Large 4, which also
@@ -123,7 +131,7 @@ flowchart LR
 - Routines: skills in `hermes/app/routines/`, mounted read-only. One whose
   front matter has a schedule gets a job when the pod starts, on Toronto time,
   delivered in the Hermex bot chat. The reminders go there every half hour from
-  08:00 to 21:30 (a script with no model, at most three a day).
+  08:00 to 21:30 (a script with no model, at most three a day with the moments).
   The briefing at 07:00 (with yesterday's location questions), the evening
   check-in at 21:30, which closes the day, and the weekly review on Sunday at
   18:00 are nudges into the Hermex bot chat, where the assistant runs them and
@@ -133,10 +141,10 @@ flowchart LR
   `task-followup` skill then acts on the tasks. Ask "now" or "what's next" and
   the `now` skill answers in a few lines: where you are, the next event, what is
   open today, and any workshop agent waiting on you. It cannot see your screen yet.
-- A scheduled run has nobody to ask, so a call that needs a yes is refused.
-  The OpenTodo task, focus and habit writes and the location review's day pass
-  are approved for good, so a scheduled run can make them; the other routines are
-  written to read only, which is an instruction and not a lock.
+- A scheduled or webhook run has nobody to ask, so a call that needs a yes is refused.
+  The OpenTodo task, focus, habit and timer writes and the location review's day pass
+  are approved for good, so such a run can make them; the other routines and the
+  moment skill are written to read only, which is an instruction and not a lock.
 - Documentation: the shared `handbook` skill says how to find the one page
   that answers, and it reads pages from git through the GitHub tool. It holds
   no copy.
