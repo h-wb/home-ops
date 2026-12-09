@@ -130,8 +130,8 @@ spec:
             {
               "title": {{ if $ns }}{{ printf "%s · %s" $a.labels.alertname $ns | toJSON }}{{ else }}{{ $a.labels.alertname | toJSON }}{{ end }},
               "description": {{ include "alert-card-description" . | toJSON }},
-              "project_id": "925abd6b-3678-8070-817f-4a0fdb6fb146",
-              "section_id": "ac489431-8a59-885e-a733-7f60f655293d",
+              "project_id": "f73f17c5-32bd-4e4e-8226-759e0230788e",
+              "section_id": "1c6165f7-23bd-829a-9d61-e8e3e7990b7b",
               "priority": {{ if eq $sev "critical" }}1{{ else }}2{{ end }}
             }
         # OpenTodo card moved to In progress -> an agent. Unsigned: the agent checks the card.
@@ -139,10 +139,10 @@ spec:
           target: paseo-general
           whenExpr: >-
             payload.event == "task.updated"
-            && payload.data.task.project_id == "925abd6b-3678-8070-817f-4a0fdb6fb146"
+            && payload.data.task.project_id == "f73f17c5-32bd-4e4e-8226-759e0230788e"
             && payload.data.task.id.matches('^[0-9a-f-]{36}$')
             && has(payload.changes.section_id)
-            && payload.changes.section_id.to == "6e9eb195-17b2-87aa-8769-b11a29499fe5"
+            && payload.changes.section_id.to == "1022f6fe-114b-83b8-a7e1-6125d4ddcf72"
           message: |-
             {
               "jsonrpc": "2.0",
