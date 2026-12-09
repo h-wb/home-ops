@@ -32,6 +32,69 @@ spec:
             - search_tasks
             - list_projects
             - list_workspaces
+        # The owner's own OpenTodo (agent token). Every tool but trash_tasks, trash_note,
+        # trash_routine, archive_projects and remove_reminders: nothing here removes or
+        # hides anything, so an injected instruction can at worst edit, which history
+        # puts back. OpenTodo has no sharing tools. An allowlist: a tool a newer OpenTodo
+        # adds stays hidden until it is listed here (tools from docs/mcp.md of v1.17.2).
+        - workload: opentodo
+          filter:
+            # Read
+            - list_projects
+            - list_tasks
+            - get_task
+            - search_tasks
+            - list_notes
+            - search_notes
+            - get_note
+            - list_habits
+            - get_habit
+            - today_summary
+            - list_icons
+            - list_workspaces
+            - list_time_entries
+            - list_frames
+            - find_free_time
+            - list_calendar_events
+            - list_routines
+            - get_routine
+            - list_routine_runs
+            - get_routine_run
+            - list_objectives
+            - list_slots
+            # Write
+            - create_tasks
+            - update_tasks
+            - complete_tasks
+            - reopen_tasks
+            - move_tasks
+            - schedule_tasks
+            - create_project
+            - update_project
+            - set_favourite
+            - create_sections
+            - update_sections
+            - reorder_sections
+            - create_label
+            - update_labels
+            - add_comment
+            - add_reminders
+            - update_reminders
+            - start_timer
+            - stop_timer
+            - log_habit
+            - set_today_focus
+            - log_time
+            - update_time_entries
+            - create_note
+            - update_note
+            - append_to_note
+            - note_to_task
+            - create_routine
+            - update_routine
+            - set_routine_enabled
+            - run_routine
+            - update_calendar_event
         - workload: github
           filter:
             - get_file_contents

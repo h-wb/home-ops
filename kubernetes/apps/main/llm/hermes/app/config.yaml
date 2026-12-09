@@ -70,7 +70,7 @@ approvals:
 # "Always" answers from chat, per server/tool: mcp:<server>/<tool>. The tools
 # gateway is untrusted (below), so these OpenTodo task, focus and habit writes run
 # without asking, and so does running a routine the user saved (its steps are theirs);
-# trashing, projects, labels, notes, making or changing a routine, events and every
+# projects, labels, notes, making or changing a routine, events and every
 # other server still ask.
 command_allowlist:
   - "mcp:tools/opentodo_create_tasks"
