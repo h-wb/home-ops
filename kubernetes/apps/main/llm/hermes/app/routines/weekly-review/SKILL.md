@@ -2,7 +2,6 @@
 name: weekly-review
 description: Send the weekly review (wins, hours per area against the budget, inbox, overdue, carried over, waiting, each active project's next step, the next seven days, one idea from the vault, one saved bookmark to try, tasks that could be parked). Use when the weekly-review routine runs or when asked for the weekly review.
 metadata:
-  room: bot
   schedule: "0 18 * * 0"
 ---
 

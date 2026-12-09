@@ -87,8 +87,8 @@ flowchart LR
 - Matrix: the only messaging app. The bot is on our own homeserver
   (`default/continuwuity`), reached in-cluster; the homeserver, not the pod,
   federates with Beeper. It requires end-to-end encryption and answers the
-  Matrix IDs on its allow list; approvals are answered with a reaction (not checked). Routines deliver to
-  the room each names: Now (the only one that buzzes), Daily or Homelab. Telegram is switched off, and the pod's network rules allow
+  Matrix IDs on its allow list; approvals are answered with a reaction (not checked). It only answers:
+  nothing scheduled goes there (the Hermex bot chat gets it). Telegram is switched off, and the pod's network rules allow
   no destination on the internet.
 - Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in; the only
   inbound connection the pod's rules allow. The iOS apps use the same address.
@@ -122,8 +122,8 @@ flowchart LR
   workshops' one. General memory it can only read.
 - Routines: skills in `hermes/app/routines/`, mounted read-only. One whose
   front matter has a schedule gets a job when the pod starts, on Toronto time,
-  delivered on Matrix or in the Hermex bot chat. The reminders go to Now every
-  half hour from 08:00 to 21:30 (a script with no model, at most three a day).
+  delivered in the Hermex bot chat. The reminders go there every half hour from
+  08:00 to 21:30 (a script with no model, at most three a day).
   The briefing at 07:00 (with yesterday's location questions), the evening
   check-in at 21:30, which closes the day, and the weekly review on Sunday at
   18:00 are nudges into the Hermex bot chat, where the assistant runs them and

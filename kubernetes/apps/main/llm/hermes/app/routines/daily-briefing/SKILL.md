@@ -2,7 +2,6 @@
 name: daily-briefing
 description: Write the morning briefing (today's tasks and events, every overdue task, this week's planned tasks, the chores, a proposed focus, your steps that are ready on the build board, one old undated task to settle, yesterday's location questions). Use when the daily-briefing routine runs or when asked for the briefing.
 metadata:
-  room: bot
   schedule: "0 7 * * *"
 ---
 

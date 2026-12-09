@@ -386,10 +386,12 @@ class HermesIsPrivateOnly(unittest.TestCase):
         routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
         self.assertNotIn("${", routines["data"]["sync.sh"])  # Flux would substitute it
         # Every skill is named after its file, and every folder in the repo is shipped. One with
-        # a schedule runs through LiteLLM on a model the assistant's key allows; one in the
-        # bot chat is a nudge there, answered on the chat's own model.
-        self.assertIn("--provider litellm ", routines["data"]["sync.sh"])
-        allowed = next(d for d in self.docs if d["kind"] == "LiteLLMVirtualKey")["spec"]["models"]
+        # a schedule is a model-free nudge into the Hermex bot chat, answered on the chat's model.
+        # Everything scheduled goes there: Matrix only answers.
+        sync_sh = routines["data"]["sync.sh"]
+        self.assertNotIn("--deliver matrix", sync_sh)
+        self.assertNotIn("--provider", sync_sh)
+        self.assertEqual(2, sync_sh.count("--deliver bot-chat"))
         folder = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
         skills = {key[:-3]: text for key, text in routines["data"].items() if key.endswith(".md")}
         self.assertEqual({d.name for d in folder.iterdir() if d.is_dir()}, set(skills))
@@ -398,15 +400,11 @@ class HermesIsPrivateOnly(unittest.TestCase):
             front = yaml_text(text.split("\n---\n")[0])
             self.assertEqual(name, front["name"])
             if "metadata" in front:
-                if front["metadata"].get("room") == "bot":
-                    self.assertNotIn("model", front["metadata"], name)
-                else:
-                    self.assertIn(front["metadata"]["model"], allowed, name)
+                self.assertEqual({"schedule"}, set(front["metadata"]), name)
                 self.assertRegex(front["metadata"]["schedule"], r"^\S+ \S+ \S+ \S+ \S+$", name)
-                scheduled.append((name, front["metadata"].get("room")))
-        # The rituals run in the Hermex bot chat, on its model; the briefing runs the location review.
-        self.assertEqual({("daily-briefing", "bot"), ("evening-checkin", "bot"), ("weekly-review", "bot")},
-                         {s for s in scheduled if s[0] in {"daily-briefing", "evening-checkin", "weekly-review", "location-review"}})
+                scheduled.append(name)
+        # The rituals; the briefing runs the location review.
+        self.assertEqual({"daily-briefing", "evening-checkin", "weekly-review"}, set(scheduled))
 
     def test_shared_skills_are_declared_synced_pinned_and_read_only(self):
         # The skill groups the assistant takes, from h-wb/skills, reach the pod the
