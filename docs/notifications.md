@@ -24,9 +24,9 @@ flowchart LR
         arr[Sonarr, Radarr] --> ch[Chaski]
         ot[OpenTodo reminders] -->|webhook channel| ch
     end
-    am --> po[Pushover]
+    am -->|Alerts app| po[Pushover]
     am -->|warning, error, critical| board[Chaski → OpenTodo Alerts board]
-    ch --> po
+    ch -->|Media and Tasks apps| po
 ```
 
 | Severity          | Sent by                 | Pushover                  | Alerts board |
@@ -37,6 +37,7 @@ flowchart LR
 | none              | Watchdog, InfoInhibitor | no (heartbeat, blackhole) | no           |
 
 - Alertmanager's routes: `kubernetes/apps/main/observability/kube-prometheus-stack/app/alertmanagerconfig.yaml`. Gatus's rules sit next to its config (`observability/gatus/app/prometheusrule.yaml`); Flux's Provider and Alert are the `components/common/alerts` Component.
-- Chaski's routes: `kubernetes/apps/main/default/chaski/app/helmrelease.yaml`. Every Pushover message from Chaski uses the `pushover` target, the same Pushover application as Alertmanager.
+- Chaski's routes: `kubernetes/apps/main/default/chaski/app/helmrelease.yaml`.
+- Pushover groups messages by application, one per kind: Alerts (Alertmanager), Media (Chaski's `pushover-media`: Sonarr, Radarr) and Tasks (`pushover-tasks`: OpenTodo). A new kind of event gets its own application and target; its token goes in the `pushover` Bitwarden item.
 - The alerts board and its agent: [flow G](../kubernetes/apps/main/llm/docs/flows.md#g-a-homelab-alert).
 - The assistant's own messages (Matrix) are neither: it is the voice that talks to you, not an alert.
