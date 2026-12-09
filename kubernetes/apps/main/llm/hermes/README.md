@@ -108,7 +108,8 @@ run there: the briefing, the evening check-in, which closes the day, and the wee
 Each is a card (the genui plugin draws ` ```ui ` blocks), its questions answered by taps,
 one reply per card. The briefing carries yesterday's location questions
 (`location-review`), drawn as a second card after it: a map of the day, a tab per
-moment with its own map, and a send button. Matrix keeps what must buzz, in Now: reminders and moments. OpenTodo's
+moment with its own map, and a send button. The evening check-in adds today's, if
+any: those answers are saved and applied the next morning, once the day has settled. Matrix keeps what must buzz, in Now: reminders and moments. OpenTodo's
 own notifications are off, so the assistant is the one voice.
 
 The card format is in `app/SOUL.md` ("Paseo cards"); a routine without

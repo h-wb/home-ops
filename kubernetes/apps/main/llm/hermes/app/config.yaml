@@ -90,6 +90,10 @@ command_allowlist:
   # spellings: the gateway's name has a hyphen, the tool's name here does not.
   - "mcp:tools/dawarich-ops_day_auto"
   - "mcp:tools/dawarich_ops_day_auto"
+  # Saving the user's answers about today for that pass: a file beside the
+  # backups, nothing written to Dawarich.
+  - "mcp:tools/dawarich-ops_day_save"
+  - "mcp:tools/dawarich_ops_day_save"
   # Saving a link to Karakeep: adds a bookmark, changes nothing that exists.
   # Edits, tags and deletes still ask. Both spellings, as above.
   - "mcp:tools/karakeep_create-bookmark"
