@@ -46,3 +46,7 @@ second half needs two owner settings, both under **Settings → Integrations →
 **Allow private network targets** on, and a webhook to
 `http://chaski.default.svc.cluster.local:8080/hooks/alert-start` for `task.updated` on the
 Alerts project. `networkpolicy.yaml` lets the pod reach Chaski.
+
+## Reminders on the phone
+
+Reminders reach Pushover through Chaski ([notifications](../../../../../docs/notifications.md)): a **Webhook** delivery channel (Settings → Notifications → Delivery channels) to `http://chaski.default.svc.cluster.local:8080/hooks/opentodo`, with the events you want on the phone.

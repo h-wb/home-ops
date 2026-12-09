@@ -20,7 +20,7 @@ spec:
           name: chaski-secret
     config:
       targets:
-        arr:
+        pushover:
           apprise:
             url: pover://{{ env "PUSHOVER_USER_KEY" }}@{{ env "PUSHOVER_TOKEN" }}
         # Alerts board (HOMEL-58)
@@ -69,7 +69,7 @@ spec:
         #   sonarr-download  -> http://chaski.default.svc.cluster.local:8080/hooks/sonarr-download    (On Import, On Upgrade)
         #   sonarr-manual    -> http://chaski.default.svc.cluster.local:8080/hooks/sonarr-manual       (On Manual Interaction Required)
         radarr-download:
-          target: arr
+          target: pushover
           title: Movie {{ if .payload.isUpgrade }}Upgraded{{ else }}Added{{ end }}
           message: |-
             <b>{{ .payload.movie.title }} ({{ .payload.movie.year }})</b>
@@ -82,7 +82,7 @@ spec:
             url_title: View Movie
           whenExpr: payload.eventType == "Download"
         radarr-manual:
-          target: arr
+          target: pushover
           title: Movie Requires Manual Interaction
           message: |-
             <b>{{ .payload.movie.title }} ({{ .payload.movie.year }})</b>
@@ -94,7 +94,7 @@ spec:
             url_title: View Queue
           whenExpr: payload.eventType == "ManualInteractionRequired"
         sonarr-download:
-          target: arr
+          target: pushover
           title: Episode {{ if .payload.isUpgrade }}Upgraded{{ else }}Added{{ end }}
           message: |-
             <b>{{ .payload.series.title }} ({{ printf "S%02dE%02d" (toInt (index .payload.episodes 0).seasonNumber) (toInt (index .payload.episodes 0).episodeNumber) }})</b>
@@ -107,7 +107,7 @@ spec:
             url_title: View Series
           whenExpr: payload.eventType == "Download"
         sonarr-manual:
-          target: arr
+          target: pushover
           title: Episode Requires Manual Interaction
           message: |-
             <b>{{ .payload.series.title }}</b>
@@ -118,6 +118,16 @@ spec:
             url: "{{ .payload.applicationUrl }}/activity/queue"
             url_title: View Queue
           whenExpr: payload.eventType == "ManualInteractionRequired"
+        # OpenTodo's webhook channel (reminders, assignments, mentions) -> Pushover
+        opentodo:
+          target: pushover
+          whenExpr: has(payload.event)
+          title: '{{ .payload.title | default "OpenTodo" }}'
+          message: "{{ .payload.body | default .payload.message }}"
+          params:
+            priority: '{{ if eq .payload.event "reminder" }}normal{{ else }}low{{ end }}'
+            url: "{{ .payload.url }}"
+            url_title: Open task
         # Alertmanager -> a card in Firing; Idempotency-Key dedupes repeats.
         alerts:
           target: opentodo-alerts
