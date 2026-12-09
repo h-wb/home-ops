@@ -30,11 +30,8 @@ spec:
           - name: severity
             value: warning|critical
             matchType: =~
+      # Everything else, as the root receiver did before the route above
       - receiver: pushover
-        matchers:
-          - name: severity
-            value: critical
-            matchType: =
     groupBy:
       - alertname
       - cluster
