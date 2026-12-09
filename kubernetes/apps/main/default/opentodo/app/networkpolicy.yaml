@@ -1,9 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
-# The `egress: internet` label allows only the internet; this adds the one in-cluster
-# target OpenTodo's webhooks need: Chaski's `alert-start` route, which starts an agent
-# when a card on the Alerts board moves to In progress (HOMEL-58). Webhooks to private
-# targets also need Settings → Integrations → Webhooks → Allow private network targets.
+# Webhooks to Chaski (alerts board, HOMEL-58)
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

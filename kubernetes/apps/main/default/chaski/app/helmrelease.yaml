@@ -23,8 +23,7 @@ spec:
         arr:
           apprise:
             url: pover://{{ env "PUSHOVER_USER_KEY" }}@{{ env "PUSHOVER_TOKEN" }}
-        # HOMEL-58: alerts become cards on the OpenTodo Alerts board (Build workspace),
-        # and a card moved to In progress starts an agent in the general workshop.
+        # Alerts board (HOMEL-58)
         opentodo-alerts:
           http:
             url: http://opentodo.default.svc.cluster.local:8080/api/v1/tasks
@@ -118,9 +117,7 @@ spec:
             url: "{{ .payload.applicationUrl }}/activity/queue"
             url_title: View Queue
           whenExpr: payload.eventType == "ManualInteractionRequired"
-        # Alertmanager (receiver `opentodo`, one alert per message) -> a card in Firing.
-        # Idempotency-Key from the fingerprint and start time: a repeat returns the
-        # existing card, and the same alert firing again later gets a new one.
+        # Alertmanager -> a card in Firing; Idempotency-Key dedupes repeats.
         alerts:
           target: opentodo-alerts
           whenExpr: payload.status == "firing" && size(payload.alerts) > 0
@@ -137,10 +134,7 @@ spec:
               "section_id": "ac489431-8a59-885e-a733-7f60f655293d",
               "priority": {{ if eq $sev "critical" }}1{{ else }}2{{ end }}
             }
-        # OpenTodo webhook (owner account, project Alerts, event task.updated) -> an
-        # agent when a card moves into In progress. Chaski's hmac check cannot match
-        # OpenTodo's signature (it signs "<timestamp>.<body>"), so the prompt carries
-        # only the card id and the agent first checks the card itself.
+        # OpenTodo card moved to In progress -> an agent. Unsigned: the agent checks the card.
         alert-start:
           target: paseo-general
           whenExpr: >-

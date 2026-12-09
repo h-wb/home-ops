@@ -21,9 +21,7 @@ spec:
           - name: alertname
             value: Watchdog
             matchType: =
-      # Every warning and critical alert, one at a time, also becomes a card on
-      # the OpenTodo Alerts board through Chaski (default/chaski, route `alerts`).
-      # `continue` lets the routes below still page through Pushover.
+      # Alerts board in OpenTodo, via Chaski (HOMEL-58)
       - receiver: opentodo
         continue: true
         groupBy:
@@ -61,8 +59,6 @@ spec:
     - name: blackhole
     - name: opentodo
       webhookConfigs:
-        # Chaski cannot find a card again, so resolved alerts are not sent: the
-        # agent checks whether the alert still fires when a card is started.
         - url: http://chaski.default.svc.cluster.local:8080/hooks/alerts
           sendResolved: false
     - name: heartbeat
