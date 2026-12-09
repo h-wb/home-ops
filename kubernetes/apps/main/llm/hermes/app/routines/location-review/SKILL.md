@@ -217,6 +217,10 @@ looks like.
   `stop` to add that stay; the leg is then built and its mode asked, and
   `day_change` `mode` sets it. A ride shows in the app as long as its track
   exists, whatever the timeline says.
-- Only hours with no point at all, or a ride that changed mode halfway that
-  `day_change` cannot split, need the workshop (`dawarich-reconstruct-day`
-  or `dawarich-fix-day`). Say so plainly and leave the day as it is.
+- A ride that changed mode halfway is answered as it was said, on its
+  leg: `leg 23:31: walked to the stop, then the streetcar`. The plan cuts
+  a walk and a ride where the pace changes; two rides need the time it
+  changed (`bike then streetcar at 23:06`). Read the plan it prints before
+  applying.
+- Only hours with no point at all need the workshop
+  (`dawarich-reconstruct-day`). Say so plainly and leave the day as it is.
