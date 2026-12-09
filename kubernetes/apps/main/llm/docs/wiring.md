@@ -99,9 +99,10 @@ flowchart LR
 - Its gateway serves the private catalogue without the search step: Hermes
   searches tools itself, and a call to any tool not marked read-only waits for
   your yes.
-- The board (Orbit) is general: the gateway lists its read-only task tools
-  only, so the assistant reads your ready steps for the briefing and cannot
-  write a task or read a document there. Build work you tell it, it drafts for
+- The board (OpenTodo's Build workspace) is general: the gateway lists the
+  build account's read tools only, and the assistant's own OpenTodo tools are
+  told never to write there, so it reads your ready steps for the briefing and
+  writes nothing on the board. Build work you tell it, it drafts for
   you to add.
 - Some servers mark no tool read-only (arr, kubesearch and overseerr when last counted, not
   checked again), so even their lookups ask until you approve a tool for good. Tools approved

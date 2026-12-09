@@ -47,25 +47,18 @@ The assistant has a third endpoint on the private side, `vmcp-mcp-assistant`: th
 same catalogue without the search optimizer, because Hermes searches tools itself
 and decides per tool name whether to ask first.
 
-The private gateways serve the whole catalogue but one part: the build board
-(Orbit). It is general, so information may flow from it to the private side and
-never back. Orbit enforces it: one entry, `orbit`, and each gateway picks the
-token it sends (`mcp-servers/orbit/externalauthconfig.yaml`). The private
-gateways send a token that can only read tasks (Bitwarden item `toolhive`, field
-`ORBIT_READ_TOKEN`) and never mount the writing one. They also list only its
-read-only task tools (`orbit_get_task`, `orbit_list_tasks`,
-`orbit_list_task_statuses`, `orbit_list_labels`, `orbit_get_me`), a second
-layer in `toolhive/config/`. The general gateway sends the writing token and
-lists all of it.
-
-Until 2026-12-22 one outcome of the board, `HOMEL-43`, is piloted in OpenTodo's
-`Build` workspace. The general gateway reaches it through `opentodo-build`, OpenTodo
-signed in as a separate build account that is a member of that workspace only
-(Bitwarden item `toolhive`, field `OPENTODO_BUILD_TOKEN`); the private gateways list
-that entry's read tools only. The assistant's own OpenTodo token sees every workspace
-of the owner, Build included, so there the rule that it never writes the board is an
-instruction in `SOUL.md`, not a token. Whether that is enough is one of the pilot's
-questions.
+The private gateways serve the whole catalogue but one part: the build board,
+OpenTodo's `Build` workspace. It is general, so information may flow from it to
+the private side and never back. The board is reached through `opentodo-build`,
+OpenTodo signed in as a separate build account that is a member of the board's
+projects only, so it sees nothing of the owner's personal tasks (Bitwarden item
+`toolhive`, field `OPENTODO_BUILD_TOKEN`). The general gateway lists all of its
+tools; the private gateways list its read tools only (`get_task`, `list_tasks`,
+`search_tasks`, `list_projects`, `list_workspaces`, in `toolhive/config/`). The
+assistant's own OpenTodo token sees every workspace of the owner, Build included,
+so there the rule that it never writes the board is an instruction in `SOUL.md`,
+not a token. Orbit held the board until 2026-12-09 (HOMEL-199); its app stays
+deployed, off every gateway.
 
 ToolHive's gateways take callers anonymously, so who reaches each one is the
 boundary. In-cluster clients (Hermes, Paseo) call the service with no
@@ -173,7 +166,7 @@ Agent Skills format), kept in git, so every agent here can read it.
 | Facts about one repo                  | That repo's `AGENTS.md`       | Whoever opens the repo                                         |
 | A procedure for one repo              | That repo's `.agents/skills/` | Whoever opens the repo                                         |
 | The assistant's routines and skills   | `hermes/app/routines/`        | The assistant                                                  |
-| The build's tasks                     | The board, Orbit              | Every agent; the private side reads it and never writes it     |
+| The build's tasks                     | The board, OpenTodo's Build   | Every agent; the private side reads it and never writes it     |
 | The assistant's standing instructions | `hermes/app/SOUL.md`          | The assistant, in every chat                                   |
 | What is deployed, and this table      | This file                     | You; the assistant, through the `handbook` skill               |
 | Why it is built this way              | The handbook's `Decisions/`   | You; the assistant, through the `handbook` skill               |
