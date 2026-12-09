@@ -31,6 +31,22 @@ every other bookmark. The flow removes every other tag except `transcribed` and
 `needs transcript`. Hermes brings bookmarks back by topic, in routines and in the
 weekly review (`llm/hermes/app/SOUL.md`, "Bookmarks").
 
+## Pages behind a login
+
+Reddit shows a logged-out crawler a login page, so the bookmark got a wrong summary
+and no tags. The crawler now sends a Reddit session cookie (`BROWSER_COOKIE_PATH`).
+
+- The `REDDIT_SESSION` field of the Bitwarden `karakeep` item holds the value of the
+  `reddit_session` cookie from a logged-in browser. The `karakeep-cookies`
+  ExternalSecret turns it into `/cookies/cookies.json`.
+- The session ends when you log out or change your password, and Reddit expires it
+  after a few months. The crawler then gets the login page again: copy the new value
+  into the field, and the pod restarts on its own.
+- Karakeep sends these cookies for every user of the instance.
+- Reddit's API and its public JSON and RSS feeds don't help: new API apps need
+  Reddit's approval since November 2025, and from the cluster the JSON returned 403,
+  the RSS 404 and then 429 (tested 2026-12-09).
+
 ## Reels and short videos
 
 Instagram, TikTok and YouTube Shorts pages give the crawler nothing to read, so an

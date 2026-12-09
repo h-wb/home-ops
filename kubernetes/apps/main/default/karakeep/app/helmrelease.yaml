@@ -35,6 +35,7 @@ spec:
               CRAWLER_VIDEO_DOWNLOAD_ON_DEMAND: true
               # Webhooks to the in-cluster n8n (reel transcripts) pass the SSRF guard.
               CRAWLER_ALLOWED_INTERNAL_HOSTNAMES: n8n.automation.svc.cluster.local
+              BROWSER_COOKIE_PATH: /cookies/cookies.json
               # AI tagging/summaries through LiteLLM on the ChatGPT Plus subscription
               # (gpt-6-luna, the light tier): bookmarks are allowed to go to a cloud
               # model. Embeddings use the in-cluster `embed`.
@@ -201,6 +202,14 @@ spec:
                   - port: "8080"
                     protocol: TCP
     persistence:
+      cookies:
+        type: secret
+        name: karakeep-cookies
+        advancedMounts:
+          karakeep:
+            app:
+              - path: /cookies
+                readOnly: true
       data:
         existingClaim: karakeep
         advancedMounts:
