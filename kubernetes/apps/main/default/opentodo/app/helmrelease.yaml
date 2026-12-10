@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/opentodoapp/opentodo
-              tag: 1.17.2@sha256:c1ee302be16197e44b897b1c0ccfbface5820b86a60439850a6247c3cd786d90
+              tag: 1.18.0@sha256:3eaafae612956e48d76264777ebbf210604e297e9b7816ac1c6057086a73e62f
             env:
               OPENTODO_ADDR: :8080
               OPENTODO_DATA_DIR: /data
