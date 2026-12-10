@@ -17,7 +17,7 @@ machine:
   install:
     diskSelector:
       model: QEMU HARDDISK
-    image: factory.talos.dev/metal-installer/8749f901226c7d7aaf15258fff026f84c0a6db306a70c95af8653b2b11ade74f:v1.15.0-beta.1
+    image: factory.talos.dev/metal-installer/8749f901226c7d7aaf15258fff026f84c0a6db306a70c95af8653b2b11ade74f:v1.15.0-rc.0
     wipe: false
   network:
     hostname: edge
