@@ -70,13 +70,13 @@ pick one in the model picker; an agent that delegates reads the notes
 (`list_profiles`) and launches the worker that fits. They are declared in
 `paseo.json` (`daemon.agentProfiles`):
 
-| Profile     | For                                                       | General                        | Private                            |
-| ----------- | --------------------------------------------------------- | ------------------------------ | ---------------------------------- |
-| Orchestrate | A change of more than one step: plans, delegates, decides | Claude Code, Fable, auto mode  | None                               |
-| Plan        | Hard design or debugging questions; no edits              | Claude Code, Opus, plan mode   | OpenCode, Kimi K3.1 Pro, plan mode |
-| Explore     | Where and how is X: paths and line numbers; no edits      | OpenCode, GPT Terra, plan mode | None                               |
-| Build       | A well-specified change                                   | OpenCode, GPT Sol              | OpenCode, Kimi K3.1 Pro            |
-| Review      | An independent read of a diff or plan; no edits           | OpenCode, GLM, plan mode       | OpenCode, GLM, plan mode           |
+| Profile     | For                                                       | General                             | Private                            |
+| ----------- | --------------------------------------------------------- | ----------------------------------- | ---------------------------------- |
+| Orchestrate | A change of more than one step: plans, delegates, decides | Claude Code, Fable, auto mode       | None                               |
+| Plan        | Hard design or debugging questions; no edits              | Claude Code, Opus, plan mode        | OpenCode, Kimi K3.1 Pro, plan mode |
+| Explore     | Where and how is X: paths and line numbers; no edits      | OpenCode, DeepSeek Flash, plan mode | None                               |
+| Build       | A well-specified change                                   | OpenCode, GPT Sol                   | OpenCode, Kimi K3.1 Pro            |
+| Review      | An independent read of a diff or plan; no edits           | OpenCode, GLM, plan mode            | OpenCode, GLM, plan mode           |
 
 Plan mode is the read-only one in both agents.
 
@@ -91,7 +91,7 @@ Plan mode is the read-only one in both agents.
   `coordinator` on the ChatGPT subscription.
 - The Claude subscription carries Orchestrate and Plan only. When its window
   is used up, OpenCode's `coordinator` mode is the same idea in one agent: GPT
-  Sol, with its own explorer (GPT Terra) and reviewer (GLM).
+  Sol, with its own explorer (DeepSeek Flash) and reviewer (GLM).
 - Each general profile's note ends with a fallback, a provider, model and mode on
   the other subscription or API, for when its own is at a limit. The
   `orchestrate` skill starts the same prompt there once. Private has none: its

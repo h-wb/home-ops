@@ -40,9 +40,10 @@
         "id": "explore",
         "name": "Explore",
         "provider": "opencode",
-        "model": "litellm/chatgpt/gpt-6.1-terra",
+        "model": "litellm/opencode-go/deepseek-v4.1-flash",
         "modeId": "plan",
-        "notes": "Where and how is X: finds the code and reports paths and line numbers. Cheap: GPT-6.1 Terra, the light ChatGPT tier. Makes no edits. Not for design questions: use Plan."
+        "thinkingOptionId": "low",
+        "notes": "Where and how is X: finds the code and reports paths and line numbers. Cheap: DeepSeek V4.1 Flash on OpenCode Go, so bulk reading stays off the ChatGPT quota. Makes no edits. Not for design questions: use Plan. Fallback when Go is out: `opencode/litellm/chatgpt/gpt-6.1-terra`, mode `plan`."
       },
       {
         "id": "build",

@@ -202,8 +202,8 @@ flowchart LR
     classDef outside fill:#fbfcfd,stroke:#17212b,color:#17212b
 ```
 
-- Roles today: coordinator, build, plan and explorer on ChatGPT (Sol, Terra); the
-  reviewer on GLM 5.3 on Go; the small model on DeepSeek V4.1 Flash on Go.
+- Roles today: coordinator, build and plan on ChatGPT (Sol, Terra); explorer and the
+  small model on DeepSeek V4.1 Flash on Go; the reviewer on GLM 5.3 on Go.
 - The pod also holds a key for OpenCode's own hosted models. No profile or mode uses them.
 
 ## OpenCode in the private workshop
