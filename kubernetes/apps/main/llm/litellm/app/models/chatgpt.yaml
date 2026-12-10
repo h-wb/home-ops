@@ -105,20 +105,17 @@ spec:
     supportsFunctionCalling: true
     supportsPromptCaching: true
 ---
-# Luna with reasoning effort pinned to max, for kritika's reviews: the light tier is
-# noticeably stronger at max effort than at its default, at the cost of slower answers
-# and more output tokens. A separate alias so karakeep's tagging stays on plain Luna.
-# When Luna's subscription quota is out, the router falls back to
-# mistral/mistral-large-4 (routerSettings.fallbacks in ../litellmproxy.yaml).
+# Luna at a pinned reasoning effort, for kritika's reviews: high for most pull requests,
+# medium for Renovate's (kritika's review.agents picks). Separate aliases so karakeep's
+# tagging stays on plain Luna. No fallback: out of quota, reviews wait for the reset.
 # `extra_body` is merged onto the request after the provider's parameter filtering,
-# which would strip a bare `reasoning_effort`. It is a default: a caller that sends
-# its own effort wins.
+# which would strip a bare `reasoning_effort` (what kritika's own `effort` sends).
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:
-  name: chatgpt-gpt-6-luna-max
+  name: chatgpt-gpt-6-luna-high
 spec:
-  modelName: chatgpt/gpt-6-luna-max
+  modelName: chatgpt/gpt-6-luna-high
   proxyRef: litellm
   params:
     model: chatgpt/gpt-6-luna
@@ -127,7 +124,30 @@ spec:
         - temperature
       extra_body:
         reasoning:
-          effort: max
+          effort: high
+  info:
+    mode: responses
+    maxInputTokens: 272000
+    maxOutputTokens: 128000
+    supportsVision: true
+    supportsFunctionCalling: true
+    supportsPromptCaching: true
+---
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: chatgpt-gpt-6-luna-medium
+spec:
+  modelName: chatgpt/gpt-6-luna-medium
+  proxyRef: litellm
+  params:
+    model: chatgpt/gpt-6-luna
+    additional:
+      additional_drop_params:
+        - temperature
+      extra_body:
+        reasoning:
+          effort: medium
   info:
     mode: responses
     maxInputTokens: 272000
