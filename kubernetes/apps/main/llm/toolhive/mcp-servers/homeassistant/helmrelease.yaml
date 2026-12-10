@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/homeassistant-ai/ha-mcp
-              tag: 9.3.0@sha256:8da893a58da84be7c6e2a8057dfac4fc74821bc5bf17676b5223e439e914db2b
+              tag: 9.5.0@sha256:ac52bdc92f4b4c88f5aff85f5e1660860823d3486147f82b6726ea9b9d06cbe6
             command: ["ha-mcp-web"]
             env:
               HOMEASSISTANT_URL: http://192.168.18.77:8123
