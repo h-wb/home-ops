@@ -28,3 +28,13 @@ spec:
               Flux instance {{ $labels.name }} is not ready
           labels:
             severity: critical
+
+        - alert: FluxSourceNotReady
+          expr: |-
+            flux_resource_info{kind=~"GitRepository|OCIRepository|HelmRepository|HelmChart", ready="False", suspended="False"}
+          for: 30m
+          annotations:
+            summary: >-
+              {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been ready for 30 minutes
+          labels:
+            severity: warning
