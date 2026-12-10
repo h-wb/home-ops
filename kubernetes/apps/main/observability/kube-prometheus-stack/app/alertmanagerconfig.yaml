@@ -57,7 +57,7 @@ spec:
     - name: opentodo
       webhookConfigs:
         - url: http://chaski.default.svc.cluster.local:8080/hooks/alerts
-          sendResolved: false
+          sendResolved: true
     - name: heartbeat
       webhookConfigs:
         - urlSecret:

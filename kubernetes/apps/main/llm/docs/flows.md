@@ -218,12 +218,13 @@ sequenceDiagram
     G->>X: findings as a comment, card to Review,<br/>assigned to you if it needs you
     Y->>G: follow up in the chat (link on the card)
     Y->>X: merge the pull request
+    Note over X: resolved → a comment on the card,<br/>and to Resolved if still in Firing
 ```
 
-Alertmanager sends each alert alone (receiver `opentodo`) to Chaski's `alerts` route, which creates the card with an `Idempotency-Key` from the alert's fingerprint and start time, so a repeat adds nothing. OpenTodo's webhook (`task.updated`, project Alerts) reaches Chaski's `alert-start` route, which passes only moves into In progress and calls the general daemon's `create_agent` in the Alerts workspace (`wks_08625c0a0f801a5a`, a home-ops worktree; fixes get their own worktrees). Both routes are in `default/chaski`.
+Alertmanager sends each alert alone (receiver `opentodo`) to Chaski's `alerts` route, which creates the card through OpenTodo's MCP with an id made from the alert's fingerprint and start time, so a repeat adds nothing. When the alert resolves, the same route runs the Alerts project's routine _Alert resolved_ on that card: it comments, and moves the card to Resolved only if it is still in Firing (nobody started it). OpenTodo's webhook (`task.updated`, project Alerts) reaches Chaski's `alert-start` route, which passes only moves into In progress and calls the general daemon's `create_agent` in the Alerts workspace (`wks_08625c0a0f801a5a`, a home-ops worktree; fixes get their own worktrees). Both routes are in `default/chaski`.
 
 - Why it is safe: alerts and cards are general data. The agent changes nothing on the cluster, gets only the card id in its prompt, and checks the card itself first. Its only write is a pull request, which it never merges. Starting it is your move.
-- What it costs: Chaski cannot check OpenTodo's signature (OpenTodo signs the timestamp and body), so any pod that can reach Chaski can start an investigation for a card id. Resolved alerts do not close their card; the agent finds out when it starts.
+- What it costs: Chaski cannot check OpenTodo's signature (OpenTodo signs the timestamp and body), so any pod that can reach Chaski can start an investigation for a card id.
 
 ## H. A larger change, orchestrated
 

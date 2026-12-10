@@ -29,10 +29,12 @@ spec:
         # Alerts board (HOMEL-58)
         opentodo-alerts:
           http:
-            url: http://opentodo.default.svc.cluster.local:8080/api/v1/tasks
+            url: http://opentodo.default.svc.cluster.local:8080/mcp
             headers:
               Authorization: 'Bearer {{ env "OPENTODO_BUILD_TOKEN" }}'
               Content-Type: application/json
+              Accept: application/json
+              MCP-Protocol-Version: "2025-06-18"
         paseo-general:
           http:
             url: http://paseo.llm.svc.cluster.local:6767/mcp/agents
@@ -132,22 +134,30 @@ spec:
             priority: '{{ if eq .payload.event "reminder" }}normal{{ else }}low{{ end }}'
             url: "{{ .payload.url }}"
             url_title: Open task
-        # Alertmanager -> a card in Firing; Idempotency-Key dedupes repeats.
+        # Alertmanager firing -> a card in Firing; resolved -> the "Alert resolved" routine on that card.
+        # The card id comes from fingerprint + startsAt, so repeats and the resolve find the same card.
         alerts:
           target: opentodo-alerts
-          whenExpr: payload.status == "firing" && size(payload.alerts) > 0
-          headers:
-            Idempotency-Key: '{{ $a := index .payload.alerts 0 }}{{ printf "%s-%s" $a.fingerprint $a.startsAt | sha256Sum }}'
+          whenExpr: size(payload.alerts) > 0
           message: |-
             {{- $a := index .payload.alerts 0 -}}
+            {{- $h := printf "%s-%s" $a.fingerprint $a.startsAt | sha256Sum -}}
+            {{- $id := printf "%s-%s-8%s-8%s-%s" (substr 0 8 $h) (substr 8 12 $h) (substr 13 16 $h) (substr 17 20 $h) (substr 20 32 $h) -}}
             {{- $sev := $a.labels.severity | default "" -}}
             {{- $ns := $a.labels.namespace | default ($a.labels.exported_namespace | default "") -}}
-            {
-              "title": {{ if $ns }}{{ printf "%s · %s" $a.labels.alertname $ns | toJSON }}{{ else }}{{ $a.labels.alertname | toJSON }}{{ end }},
-              "description": {{ include "alert-card-description" . | toJSON }},
-              "project_id": "f73f17c5-32bd-4e4e-8226-759e0230788e",
-              "section_id": "1c6165f7-23bd-829a-9d61-e8e3e7990b7b",
-              "priority": {{ if eq $sev "critical" }}1{{ else }}2{{ end }}
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params":
+            {{- if eq .payload.status "resolved" }}
+              {"name": "run_routine", "arguments": {"routine": "aba965ef-7a4f-4ea7-9643-3c2568df673a", "task_id": {{ $id | toJSON }}}}
+            {{- else }}
+              {"name": "create_tasks", "arguments": {"client_request_id": {{ $h | toJSON }}, "items": [{
+                "id": {{ $id | toJSON }},
+                "title": {{ if $ns }}{{ printf "%s · %s" $a.labels.alertname $ns | toJSON }}{{ else }}{{ $a.labels.alertname | toJSON }}{{ end }},
+                "description": {{ include "alert-card-description" . | toJSON }},
+                "project_id": "f73f17c5-32bd-4e4e-8226-759e0230788e",
+                "section_id": "1c6165f7-23bd-829a-9d61-e8e3e7990b7b",
+                "priority": {{ if eq $sev "critical" }}1{{ else }}2{{ end }}
+              }]}}
+            {{- end }}
             }
         # OpenTodo card moved to In progress -> a chat in Paseo's Alerts workspace. Unsigned: the agent checks the card.
         alert-start:
