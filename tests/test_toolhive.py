@@ -110,6 +110,24 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertIn({"workload": "opentodo-build"}, general)
         self.assertNotIn("backends", self.resource("VirtualMCPServer", "mcp-general")["spec"]["outgoingAuth"])
 
+    def test_the_owners_opentodo_removes_nothing(self):
+        # The owner's own token: every tool but the ones that trash, archive or remove.
+        removing = {"trash_tasks", "trash_note", "trash_routine", "archive_projects", "remove_reminders"}
+        filters = []
+        for gateway in ("mcp-assistant", "mcp-private"):
+            with self.subTest(gateway=gateway):
+                tools = self.resource("VirtualMCPServer", gateway)["spec"]["config"]["aggregation"]["tools"]
+                entry = [t for t in tools if t["workload"] == "opentodo"]
+                self.assertEqual(1, len(entry))
+                self.assertIn("create_tasks", entry[0]["filter"])
+                self.assertFalse(set(entry[0]["filter"]) & removing)
+                filters.append(entry[0]["filter"])
+        self.assertEqual(filters[0], filters[1])
+        hermes = ROOT / "kubernetes/apps/main/llm/hermes/app"
+        for path in [hermes / "SOUL.md", *(hermes / "routines").glob("*/SKILL.md")]:
+            used = set(re.findall(r"opentodo_([a-z_]+)", path.read_text()))
+            self.assertFalse(used - set(filters[0]), path.name)
+
     def test_orbit_has_left_every_gateway(self):
         # Orbit held the board until 2026-12-09 (HOMEL-199); its app is gone, and it stays off the gateways.
         for gateway in ("mcp-assistant", "mcp-private", "mcp-general"):

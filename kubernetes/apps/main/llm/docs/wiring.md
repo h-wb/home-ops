@@ -122,7 +122,9 @@ flowchart LR
 - OpenTodo (`mcp-servers/opentodo`) holds the assistant's tasks, habits, tracked time and
   calendars, in place of TickTick. It is on the private and assistant gateways, not general.
   Its tools are read-only unless the token in `toolhive-opentodo` has the `agent` scope
-  ([OpenTodo](../../default/opentodo/README.md)). TickTick (`mcp-servers/ticktick`) stays on
+  ([OpenTodo](../../default/opentodo/README.md)). The gateways list every tool but the
+  trash and archive ones and `remove_reminders`, so nothing reached through them removes
+  anything; you delete in the app. TickTick (`mcp-servers/ticktick`) stays on
   the gateways for a week, to roll back to.
 - The video analyzer (`mcp-servers/video-analyzer`) is on every gateway, general included:
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.

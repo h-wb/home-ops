@@ -102,9 +102,8 @@ Propose one date, do not pick silently.
 
 ## A task that keeps slipping
 
-- Drop it: `mcp__tools__opentodo_trash_tasks`; the user can restore it from
-  the Trash. It takes only tasks you created: for any other, say the user
-  deletes it in the app, and offer to park it instead.
+- Drop it: you have no tool that deletes. Say the user deletes it in the
+  app, and offer to park it instead (`update_tasks`, `start: "someday"`).
 - Make it smaller: ask for the first step, rename the task to that step
   (`update_tasks`, `title`), and move it to tomorrow.
 - Block a time: ask when, `schedule_tasks` with
