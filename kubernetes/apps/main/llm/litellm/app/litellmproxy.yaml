@@ -26,9 +26,6 @@ spec:
       value: Europe/Paris
     - name: CHATGPT_TOKEN_DIR
       value: /app/chatgpt_tokens
-    # Lets the proxy import the callback modules under patches/.
-    - name: PYTHONPATH
-      value: /app/patches
     - name: LITELLM_LOG
       value: INFO
     - name: LITELLM_MODE
@@ -73,17 +70,11 @@ spec:
     - name: chatgpt-tokens
       persistentVolumeClaim:
         claimName: litellm-chatgpt
-    - name: patches
-      configMap:
-        name: litellm-patches
   volumeMounts:
     - name: cache
       mountPath: /app/cache
     - name: chatgpt-tokens
       mountPath: /app/chatgpt_tokens
-    - name: patches
-      mountPath: /app/patches
-      readOnly: true
   routerSettings:
     redis_host: os.environ/REDIS_HOST
     redis_port: os.environ/REDIS_PORT
@@ -95,10 +86,6 @@ spec:
     fallbacks:
       - chatgpt/gpt-6-luna-max: [mistral/mistral-large-4]
   litellmSettings:
-    callbacks:
-      # Makes chatgpt/* answer non-streaming requests (BerriAI/litellm#37039), which
-      # karakeep sends. Remove once the upstream fix ships.
-      - homeops_chatgpt_nonstream.patch_instance
     success_callback:
       - prometheus
     failure_callback:

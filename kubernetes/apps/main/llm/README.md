@@ -222,7 +222,10 @@ LiteLLM's logs; Claude dollar costs shown there are API-price equivalents, not a
 bill. See [Claude subscriptions](https://docs.litellm.ai/docs/tutorials/claude_code_max_subscription).
 
 OpenCode's ChatGPT models are the proxy-owned `chatgpt/*` aliases, sharing one
-login and quota with karakeep, lingarr and kritika.
+login and quota with Karakeep, Lingarr and Kritika. Paseo's GPT-6.2 Sol sends
+requests through `/v1/responses` so reusable developer instructions can be
+prompt-cached instead of being moved to the uncached top-level `instructions`
+field by LiteLLM's Chat Completions bridge.
 
 The ChatGPT subscription is also exposed as the wildcard deployments in
 `litellm/app/models/subscriptions.yaml` (`gpt-*`, `codex-*`): a Codex client
