@@ -25,3 +25,4 @@ spec:
     - error.*lookup.*github
     - dial.*tcp.*timeout
     - waiting.*socket
+    - (?i)ghcr\.io.*(service unavailable|bad gateway|gateway timeout)
