@@ -1,7 +1,7 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "litellm/mistral/mistral-medium-latest",
-  "small_model": "litellm/mistral/mistral-small-latest",
+  "model": "litellm/opencode-go/kimi-k3.1-pro",
+  "small_model": "litellm/opencode-go/deepseek-v4.1-flash",
   "enabled_providers": ["litellm"],
   "providers": {
     "litellm": {
@@ -12,88 +12,25 @@
         "apiKey": "{env:LITELLM_API_KEY}"
       },
       "models": {
-        "qwen3.5-9b": {
-          "name": "Qwen3.5 9B (MacBook)",
-          "limit": {
-            "context": 32768,
-            "output": 8192
-          }
-        },
-        "qwen3.5-9b-chat": {
-          "name": "Qwen3.5 9B no-think (MacBook)",
-          "limit": {
-            "context": 32768,
-            "output": 8192
-          }
-        },
-        "mistral/mistral-small-latest": {
-          "name": "Mistral Small 4",
-          "limit": {
-            "context": 262144,
-            "output": 32768
-          },
-          "capabilities": {
-            "reasoning": {
-              "supported": true,
-              "effort": ["low", "medium", "high"]
-            }
-          },
-          "variants": [
-            {
-              "id": "none",
-              "settings": {
-                "reasoningEffort": "none"
-              }
-            }
-          ]
-        },
-        "mistral/mistral-medium-latest": {
-          "name": "Mistral Medium 3.5",
-          "limit": {
-            "context": 262144,
-            "output": 32768
-          },
-          "capabilities": {
-            "reasoning": {
-              "supported": true,
-              "effort": ["low", "medium", "high"]
-            }
-          },
-          "variants": [
-            {
-              "id": "none",
-              "settings": {
-                "reasoningEffort": "none"
-              }
-            }
-          ]
-        },
-        "mistral/mistral-large-latest": {
-          "name": "Mistral Large 3",
-          "limit": {
-            "context": 262144,
-            "output": 32768
-          }
-        },
-        "mistral/mistral-large-4": {
-          "name": "Mistral Large 4",
+        "opencode-go/kimi-k3.1-pro": {
+          "name": "Kimi K3.1 Pro (Go)",
           "limit": {
             "context": 1048576,
-            "output": 32768
+            "output": 131072
           },
           "capabilities": {
             "input": ["text", "image"],
             "reasoning": {
               "supported": true,
-              "effort": ["low", "medium", "high"]
+              "effort": ["low", "high", "max"]
             }
           }
         },
-        "mistral/zai-glm-5-3": {
-          "name": "GLM 5.3",
+        "opencode-go/glm-5.3": {
+          "name": "GLM 5.3 (Go)",
           "limit": {
-            "context": 1048576,
-            "output": 32768
+            "context": 1000000,
+            "output": 131072
           },
           "capabilities": {
             "input": ["text"],
@@ -103,13 +40,14 @@
             }
           }
         },
-        "mistral/zai-glm-5-3-flash": {
-          "name": "GLM 5.3 Flash",
+        "opencode-go/deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash (Go)",
           "limit": {
-            "context": 1048576,
-            "output": 32768
+            "context": 1000000,
+            "output": 131072
           },
           "capabilities": {
+            "input": ["text", "image"],
             "reasoning": {
               "supported": true,
               "effort": ["low", "high", "max"]
@@ -121,10 +59,10 @@
   },
   "agents": {
     "build": {
-      "model": "litellm/mistral/mistral-large-4"
+      "model": "litellm/opencode-go/kimi-k3.1-pro"
     },
     "plan": {
-      "model": "litellm/mistral/mistral-medium-latest#none"
+      "model": "litellm/opencode-go/kimi-k3.1-pro"
     }
   }
 }

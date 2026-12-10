@@ -35,10 +35,10 @@ Edit `ks.yaml` for names, scope, credential item, hostnames and backup
 settings; `common/helmrelease.yaml` for shared pod settings; the overlay's
 `helmrelease.yaml` for environment-specific values.
 
-| Environment | Agents                                        | Models (LiteLLM key)                         | Tools and data                                                                             |
-| ----------- | --------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| General     | Claude Code, OpenCode, Mistral Vibe           | Claude subscription, ChatGPT, Mistral, local | `toolhive` (mcp-general gateway), `memini` (memini-general), NFS, Tailscale                |
-| Private     | OpenCode, Mistral Vibe, Hermes (`llm/hermes`) | Mistral, local                               | `toolhive` (mcp-private gateway), `memini` (memini-private), Obsidian; no NFS or Tailscale |
+| Environment | Agents                                        | Models (LiteLLM key)                      | Tools and data                                                                             |
+| ----------- | --------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| General     | Claude Code, OpenCode, Mistral Vibe           | Claude subscription, ChatGPT, OpenCode Go | `toolhive` (mcp-general gateway), `memini` (memini-general), NFS, Tailscale                |
+| Private     | OpenCode, Mistral Vibe, Hermes (`llm/hermes`) | OpenCode Go (zero retention)              | `toolhive` (mcp-private gateway), `memini` (memini-private), Obsidian; no NFS or Tailscale |
 
 ## Agent config
 
@@ -70,13 +70,13 @@ pick one in the model picker; an agent that delegates reads the notes
 (`list_profiles`) and launches the worker that fits. They are declared in
 `paseo.json` (`daemon.agentProfiles`):
 
-| Profile     | For                                                       | General                             | Private                            |
-| ----------- | --------------------------------------------------------- | ----------------------------------- | ---------------------------------- |
-| Orchestrate | A change of more than one step: plans, delegates, decides | Claude Code, Fable, auto mode       | None                               |
-| Plan        | Hard design or debugging questions; no edits              | Claude Code, Opus, plan mode        | OpenCode, Mistral Large, plan mode |
-| Explore     | Where and how is X: paths and line numbers; no edits      | OpenCode, Mistral Medium, plan mode | None                               |
-| Build       | A well-specified change                                   | OpenCode, Mistral Large             | OpenCode, Mistral Large            |
-| Review      | An independent read of a diff or plan; no edits           | OpenCode, GLM, plan mode            | OpenCode, GLM, plan mode           |
+| Profile     | For                                                       | General                        | Private                            |
+| ----------- | --------------------------------------------------------- | ------------------------------ | ---------------------------------- |
+| Orchestrate | A change of more than one step: plans, delegates, decides | Claude Code, Fable, auto mode  | None                               |
+| Plan        | Hard design or debugging questions; no edits              | Claude Code, Opus, plan mode   | OpenCode, Kimi K3.1 Pro, plan mode |
+| Explore     | Where and how is X: paths and line numbers; no edits      | OpenCode, GPT Terra, plan mode | None                               |
+| Build       | A well-specified change                                   | OpenCode, GPT Sol              | OpenCode, Kimi K3.1 Pro            |
+| Review      | An independent read of a diff or plan; no edits           | OpenCode, GLM, plan mode       | OpenCode, GLM, plan mode           |
 
 Plan mode is the read-only one in both agents.
 
@@ -91,11 +91,11 @@ Plan mode is the read-only one in both agents.
   `coordinator` on the ChatGPT subscription.
 - The Claude subscription carries Orchestrate and Plan only. When its window
   is used up, OpenCode's `coordinator` mode is the same idea in one agent: GPT
-  Sol, with its own explorer (Mistral Medium) and reviewer (GLM).
+  Sol, with its own explorer (GPT Terra) and reviewer (GLM).
 - Each general profile's note ends with a fallback, a provider, model and mode on
   the other subscription or API, for when its own is at a limit. The
   `orchestrate` skill starts the same prompt there once. Private has none: its
-  data stays on Mistral.
+  data stays on OpenCode Go's zero-retention models.
 - Private has no Orchestrate or Explore: no agent there starts another, so you
   pick the profile, and OpenCode's own Plan mode is the cheap reader.
 - Review runs on a different model family from Plan and Build, so it does not
@@ -136,7 +136,7 @@ Separation is enforced by what each pod can reach, not by request inspection:
 - Each pod has its own LiteLLM and Memini keys, and only its own scope's ToolHive
   gateway admits it (NetworkPolicy, no key). Only `paseo-general`'s
   LiteLLM key lists models outside the trusted set (`anthropic/*`, `chatgpt/*`); private's key
-  has local and Mistral models only.
+  has OpenCode Go's zero-retention models only.
 - General cannot reach the private gateway and has no private Memini credentials;
   private has no GitHub token.
 - Pasted text is not covered: don't paste private data into general.

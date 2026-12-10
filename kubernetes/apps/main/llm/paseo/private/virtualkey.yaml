@@ -14,13 +14,9 @@ spec:
   keyAlias: Paseo Private
   secretName: litellm-paseo-private
   secretKey: api-key
-  # Private stays fenced: local + Mistral only, no cloud models.
+  # Private stays fenced: OpenCode Go's zero-retention models only, the same rule as
+  # hermes-private (llm/hermes/app/virtualkey.yaml).
   models:
-    - qwen3.5-9b
-    - qwen3.5-9b-chat
-    - mistral/mistral-small-latest
-    - mistral/mistral-medium-latest
-    - mistral/mistral-large-latest
-    - mistral/mistral-large-4
-    - mistral/zai-glm-5-3
-    - mistral/zai-glm-5-3-flash
+    - opencode-go/kimi-k3.1-pro
+    - opencode-go/glm-5.3
+    - opencode-go/deepseek-v4.1-flash

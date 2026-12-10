@@ -100,10 +100,9 @@ flowchart LR
   sees a moment (`{kind, ...details}`, such as ten minutes in a phone app). A no-model gate
   holds each kind for 90 minutes and keeps the daily budget; the route fires the `moment`
   job, which delivers to the Hermex bot chat ([hermes](../hermes/README.md#wake-up-route)).
-- Key: `hermes-private`, six trusted models. Text is GLM 5.3 on OpenCode Go, the one
-  Go model on the key (zero retention, [Hermes](../hermes/README.md#model)); the rest are
-  Mistral's API: GLM 5.3 (the fallback when Go fails), Medium, Small, Large 4, which also
-  reads images, and Voxtral for voice notes.
+- Key: `hermes-private`, three trusted models. Text is GLM 5.3 on OpenCode Go (zero
+  retention, [Hermes](../hermes/README.md#model)); Kimi K3.1 Pro on Go is the fallback
+  and reads images; Voxtral on Mistral's API transcribes voice notes.
 - Its gateway serves the private catalogue without the search step: Hermes
   searches tools itself, and a call to any tool not marked read-only waits for
   your yes.
@@ -189,15 +188,12 @@ flowchart LR
     A["OpenCode<br/>general workshop"]:::general
     L["Model gateway<br/>LiteLLM"]:::shared
     CG["ChatGPT"]:::outside
-    MI["Mistral's API<br/>Mistral and GLM models"]:::outside
-    LO["Local models<br/>the Mac"]:::outside
+    OG["OpenCode Go<br/>zero retention"]:::outside
     T["General tool gateway<br/>curated tools"]:::general
     M["General memory<br/>Memini"]:::general
     A -->|"gateway key"| L
     L -->|"shared login"| CG
-    L --> MI
     L -->|"x-opencode-session"| OG
-    L --> LO
     A -->|"no key, network rule"| T
     A -->|"client key, server and plugin"| M
     classDef private fill:#fbe9cf,stroke:#9a5200,color:#17212b
@@ -206,8 +202,8 @@ flowchart LR
     classDef outside fill:#fbfcfd,stroke:#17212b,color:#17212b
 ```
 
-- Roles today: coordinator on ChatGPT; build, plan and explorer on Mistral
-  models; the reviewer on a GLM model.
+- Roles today: coordinator, build, plan and explorer on ChatGPT (Sol, Terra); the
+  reviewer on GLM 5.3 on Go; the small model on DeepSeek V4.1 Flash on Go.
 - The pod also holds a key for OpenCode's own hosted models. No profile or mode uses them.
 
 ## OpenCode in the private workshop
@@ -216,15 +212,12 @@ flowchart LR
 flowchart LR
     A["OpenCode<br/>private workshop"]:::private
     L["Model gateway<br/>LiteLLM"]:::shared
-    MI["Mistral's API<br/>Mistral and GLM models"]:::outside
-    LO["Local models<br/>the Mac"]:::outside
+    OG["OpenCode Go<br/>zero retention"]:::outside
     T["Private tool gateway<br/>every tool"]:::private
     M["Private memory<br/>Memini"]:::private
     G["General memory<br/>Memini"]:::general
     A -->|"gateway key: trusted models"| L
-    L --> MI
     L -->|"x-opencode-session"| OG
-    L --> LO
     A -->|"no key, network rule"| T
     A -->|"client key, server and plugin"| M
     A -->|"read-only key, lookups only"| G
@@ -292,7 +285,7 @@ Not agents, but they hold a model gateway key too.
 | Paperless                     | Local models, in-cluster embeddings    |
 | Paperless GPT (OCR helper)    | Local models                           |
 | Karakeep                      | ChatGPT, in-cluster embeddings         |
-| Kritika (pull request review) | ChatGPT, Mistral Large 4, embeddings   |
+| Kritika (pull request review) | ChatGPT, embeddings                    |
 | Lingarr                       | ChatGPT                                |
 
 ## Differs from the design
