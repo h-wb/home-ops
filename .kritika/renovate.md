@@ -64,11 +64,9 @@ values, Kustomizations, ConfigMaps, environment variables, and anything that dep
 it. A breaking change in a feature this repository does not use is not a finding.
 
 Check for local patches too. Where this repository carries code that hooks into the
-upgraded component's internals, an upgrade can break it without any breaking change being
-announced. Today that is `kubernetes/apps/main/llm/litellm/app/patches/` (Python modules
-loaded into LiteLLM as callbacks): for a LiteLLM image bump, read those files and compare
-the functions and modules they import or wrap against what the release changed. Report a
-changed or removed one as **important (p1)**, naming the patch file.
+upgraded component's internals, compare the functions and modules it imports or wraps
+against what the release changed. Report a changed or removed one as **important (p1)**,
+naming the patch file.
 
 konflate renders the pull request's Flux manifests before and after and reports the
 result on the pull request: a comment from `bot-dupond[bot]`

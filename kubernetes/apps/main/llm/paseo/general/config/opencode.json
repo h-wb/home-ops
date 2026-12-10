@@ -28,6 +28,7 @@
         },
         "chatgpt/gpt-6.2-sol": {
           "name": "GPT-6.2 Sol (ChatGPT)",
+          "package": "@opencode/ai/providers/openai-compatible/responses",
           "limit": {
             "context": 272000,
             "output": 128000

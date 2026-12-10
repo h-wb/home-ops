@@ -112,8 +112,7 @@ spec:
             and the new one (use gh; follow a wrapper image or chart to the
             component it packages). Then read how this repository uses the
             package: its HelmRelease values, OCIRepository, overrides, CRDs, and
-            any local code that hooks into it (for LiteLLM,
-            kubernetes/apps/main/llm/litellm/app/patches). Report as blocking a
+            any local code that hooks into it. Report as blocking a
             breaking change, removal or required migration that affects something
             this repository configures, and a failed Konflate check. Report as
             important a deprecation of something used here, a changed default
