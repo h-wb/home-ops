@@ -48,7 +48,7 @@ spec:
               on metered models in 24h
           labels:
             severity: warning
-        # Live since the luna-max alias gained a router fallback (litellmproxy.yaml).
+        # Fires only for models with a router fallback (routerSettings.fallbacks).
         # The labels carry the primary's error, not the fallback's. Look at
         # litellm_deployment_failure_responses_total for why the fallback failed.
         # Failures arrive in bursts with quiet hours between them, so

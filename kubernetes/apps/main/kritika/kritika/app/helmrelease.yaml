@@ -77,11 +77,15 @@ spec:
         # 0.3 keeps every chunk over the floor, as before 0.0.77 added the margin.
         similarMargin: 0.3
       review:
-        # Luna pinned to max reasoning effort (LiteLLM alias); see
-        # llm/litellm/app/models/chatgpt.yaml. Out of Luna quota the LiteLLM router
-        # falls back to mistral/mistral-large-4 (routerSettings.fallbacks in
-        # llm/litellm/app/litellmproxy.yaml), so the review still runs.
-        model: litellm/chatgpt/gpt-6-luna-max
+        # Luna at a pinned effort (LiteLLM aliases, llm/litellm/app/models/chatgpt.yaml):
+        # max used up the Plus week, so high here and medium for Renovate. No fallback:
+        # out of quota, reviews wait for the reset.
+        model: litellm/chatgpt/gpt-6-luna-high
+        agents:
+          - name: renovate
+            model: litellm/chatgpt/gpt-6-luna-medium
+            when:
+              - { name: renovate, expr: pr.headRef.startsWith("renovate/") }
         approve:
           when:
             - name: home-ops-renovate
