@@ -4,7 +4,7 @@
 # Tokens live on the shared `litellm-chatgpt` PVC so both replicas use one login.
 #
 # Cloud models, deliberately fenced:
-# - only under these explicit aliases, never as a rung of a local pool;
+# - only under these explicit aliases, never as a fallback for a local model;
 # - a virtual key must list them to use them, and no private-scope key does.
 #   (The guard-less gpt-*/codex-* wildcards in models/subscriptions.yaml are the same
 #   subscription for Codex-style clients that keep their own sign-in; general's key
@@ -13,28 +13,10 @@
 # With an empty token dir the proxy runs a device-code login at startup and the pod
 # is not Ready until it completes: `kubectl -n llm logs -f deploy/litellm`, then
 # auth.openai.com/codex/device.
-apiVersion: litellm.home-operations.com/v1alpha1
-kind: LiteLLMModel
-metadata:
-  name: chatgpt-gpt-6.2-astra
-spec:
-  modelName: chatgpt/gpt-6.2-astra
-  proxyRef: litellm
-  params:
-    model: chatgpt/gpt-6.2-astra
-    additional:
-      additional_drop_params:
-        - temperature
-  info:
-    mode: responses
-    # The real window is ~1M, but past 272k the whole request is billed at a
-    # multiplier against the quota, so declare the cheap ceiling.
-    maxInputTokens: 272000
-    maxOutputTokens: 128000
-    supportsVision: true
-    supportsFunctionCalling: true
-    supportsPromptCaching: true
----
+#
+# Every tier declares a 272k input ceiling: the real window is ~1M, but past 272k the
+# whole request is billed at a multiplier against the quota.
+#
 # The light tier: it draws far less of the subscription quota per request, so it is
 # the one background consumers fall back to.
 apiVersion: litellm.home-operations.com/v1alpha1
@@ -57,8 +39,7 @@ spec:
     supportsFunctionCalling: true
     supportsPromptCaching: true
 ---
-# GPT-6.2 Sol: near-Astra quality on a far smaller quota draw, the default "heavy"
-# ChatGPT pick for interactive use. Same 272k cheap ceiling as the other tiers.
+# GPT-6.2 Sol: the default "heavy" ChatGPT pick for interactive use.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:

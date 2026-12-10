@@ -29,9 +29,9 @@ What is deployed. The rule it enforces, the roles and the decisions behind it ar
 Use general and private as data scopes, as in
 [the handbook's one rule](https://github.com/h-wb/handbook#the-one-rule). General includes
 operational secrets and code; private includes personal notes, location, health and memory.
-Private data only reaches models trusted with it, today those served by Mistral's API (Mistral
-and GLM), OpenCode Go's zero-retention models (GLM, Kimi, Qwen, MiniMax; for the assistant) and
-local inference; Claude and ChatGPT work on general data only. Moving a model from
+Private data only reaches models trusted with it, today OpenCode Go's zero-retention models
+(GLM, Kimi, DeepSeek, Qwen, MiniMax), Voxtral on Mistral's API for voice notes, and local
+inference; Claude and ChatGPT work on general data only. Moving a model from
 one list to the other is one change, to the model lists on the keys.
 
 Scopes are enforced per client: each LiteLLM virtual key lists the models it may
@@ -207,12 +207,12 @@ whose skill is gone is removed. Read that container's log to see it.
 
 Agents use the Service, `http://litellm.llm.svc.cluster.local:4000`, like every other in-cluster client.
 
-| Client      | Route                    | Provider credentials                                                                                                                         |
-| ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code | Root URL, `anthropic/*`  | Claude Code owns its subscription login; LiteLLM forwards it. `ANTHROPIC_CUSTOM_HEADERS` carries the LiteLLM key                             |
-| OpenCode    | `/v1`, explicit aliases  | LiteLLM owns everything: the shared `chatgpt/*` login, local/Qwen, and Mistral's API (Mistral and GLM models). The pods hold no provider key |
-| Codex       | `/v1`, `gpt-*`/`codex-*` | Codex owns its subscription sign-in, LiteLLM forwards it; requests without one ride the shared `chatgpt/*` login                             |
-| Hermes      | In-cluster `/v1`         | Private only, its own key: OpenCode Go's zero-retention models and Mistral. LiteLLM forwards its `x-opencode-session` to Go only             |
+| Client      | Route                    | Provider credentials                                                                                                             |
+| ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code | Root URL, `anthropic/*`  | Claude Code owns its subscription login; LiteLLM forwards it. `ANTHROPIC_CUSTOM_HEADERS` carries the LiteLLM key                 |
+| OpenCode    | `/v1`, explicit aliases  | LiteLLM owns everything: the shared `chatgpt/*` login and OpenCode Go (GLM, Kimi, DeepSeek). The pods hold no provider key       |
+| Codex       | `/v1`, `gpt-*`/`codex-*` | Codex owns its subscription sign-in, LiteLLM forwards it; requests without one ride the shared `chatgpt/*` login                 |
+| Hermes      | In-cluster `/v1`         | Private only, its own key: OpenCode Go's zero-retention models and Voxtral. LiteLLM forwards its `x-opencode-session` to Go only |
 
 Claude's URL and header are injected into general's containers. Keep
 `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` unset. The gateway
@@ -232,7 +232,7 @@ The ChatGPT subscription is also exposed as the wildcard deployments in
 supplies its own sign-in and LiteLLM forwards it, while a request without one
 is served by the shared gateway login. Unlike the `chatgpt/*` aliases they
 declare no guards (272k window, per-key fencing), so OpenCode's Sol/Terra
-picks use the new aliases in `models/chatgpt.yaml` and the wildcards are left
+picks use the aliases in `models/chatgpt.yaml` and the wildcards are left
 to Codex-style clients keeping their own sign-in (`codex-*` carries Codex's
 own slugs, such as `codex-auto-review`). Both surfaces need LiteLLM >= 1.109.0
 (proxy pinned to the latest dev release) and share one subscription quota.

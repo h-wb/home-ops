@@ -1,123 +1,6 @@
 ---
-# Direct Mistral inference is trusted for personal tools; no restricted fallback.
-apiVersion: litellm.home-operations.com/v1alpha1
-kind: LiteLLMModel
-metadata:
-  name: mistral-small
-spec:
-  modelName: mistral/mistral-small-latest
-  proxyRef: litellm
-  params:
-    model: mistral/mistral-small-latest
-    apiBase: https://api.mistral.ai/v1
-    # From the Secret, not os.environ: LiteLLM kept the env key it resolved at registration,
-    # so a rotated key never reached it.
-    apiKeyRef:
-      name: litellm-secret
-      key: MISTRAL_API_KEY
-  info:
-    mode: chat
-    supportsVision: true
-    supportsFunctionCalling: true
----
-# Direct Mistral inference is trusted for personal tools; no restricted fallback.
-apiVersion: litellm.home-operations.com/v1alpha1
-kind: LiteLLMModel
-metadata:
-  name: mistral-medium
-spec:
-  modelName: mistral/mistral-medium-latest
-  proxyRef: litellm
-  params:
-    model: mistral/mistral-medium-latest
-    apiBase: https://api.mistral.ai/v1
-    # From the Secret, not os.environ: LiteLLM kept the env key it resolved at registration,
-    # so a rotated key never reached it.
-    apiKeyRef:
-      name: litellm-secret
-      key: MISTRAL_API_KEY
-  info:
-    mode: chat
-    supportsVision: true
-    supportsFunctionCalling: true
----
-# Direct Mistral inference is trusted for personal tools; no restricted fallback.
-apiVersion: litellm.home-operations.com/v1alpha1
-kind: LiteLLMModel
-metadata:
-  name: mistral-large
-spec:
-  modelName: mistral/mistral-large-latest
-  proxyRef: litellm
-  params:
-    model: mistral/mistral-large-latest
-    apiBase: https://api.mistral.ai/v1
-    # From the Secret, not os.environ: LiteLLM kept the env key it resolved at registration,
-    # so a rotated key never reached it.
-    apiKeyRef:
-      name: litellm-secret
-      key: MISTRAL_API_KEY
-  info:
-    mode: chat
-    supportsVision: true
-    supportsFunctionCalling: true
----
-apiVersion: litellm.home-operations.com/v1alpha1
-kind: LiteLLMModel
-metadata:
-  name: mistral-large-4
-spec:
-  modelName: mistral/mistral-large-4
-  proxyRef: litellm
-  params:
-    model: mistral/mistral-large-4
-    apiBase: https://api.mistral.ai/v1
-    apiKeyRef:
-      name: litellm-secret
-      key: MISTRAL_API_KEY
-  info:
-    mode: chat
-    supportsVision: true
-    supportsFunctionCalling: true
----
-# GLM models served by Mistral's API: trusted with private data like Mistral's own (../../../README.md).
-apiVersion: litellm.home-operations.com/v1alpha1
-kind: LiteLLMModel
-metadata:
-  name: mistral-glm-5-3
-spec:
-  modelName: mistral/zai-glm-5-3
-  proxyRef: litellm
-  params:
-    model: mistral/zai-glm-5-3
-    apiBase: https://api.mistral.ai/v1
-    apiKeyRef:
-      name: litellm-secret
-      key: MISTRAL_API_KEY
-  info:
-    mode: chat
-    supportsVision: false
-    supportsFunctionCalling: true
----
-apiVersion: litellm.home-operations.com/v1alpha1
-kind: LiteLLMModel
-metadata:
-  name: mistral-glm-5-3-flash
-spec:
-  modelName: mistral/zai-glm-5-3-flash
-  proxyRef: litellm
-  params:
-    model: mistral/zai-glm-5-3-flash
-    apiBase: https://api.mistral.ai/v1
-    apiKeyRef:
-      name: litellm-secret
-      key: MISTRAL_API_KEY
-  info:
-    mode: chat
-    supportsVision: true
-    supportsFunctionCalling: true
----
-# Voice notes: Voxtral transcription on Mistral's API, same trust boundary as the chat models.
+# Voice notes: Voxtral transcription on Mistral's API, trusted with private data. Mistral's
+# chat models are gone (2026-12-10); this is the only model the Mistral key still serves.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:
@@ -128,6 +11,8 @@ spec:
   params:
     model: mistral/voxtral-mini-latest
     apiBase: https://api.mistral.ai/v1
+    # From the Secret, not os.environ: LiteLLM kept the env key it resolved at registration,
+    # so a rotated key never reached it.
     apiKeyRef:
       name: litellm-secret
       key: MISTRAL_API_KEY

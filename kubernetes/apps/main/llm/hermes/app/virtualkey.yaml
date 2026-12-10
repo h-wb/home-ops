@@ -1,9 +1,8 @@
 ---
-# The model allowlist lives here, not in the pod: trusted models only. Mistral's API,
-# and from OpenCode Go only models it marks zero retention and no training (the `zdr`
-# and `training` fields of https://opencode.ai/inference/go/v1/models); never its GPT,
-# Claude, Grok or Gemini models, which keep data 30 to 55 days. `mistral-large-latest`
-# is still Large 3 at Mistral (2512), so Large 4 is named outright.
+# The model allowlist lives here, not in the pod: trusted models only. From OpenCode Go
+# only models it marks zero retention and no training (the `zdr` and `training` fields of
+# https://opencode.ai/inference/go/v1/models); never its GPT, Claude, Grok or Gemini
+# models, which keep data 30 to 55 days. Voxtral on Mistral's API for voice notes.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMVirtualKey
 metadata:
@@ -16,8 +15,5 @@ spec:
   secretKey: api-key
   models:
     - opencode-go/glm-5.3
-    - mistral/mistral-small-latest
-    - mistral/mistral-medium-latest
-    - mistral/mistral-large-4
-    - mistral/zai-glm-5-3
+    - opencode-go/kimi-k3.1-pro
     - mistral/voxtral-mini-latest

@@ -5,7 +5,7 @@
         "id": "plan",
         "name": "Plan",
         "provider": "opencode",
-        "model": "litellm/mistral/mistral-large-4",
+        "model": "litellm/opencode-go/kimi-k3.1-pro",
         "modeId": "plan",
         "thinkingOptionId": "high",
         "notes": "Hard design or debugging questions: architecture, root causes, comparing approaches. Reads and reports; makes no edits."
@@ -14,7 +14,7 @@
         "id": "build",
         "name": "Build",
         "provider": "opencode",
-        "model": "litellm/mistral/mistral-large-4",
+        "model": "litellm/opencode-go/kimi-k3.1-pro",
         "modeId": "build",
         "notes": "A well-specified change: the goal, the files and the check to pass are already known. Not for open questions."
       },
@@ -22,10 +22,10 @@
         "id": "review",
         "name": "Review",
         "provider": "opencode",
-        "model": "litellm/mistral/zai-glm-5-3",
+        "model": "litellm/opencode-go/glm-5.3",
         "modeId": "plan",
         "thinkingOptionId": "high",
-        "notes": "An independent read of a diff or a plan: correctness, missing tests, needless complexity. Makes no edits. Runs on GLM, a different model family from the Plan and Build profiles."
+        "notes": "An independent read of a diff or a plan: correctness, missing tests, needless complexity. Makes no edits. Runs on GLM, a different model family from the Plan and Build profiles (Kimi)."
       }
     ]
   },

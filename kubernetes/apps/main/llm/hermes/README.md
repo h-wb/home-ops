@@ -33,15 +33,15 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 
 Every model call goes through LiteLLM with the `hermes-private` key, which lists trusted
 models only (`app/virtualkey.yaml`). Text is GLM 5.3 on OpenCode Go, a subscription:
-chats, routines and the background jobs (compression, session search, approvals). Voice
-and images are Mistral ([Voice and images](#voice-and-images)).
+chats, routines and the background jobs (compression, session search, approvals). Images
+are Kimi K3.1 Pro on Go, voice is Voxtral on Mistral's API ([Voice and images](#voice-and-images)).
 
 ```mermaid
 flowchart LR
   H[Hermes] -->|text, native tool calls, streamed;<br/>x-opencode-session| LL[LiteLLM]
   LL -->|opencode-go/glm-5.3| G[OpenCode Go<br/>zero retention]
-  H -.->|Go fails or refuses| LL
-  LL -->|GLM 5.3, voice, images| M[Mistral API]
+  LL -->|kimi-k3.1-pro: fallback, images| G
+  LL -->|voxtral: voice| M[Mistral API]
 ```
 
 - **Trust.** OpenCode Go is on the trusted list for its zero-retention models only:
@@ -52,16 +52,18 @@ flowchart LR
   are not named; OpenCode says it passes prompts through without storing them.
 - **The Go workspace.** Its saved privacy settings must stay: Europe & United States
   only, paid endpoints that train blocked.
-- **Fallback.** If Go fails or refuses (a used-up plan window, a blocked account, no key),
-  the same turn goes to GLM 5.3 on Mistral's API (`fallback_providers`).
+- **Fallback.** If GLM 5.3 fails or refuses, the same turn goes to Kimi K3.1 Pro on Go
+  (`fallback_providers`). Both are on the same plan: a used-up plan window, a blocked
+  account or a missing key stops both.
 - **Wiring.** Go wants a stable `x-opencode-session` per conversation. Hermes sends it
   (`session_affinity_header` in `app/config.yaml`) and LiteLLM forwards it to Go's models
   only (`model_group_settings` in `litellm/app/litellmproxy.yaml`). The model, its key
   (`OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`) and its user agent are in
   `litellm/app/models/opencode.yaml`. Without the header Go refuses every call and the
-  fallback answers instead, so check LiteLLM's logs after a change.
+  fallback fails the same way, so check LiteLLM's logs after a change.
 - **Models.** `opencode-go/glm-5.3` everywhere, the routines included (they run in the Bot Chat, on its model).
   Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
+  Kimi K3.1 Pro is the fallback and reads images.
 - **Vibe.** The Mistral Vibe provider (`app/vibe/`, `vibe-acp` in `app/plugin-sync/`)
   is still loaded but nothing uses it; it goes once Go has run for two weeks.
 
@@ -183,8 +185,8 @@ the recovery key.
 
 Encrypted attachments are decrypted in the pod. Voice notes are transcribed by
 Voxtral through the internal LiteLLM proxy with automatic language detection;
-images are analyzed to text by Mistral Large 4 through the same proxy. Answers
-are text. The audio/image content is sent to Mistral's API to process it.
+images are analyzed to text by Kimi K3.1 Pro on OpenCode Go through the same proxy.
+Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
 
 The bot's crypto store lives on Hermes's data volume
 (`platforms/matrix/store/`). Losing it means a new token (a new device); old

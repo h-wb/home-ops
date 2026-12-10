@@ -22,4 +22,49 @@ spec:
         User-Agent: home-ops-gateway/1.0
   info:
     mode: chat
+    supportsVision: false
+    supportsFunctionCalling: true
+---
+# Private workshop's Plan and Build; Hermes's fallback and image reading.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: opencode-go-kimi-k3-1-pro
+spec:
+  modelName: opencode-go/kimi-k3.1-pro
+  proxyRef: litellm
+  params:
+    model: openai/kimi-k3.1-pro
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+  info:
+    mode: chat
+    supportsVision: true
+    supportsFunctionCalling: true
+---
+# OpenCode's small model (titles, summaries), both workshops.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: opencode-go-deepseek-v4-1-flash
+spec:
+  modelName: opencode-go/deepseek-v4.1-flash
+  proxyRef: litellm
+  params:
+    model: openai/deepseek-v4.1-flash
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+  info:
+    mode: chat
+    supportsVision: true
     supportsFunctionCalling: true

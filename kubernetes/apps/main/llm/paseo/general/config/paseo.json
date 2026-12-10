@@ -40,27 +40,27 @@
         "id": "explore",
         "name": "Explore",
         "provider": "opencode",
-        "model": "litellm/mistral/mistral-medium-latest",
+        "model": "litellm/opencode-go/deepseek-v4.1-flash",
         "modeId": "plan",
-        "thinkingOptionId": "none",
-        "notes": "Where and how is X: finds the code and reports paths and line numbers. Cheap; makes no edits. Not for design questions: use Plan. Fallback when Mistral is rate-limited: `opencode/litellm/chatgpt/gpt-6.1-terra`, mode `plan`."
+        "thinkingOptionId": "low",
+        "notes": "Where and how is X: finds the code and reports paths and line numbers. Cheap: DeepSeek V4.1 Flash on OpenCode Go, so bulk reading stays off the ChatGPT quota. Makes no edits. Not for design questions: use Plan. Fallback when Go is out: `opencode/litellm/chatgpt/gpt-6.1-terra`, mode `plan`."
       },
       {
         "id": "build",
         "name": "Build",
         "provider": "opencode",
-        "model": "litellm/mistral/mistral-large-4",
+        "model": "litellm/chatgpt/gpt-6.2-sol",
         "modeId": "build",
-        "notes": "A well-specified change: the goal, the files and the check to pass are already known. Not for open questions. Fallback when Mistral is rate-limited: `opencode/litellm/chatgpt/gpt-6.2-sol`, mode `build`."
+        "notes": "A well-specified change: the goal, the files and the check to pass are already known. Not for open questions. On the ChatGPT subscription, shared with Kritika and Karakeep."
       },
       {
         "id": "review",
         "name": "Review",
         "provider": "opencode",
-        "model": "litellm/mistral/zai-glm-5-3",
+        "model": "litellm/opencode-go/glm-5.3",
         "modeId": "plan",
         "thinkingOptionId": "high",
-        "notes": "An independent read of a diff or a plan: correctness, missing tests, needless complexity. Makes no edits. Runs on GLM, a different model family from the Plan and Build profiles. Fallback when Mistral is rate-limited: `opencode/litellm/chatgpt/gpt-6.2-sol`, mode `plan`."
+        "notes": "An independent read of a diff or a plan: correctness, missing tests, needless complexity. Makes no edits. Runs on GLM (OpenCode Go), a different model family from the Plan and Build profiles. Fallback when Go is out: `opencode/litellm/chatgpt/gpt-6.2-sol`, mode `plan`."
       }
     ]
   },
