@@ -420,6 +420,24 @@ The password is an admin login: the dashboard edits Hermes's own settings and
 runs chats with the assistant's tools. The managed config (`/etc/hermes`) still
 wins over anything set there.
 
+## YNAB
+
+Hermes connects directly to the [official YNAB MCP](https://support.ynab.com/en_us/mcp-S1wvNaXAMe).
+The server is configured in Hermes only, with HTTPS egress to `api.ynab.com`
+and `app.ynab.com` for OAuth. Hermes is outside YNAB's supported client list.
+
+After deployment, the account owner authorizes the connection from a workstation
+with cluster access:
+
+```sh
+kubectl -n llm exec -it hermes-private-0 -c hermes -- hermes mcp login ynab
+```
+
+Open the printed authorization link and choose **read-only** in YNAB. If the
+browser cannot reach the loopback callback, paste the redirected URL into the
+waiting terminal. Hermes stores the grant on its data volume. Run `/reload mcp`
+in Hermes after authorizing, then try a read-only query.
+
 ## Credentials
 
 All in the Bitwarden item `hermes`. The Matrix fields are needed for messaging;

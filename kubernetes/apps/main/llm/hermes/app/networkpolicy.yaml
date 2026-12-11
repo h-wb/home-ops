@@ -1,9 +1,9 @@
 ---
 # Hermes may reach DNS, LiteLLM (its key picks the models), both Memini stores (the
 # general one read-only), its own ToolHive gateway, the two workshop daemons and
-# the Matrix homeserver. Messaging is Matrix-only and in-cluster: of the internet,
-# only Mistral, for vibe-acp (the CiliumNetworkPolicy below). Who may connect is its
-# `ingress.home.arpa/envoy-internal` label (Paseo uses the API server's exec).
+# the Matrix homeserver. The Cilium policies below allow specific external HTTPS
+# endpoints. Ingress is governed by the pod's `ingress.home.arpa/envoy-internal`
+# label (Paseo uses the API server's exec).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -132,6 +132,25 @@ spec:
               - matchPattern: "*"
     - toFQDNs:
         - matchName: hermex-relay.hermex-relay.workers.dev
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+---
+# YNAB's MCP endpoint and its OAuth issuer. The DNS rules above cover the same pods.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-private-ynab
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-private
+      assistant.scope: private
+  egress:
+    - toFQDNs:
+        - matchName: api.ynab.com
+        - matchName: app.ynab.com
       toPorts:
         - ports:
             - port: "443"
