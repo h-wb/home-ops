@@ -6,7 +6,7 @@ kind: MCPServer
 metadata:
   name: overseerr
 spec:
-  image: ghcr.io/jhomen368/overseerr-mcp:2.3.1@sha256:54c84625f2040654799ef55fc9864dd8b0d7c725b4e7eb2ea9e2ce8d71f8df1e
+  image: ghcr.io/jhomen368/overseerr-mcp:2.3.2@sha256:fbb0f45210a6dbb5c70b6defe388d3e2fe65bb9ec353eac51d6ff2e9c67bacf4
   # The image serves Streamable HTTP on 8085 (/mcp), not stdio.
   transport: streamable-http
   proxyMode: streamable-http
