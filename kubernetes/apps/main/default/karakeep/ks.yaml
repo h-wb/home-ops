@@ -28,7 +28,7 @@ spec:
       NAMESPACE: *namespace
       APP_NAMESPACE: *namespace
       KOPIUR_SCHEDULE: "7 * * * *"
-      KOPIUR_CAPACITY: 5Gi
+      KOPIUR_CAPACITY: 10Gi
       OIDC_DISPLAY_NAME: Karakeep
       OIDC_CALLBACK: /api/auth/callback/custom
       OIDC_SHORT_USERNAME: "true"
