@@ -298,12 +298,15 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
                           ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("continuwuity", 8080)}, reach)
-        # Of the internet, Mistral for vibe-acp (hermes/README.md#model) and the Hermex push relay.
+        # Internet egress is limited to Vibe, the Hermex push relay, and YNAB MCP and OAuth.
         cilium = [d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]
+        for rule_set in cilium:
+            self.assertEqual(policy["podSelector"], rule_set["spec"]["endpointSelector"])
         out = [rule for policy in cilium for rule in policy["spec"]["egress"] if "toFQDNs" in rule]
-        self.assertEqual({"api.mistral.ai", "chat.mistral.ai", "hermex-relay.hermex-relay.workers.dev"},
+        self.assertEqual({"api.mistral.ai", "chat.mistral.ai", "hermex-relay.hermex-relay.workers.dev",
+                          "api.ynab.com", "app.ynab.com"},
                          {name["matchName"] for rule in out for name in rule["toFQDNs"]})
-        self.assertEqual([[{"ports": [{"port": "443", "protocol": "TCP"}]}]] * 2, [rule["toPorts"] for rule in out])
+        self.assertEqual([[{"ports": [{"port": "443", "protocol": "TCP"}]}]] * 3, [rule["toPorts"] for rule in out])
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
@@ -341,10 +344,11 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse([name for name in env if name.startswith("TELEGRAM_")])
         self.assertEqual("required", env["MATRIX_E2EE_MODE"])
         self.assertTrue(env["MATRIX_HOMESERVER"].startswith("http://continuwuity.default.svc.cluster.local:"))
-        # A closed proxy: only what NO_PROXY names, in the cluster or the push relay, goes direct.
+        # A closed proxy: only named exceptions go direct.
         self.assertEqual("http://127.0.0.1:9", env["HTTPS_PROXY"])
         for name in ("NO_PROXY", "no_proxy"):
-            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,hermex-relay.hermex-relay.workers.dev",
+            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,"
+                             "hermex-relay.hermex-relay.workers.dev,api.ynab.com,app.ynab.com",
                              env[name])
         self.assertIn({"secretRef": {"name": "hermes-matrix", "optional": True}}, container["envFrom"])
         secret = next(d for d in self.docs if d["kind"] == "ExternalSecret"

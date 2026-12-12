@@ -1,7 +1,7 @@
 # Private tier: every model call goes through LiteLLM, whose key for this tier lists trusted
 # models only (virtualkey.yaml). Text is GLM 5.3 on OpenCode Go (zero retention); if it fails
 # or refuses, Kimi K3.1 Pro on Go takes over. Images are Kimi K3.1 Pro, voice is Voxtral on
-# Mistral's API. No outbound tools.
+# Mistral's API. General web and search tools are disabled.
 # Mounted read-only at /etc/hermes (Hermes managed scope), so it wins over anything the agent
 # writes to $HERMES_HOME. The doubled dollar is Flux's escape; Hermes expands the reference from
 # the pod env (the tier's LiteLLM virtual key).
@@ -157,8 +157,8 @@ agent:
     - catalog
     - connections
     - kanban
-    # Vault and budget data plus clipped web text: no outbound path (web, search) and no
-    # shell, code, file or browser tools.
+    # Keep vault and budget data away from general web, search, shell, code, file
+    # and browser tools.
     - web
     - search
     - x_search
@@ -201,6 +201,13 @@ mcp_servers:
     # Reads are free, writes ask: any call to a tool not annotated read-only waits
     # for approval. A yes "for good" lands in command_allowlist as mcp:tools/<tool>.
     trust: untrusted
+  ynab:
+    url: https://api.ynab.com/mcp
+    auth: oauth
+    trust: untrusted
+    tools:
+      resources: false
+      prompts: false
   # General memory, to read only: the key is read-only on the server, and only the
   # lookup tools are registered. A question asked here is logged by the general
   # store, so it should not carry private detail.
