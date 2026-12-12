@@ -40,9 +40,6 @@ spec:
         # TEMPORARY (2026-12): Dawarich day fixes from a general Paseo session.
         # Remove once 2026-12-05 is fixed; Dawarich is private-tier data.
         - workload: dawarich-ops
-        # TEMPORARY (2026-12): usage report for blocking profiles (HOMEL-208),
-        # aggregates only. Remove once the report is done; private-tier data.
-        - workload: metabase
     optimizer:
       embeddingModel: embed
       embeddingProvider: openai
