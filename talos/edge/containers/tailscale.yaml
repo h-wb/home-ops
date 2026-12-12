@@ -9,7 +9,7 @@ volumeType: directory
 apiVersion: v1alpha1
 kind: ContainerConfig
 name: tailscale
-image: mirror.gcr.io/tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+image: mirror.gcr.io/tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
 runAs: { uid: 0, gid: 0 }
 environment:
   # Set here: a container keeps the hostname the node had at its creation.
