@@ -41,7 +41,8 @@ notifications are off on the phone for the same reason: the assistant is the one
 
 The Build workspace's **Alerts** project is the homelab alert board
 ([flow G](../../llm/docs/flows.md#g-a-homelab-alert)): Alertmanager creates a card in
-Firing through Chaski, and a card moved to In progress starts an investigating agent, a chat in
+Firing through Chaski, comments when the alert resolves (an untouched card moves to Resolved,
+through the project's _Alert resolved_ routine), and a card moved to In progress starts an investigating agent, a chat in
 Paseo's Alerts workspace that the card links to. That
 second half needs two owner settings, both under **Settings → Integrations → Webhooks**:
 **Allow private network targets** on, and a webhook to
