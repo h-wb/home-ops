@@ -35,7 +35,10 @@ Location: <the first line, without the word AUTO>
 ```
 
 Then, if it printed them, the `ALSO FIXED:` line and the `STILL OPEN` lines,
-as printed. Do not call any other tool in this step. The briefing places this text: in
+as printed. A line that starts with `CHECK` comes last, as
+`Check: <the line, without the word CHECK>`: the watch over fixed days needs
+a person. Pass it on and do nothing about it. Do not call any other tool in
+this step. The briefing places this text: in
 Paseo, see its "In Paseo" section, and when the text asks something, this skill's
 "In Paseo" below draws the questions.
 
@@ -211,6 +214,8 @@ looks like.
 - Never call `day_fix` or `day_change` without the `plan:` token from its
   `_check` call for the same arguments, made in this conversation.
 - Never write a spec, and never call `day_apply`.
+- A `CHECK` line is passed on, never acted on: what it lists is looked at
+  and accepted in the workshop, when the user asks.
 - A day that says `not settled` is still receiving points: never fix it.
   Save the user's answers with `day_save` ("Today, before it settles");
   the next morning's run applies them.
