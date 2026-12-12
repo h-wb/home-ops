@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: docker.io/g33kphr33k/musicgrabber
-              tag: 4.6.1@sha256:af3449263a10d6203f4fbb294f76c814a7f140c2f21211c74c1d4b08885465a3
+              tag: 4.7.2@sha256:0605654fc8f261ea0750a8c5451c6cd948ffed4fd2345546ed14a5fb66ffc8fc
             env:
               TZ: Europe/Paris
               PUID: "1000"
