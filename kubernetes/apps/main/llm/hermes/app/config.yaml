@@ -20,17 +20,19 @@ providers:
     # A stable id per conversation, which Go requires. LiteLLM forwards it to Go's models
     # only (model_group_settings in litellm/app/litellmproxy.yaml).
     session_affinity_header: x-opencode-session
-# "openai" is the wire protocol only; the model is Voxtral on Mistral's API behind LiteLLM. Empty language = auto-detect.
+# "openai" is the wire protocol only; the model is Voxtral on Mistral's API behind LiteLLM. Voice is English.
 stt:
   enabled: true
   provider: openai
-  language: ""
+  language: en
   echo_transcripts: true
+  # The -40 dB trim cuts quiet phone speech, so Hermex voice comes back cut off (upstream #160377).
+  cloud_trim_silence: false
   openai:
     model: mistral/voxtral-mini-latest
     base_url: http://litellm.llm.svc.cluster.local:4000/v1
     api_key: $${LITELLM_API_KEY}
-    language: ""
+    language: en
 # Background jobs on the same plan and model. Not GLM 5.3 Flash: its streams end early on Go.
 auxiliary:
   compression:
