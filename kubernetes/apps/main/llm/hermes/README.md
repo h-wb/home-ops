@@ -184,7 +184,7 @@ the recovery key.
 ### Voice and images
 
 Encrypted attachments are decrypted in the pod. Voice notes are transcribed by
-Voxtral through the internal LiteLLM proxy with automatic language detection;
+Voxtral through the internal LiteLLM proxy, in English, with no silence trim;
 images are analyzed to text by Kimi K3.1 Pro on OpenCode Go through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
 
