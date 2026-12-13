@@ -61,7 +61,7 @@ spec:
           env:
             # renovate: datasource=github-releases depName=yt-dlp/yt-dlp
             - name: YTDLP_VERSION
-              value: "2026.12.06"
+              value: "2026.12.12"
           command:
             - sh
             - -ec
