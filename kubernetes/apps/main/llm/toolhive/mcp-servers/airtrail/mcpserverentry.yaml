@@ -1,0 +1,23 @@
+---
+# AirTrail's built-in MCP endpoint (flights, tracks, stats, export). Not read-only:
+# the key (Settings → Security → API Keys) has Full access, capped by the user's role.
+# Private and assistant gateways only; general lists its workloads by name.
+#
+# The gateway pod mounts this entry's header secret itself, so if the secret is
+# missing the whole gateway fails to start, not just this backend.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: airtrail
+spec:
+  remoteUrl: http://airtrail.default.svc.cluster.local:3000/api/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-airtrail
+          key: authorization
+  groupRef:
+    name: mcp-tools
