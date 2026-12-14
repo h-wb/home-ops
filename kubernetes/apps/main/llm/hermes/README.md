@@ -69,9 +69,9 @@ flowchart LR
 Use the Bot Chat in Vory for conversations and scheduled messages. Vory connects to
 the [dashboard](#dashboard) over the LAN or tailnet. Matrix and Telegram are explicitly
 disabled in `app/config.yaml`, even if credentials remain on the data volume.
-The [Continuwuity homeserver](../../default/continuwuity/) is offline; its data volume
-and backups are still managed by Flux. To bring back the homeserver, uncomment the
-HelmRelease in its `app/kustomization.yaml`.
+The [Continuwuity homeserver](../../default/continuwuity/) is offline. To bring it
+back, uncomment `./continuwuity/ks.yaml` in the [default namespace kustomization](../../default/kustomization.yaml).
+Flux recreates the data volume and kopiur restores it from the latest available backup.
 
 Reminders use no model: `app/scripts/task-reminders.py` runs every half hour
 as a no-agent job, reads OpenTodo's timed tasks and calendar events through the
