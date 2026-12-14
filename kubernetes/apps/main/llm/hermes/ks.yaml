@@ -13,6 +13,8 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
+  components:
+    - ../../../../../components/kopiur/backup
   dependsOn:
     - name: litellm
       namespace: llm
@@ -25,6 +27,10 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      KOPIUR_CAPACITY: 2Gi
+      KOPIUR_PUID: "10000"
+      KOPIUR_PGID: "10000"
+      KOPIUR_SCHEDULE: "50 * * * *"
   prune: true
   retryInterval: 1m
   sourceRef:
