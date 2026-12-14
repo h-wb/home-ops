@@ -56,7 +56,7 @@ projects only, so it sees nothing of the owner's personal tasks (Bitwarden item
 tools; the private gateways list its read tools only (`get_task`, `list_tasks`,
 `search_tasks`, `list_projects`, `list_workspaces`, in `toolhive/config/`). The
 assistant's own OpenTodo token sees every workspace of the owner, Build included,
-so there the rule that it never writes the board is an instruction in `SOUL.md`,
+so there the rule that it never writes the board is an instruction in its `SOUL.md`,
 not a token. Orbit held the board until 2026-12-09 (HOMEL-199); its app was
 removed after the move.
 
@@ -160,19 +160,19 @@ Limits of the boundary:
 One place for each kind of thing. A skill is a folder with a `SKILL.md` (the
 Agent Skills format), kept in git, so every agent here can read it.
 
-| What                                  | Where                         | Who reads it                                                   |
-| ------------------------------------- | ----------------------------- | -------------------------------------------------------------- |
-| A skill several agents share          | `h-wb/skills`                 | Each place that declares it; a Job copies the assistant's list |
-| Facts about one repo                  | That repo's `AGENTS.md`       | Whoever opens the repo                                         |
-| A procedure for one repo              | That repo's `.agents/skills/` | Whoever opens the repo                                         |
-| The assistant's routines and skills   | `hermes/app/routines/`        | The assistant                                                  |
-| The build's tasks                     | The board, OpenTodo's Build   | Every agent; the private side reads it and never writes it     |
-| The assistant's standing instructions | `hermes/app/SOUL.md`          | The assistant, in every chat                                   |
-| What is deployed, and this table      | This file                     | You; the assistant, through the `handbook` skill               |
-| Why it is built this way              | The handbook's `Decisions/`   | You; the assistant, through the `handbook` skill               |
-| Your notes and anything private       | The Obsidian vault            | You; private agents, through the vault tools                   |
-| How to write in the vault             | The vault's own `AGENTS.md`   | Whoever writes there; the assistant, before each write         |
-| What agents learn as they work        | Memini, one store per scope   | The agents. Nothing to maintain by hand                        |
+| What                                  | Where                             | Who reads it                                                   |
+| ------------------------------------- | --------------------------------- | -------------------------------------------------------------- |
+| A skill several agents share          | `h-wb/skills`                     | Each place that declares it; a Job copies the assistant's list |
+| Facts about one repo                  | That repo's `AGENTS.md`           | Whoever opens the repo                                         |
+| A procedure for one repo              | That repo's `.agents/skills/`     | Whoever opens the repo                                         |
+| The assistant's routines and skills   | Hermes's volume                   | The assistant                                                  |
+| The build's tasks                     | The board, OpenTodo's Build       | Every agent; the private side reads it and never writes it     |
+| The assistant's standing instructions | Hermes's `SOUL.md`, on its volume | The assistant, in every chat                                   |
+| What is deployed, and this table      | This file                         | You; the assistant, through the `handbook` skill               |
+| Why it is built this way              | The handbook's `Decisions/`       | You; the assistant, through the `handbook` skill               |
+| Your notes and anything private       | The Obsidian vault                | You; private agents, through the vault tools                   |
+| How to write in the vault             | The vault's own `AGENTS.md`       | Whoever writes there; the assistant, before each write         |
+| What agents learn as they work        | Memini, one store per scope       | The agents. Nothing to maintain by hand                        |
 
 - Nothing a general agent has to follow lives in the vault. It is private, so
   the general agents could not read it. The vault's `AGENTS.md` only concerns
@@ -190,18 +190,15 @@ Agent Skills format), kept in git, so every agent here can read it.
 
 ### Routines
 
-A routine is a skill in `hermes/app/routines/<name>/SKILL.md`. With
-`metadata.schedule` (a cron line, on your clock) in its front matter it also gets a
-scheduled job: a nudge into the Bot Chat, where the assistant runs it (see the
-[Hermes README](hermes/README.md#routines-in-the-bot-chat)). Without one
-it is a skill the assistant loads when the task fits, or one a webhook route
-fires through its job, which Home Assistant starts (`moment`,
-[wake-up route](hermes/README.md#wake-up-route)).
+A routine is a skill of the assistant's own, on its volume
+(`skills/routines/<name>/SKILL.md`). One with a schedule has a job: a nudge into the Bot
+Chat, where the assistant runs it (see the
+[Hermes README](hermes/README.md#routines-in-the-bot-chat)). Without one it is a skill the
+assistant loads when the task fits, or one a webhook route fires through its job, which
+Home Assistant starts (`moment`, [wake-up route](hermes/README.md#wake-up-route)).
 
-To add one, write the folder and add its file to the `hermes-routines`
-ConfigMap (`hermes/app/kustomization.yaml`). The pod restarts, and its
-`routines` init container lays the skills out and rebuilds the jobs; a job
-whose skill is gone is removed. Read that container's log to see it.
+To add or change one, ask the assistant, in chat or Vory: it writes the skill, which waits
+for your yes (`/skills pending`), and makes the schedule. Nothing here changes.
 
 ## Agent model gateway
 

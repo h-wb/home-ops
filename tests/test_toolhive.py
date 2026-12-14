@@ -29,11 +29,6 @@ def yaml_of(path):
                                      text=True, timeout=60, check=True).stdout)
 
 
-def yaml_text(text):
-    return json.loads(subprocess.run(["yq", "-o=json", "-I=0", "."], input=text, capture_output=True,
-                                     text=True, timeout=60, check=True).stdout)
-
-
 class ToolHiveScopes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -120,9 +115,6 @@ class ToolHiveScopes(unittest.TestCase):
                 self.assertNotIn("orbit", spec["outgoingAuth"].get("backends", {}))
         self.assertFalse((ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/orbit").exists())
         self.assertNotIn("mcp-servers/orbit", (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text())
-        hermes = ROOT / "kubernetes/apps/main/llm/hermes/app"
-        for path in [hermes / "SOUL.md", *sorted((hermes / "routines").glob("*/SKILL.md"))]:
-            self.assertNotIn("orbit_", path.read_text(), path.name)
 
     def test_the_stand_in_task_boards_are_gone(self):
         stand_ins = {"homelab-tasks", "homelab-tasks-ro", "personal-tasks"}
@@ -131,17 +123,11 @@ class ToolHiveScopes(unittest.TestCase):
             self.assertFalse({t["workload"] for t in tools} & stand_ins, gateway)
         self.assertFalse((ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/tasks").exists())
         self.assertNotIn("mcp-servers/tasks", (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text())
-        hermes = ROOT / "kubernetes/apps/main/llm/hermes/app"
-        for path in [hermes / "SOUL.md", *(hermes / "routines").glob("*/SKILL.md")]:
-            self.assertNotIn("homelab_tasks", path.read_text(), path.name)
-            self.assertNotIn("personal_tasks", path.read_text(), path.name)
 
     def test_the_assistant_works_in_opentodo(self):
         # TickTick's entry stays for a rollback week; nothing of the assistant calls it.
         hermes = ROOT / "kubernetes/apps/main/llm/hermes/app"
-        for path in [hermes / "SOUL.md", hermes / "scripts/task-reminders.py",
-                     *(hermes / "routines").glob("*/SKILL.md")]:
-            self.assertNotIn("ticktick_", path.read_text(), path.name)
+        self.assertNotIn("ticktick_", (hermes / "scripts/task-reminders.py").read_text())
         allowed = [t for t in yaml_of(hermes / "config.yaml")["command_allowlist"] if "opentodo" in t or "ticktick" in t]
         writes = ["create_tasks", "update_tasks", "schedule_tasks", "move_tasks", "complete_tasks",
                   "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders", "run_routine",
@@ -370,45 +356,26 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual("America/Toronto", config["timezone"])
         self.assertTrue(config["cron"]["mirror_delivery"])
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
-        # The folder reaches the init container only, read-only: what it installs once lives on the
-        # data volume, where Hermes may change it. Nothing covers SOUL.md any more.
-        self.assertEqual({"main": {"routines": [{"path": "/opt/hermes-routines/src", "readOnly": True}]}},
-                         values["persistence"]["routines"]["advancedMounts"])
-        self.assertNotIn("globalMounts", values["persistence"]["routines"])
-        self.assertFalse({"routine-skills", "soul"} & set(values["persistence"]))
+        # Nothing of git covers or seeds them: no SOUL.md, no routine, no schedule.
+        app = ROOT / "kubernetes/apps/main/llm/hermes/app"
+        self.assertFalse((app / "SOUL.md").exists())
+        self.assertFalse((app / "routines").exists())
+        self.assertFalse({"routine-skills", "soul", "routines"} & set(values["persistence"]))
+        # The init script reaches the init container only, read-only, with the two scripts.
+        self.assertEqual({"main": {"init": [{"path": "/opt/hermes-init", "readOnly": True}]}},
+                         values["persistence"]["init"]["advancedMounts"])
         main = values["controllers"]["main"]
-        sync = main["initContainers"]["routines"]
-        self.assertEqual(main["containers"]["hermes"]["image"], sync["image"])
-        self.assertEqual(10000, sync["securityContext"]["runAsUser"])
-        self.assertFalse(sync["securityContext"]["allowPrivilegeEscalation"])
-        routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
-        self.assertNotIn("${", routines["data"]["sync.sh"])  # Flux would substitute it
-        # Every skill is named after its file, and every folder in the repo is shipped. One with
-        # a schedule is a model-free nudge into the Bot Chat, answered on the chat's model.
-        # Everything scheduled goes there: Matrix only answers.
-        sync_sh = routines["data"]["sync.sh"]
-        self.assertNotIn("--deliver matrix", sync_sh)
-        self.assertNotIn("--provider", sync_sh)
-        self.assertEqual(3, sync_sh.count("--deliver bot-chat"))
-        # Installed once: each step behind its marker, and nothing removes a job.
-        self.assertIn('"$HERMES_HOME/.seeded-files"', sync_sh)
-        self.assertIn('"$HERMES_HOME/.seeded-jobs"', sync_sh)
-        self.assertNotIn("cron remove", sync_sh)
-        self.assertIn("SOUL.md", routines["data"])
-        folder = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
-        skills = {key[:-3]: text for key, text in routines["data"].items()
-                  if key.endswith(".md") and key != "SOUL.md"}
-        self.assertEqual({d.name for d in folder.iterdir() if d.is_dir()}, set(skills))
-        scheduled = []
-        for name, text in skills.items():
-            front = yaml_text(text.split("\n---\n")[0])
-            self.assertEqual(name, front["name"])
-            if "metadata" in front:
-                self.assertEqual({"schedule"}, set(front["metadata"]), name)
-                self.assertRegex(front["metadata"]["schedule"], r"^\S+ \S+ \S+ \S+ \S+$", name)
-                scheduled.append(name)
-        # The rituals; the briefing runs the location review.
-        self.assertEqual({"daily-briefing", "evening-checkin", "weekly-review"}, set(scheduled))
+        init = main["initContainers"]["init"]
+        self.assertEqual(["/bin/sh", "/opt/hermes-init/init.sh"], init["command"])
+        self.assertEqual(main["containers"]["hermes"]["image"], init["image"])
+        self.assertEqual(10000, init["securityContext"]["runAsUser"])
+        self.assertFalse(init["securityContext"]["allowPrivilegeEscalation"])
+        data = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-init")["data"]
+        self.assertEqual({"init.sh", "task-reminders.py", "moment-gate.py"}, set(data))
+        self.assertNotIn("${", data["init.sh"])  # Flux would substitute it
+        for hermes_owns in ("cron create", "cron remove", "$HERMES_HOME/SOUL.md", "skills/routines"):
+            self.assertNotIn(hermes_owns, data["init.sh"])
+        self.assertIn('"$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/"', data["init.sh"])
 
     def test_shared_skills_are_declared_synced_pinned_and_read_only(self):
         # The skill groups the assistant takes, from h-wb/skills, reach the pod the
@@ -438,12 +405,6 @@ class HermesIsPrivateOnly(unittest.TestCase):
         pvc = next(d for d in self.docs if d["kind"] == "PersistentVolumeClaim"
                    and d["metadata"]["name"] == "hermes-skills")
         self.assertEqual(["ReadWriteMany"], pvc["spec"]["accessModes"])
-        # A routine is never named like a skill of the catalogue: the handbook
-        # skill replaced system-docs.
-        routines = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
-        self.assertFalse((routines / "system-docs").exists())
-        self.assertFalse({d.name for d in routines.iterdir() if d.is_dir()}
-                         & {"handbook", "board", "tool-gateway", "orchestrate", "paseo-workspace-hygiene"})
 
     def skills_sync_env(self):
         job = next(d for d in self.docs if d["kind"] == "Job" and d["metadata"]["name"] == "hermes-skills-sync")
@@ -549,13 +510,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
                          [r["backendRefs"] for r in rules])
         self.assertNotIn("matches", rules[0])
         self.assertEqual([{"path": {"type": "Exact", "value": "/webhooks/moment"}}], rules[1]["matches"])
-        routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
-        self.assertIn("moment-gate.py", routines["data"])
-        self.assertIn('"$src/moment-gate.py" "$HERMES_HOME/scripts/"', routines["data"]["sync.sh"])
-        # Woken by the route through its job, which delivers to the Bot Chat.
-        front = yaml_text(routines["data"]["moment.md"].split("\n---\n")[0])
-        self.assertNotIn("metadata", front)
-        self.assertIn("--name moment --skill moment --timezone \"$zone\" --deliver bot-chat", routines["data"]["sync.sh"])
+        # Woken by the route through Hermes's own moment job, which delivers to the Bot Chat.
+        init = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-init")
+        self.assertIn("moment-gate.py", init["data"])
 
     def test_the_gate_cools_each_kind_and_shares_the_now_budget(self):
         script = ROOT / "kubernetes/apps/main/llm/hermes/app/scripts/moment-gate.py"

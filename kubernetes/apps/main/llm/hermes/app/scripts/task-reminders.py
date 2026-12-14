@@ -1,6 +1,6 @@
 """Reminders for the Bot Chat, with no model: what starts in the next half hour.
 
-Hermes runs this every half hour (routines/sync.sh, a no-agent job) and posts what it prints;
+Hermes runs this every half hour (its task-reminders job, no agent) and posts what it prints;
 printing nothing sends nothing. It reads OpenTodo through the assistant's tool gateway, the
 same tools the routines use. Plain rules decide (README, Messaging): timed tasks and events
 that start in the window, each once, and at most BUDGET messages a day; over budget, the rest

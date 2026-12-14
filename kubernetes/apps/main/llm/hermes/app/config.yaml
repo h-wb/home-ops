@@ -136,7 +136,7 @@ platforms:
           # keeps only the known detail fields.
           script: moment-gate.py
           prompt: "Moment: {kind} at {time}. Details: {details}"
-          # The job (routines/sync.sh) runs the moment skill and delivers to the Bot Chat.
+          # The job (Hermes's own, named moment) runs the moment skill and delivers to the Bot Chat.
           cron_job: moment
 # Adapters connect directly: Matrix applies the pod's closed HTTP(S)_PROXY without
 # checking NO_PROXY. The egress policy still decides where they may go.
@@ -174,7 +174,7 @@ agent:
     - browser
     - computer_use
 # The skills it takes from h-wb/skills (skills-sync/), mounted read-only. Its routines are
-# skills of its own on the data volume (skills/routines/, installed once by routines/sync.sh);
+# skills of its own on the data volume (skills/routines/);
 # one it writes or changes waits for a yes in chat (/skills pending). Schedules are its own
 # too: the cronjob tool is on, and a scheduled run still cannot do what needs a yes (cron_mode).
 skills:

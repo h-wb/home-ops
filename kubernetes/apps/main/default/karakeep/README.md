@@ -29,7 +29,7 @@ The list lives in two places that change together: the reel flow's `Build Tag
 Request` node (`TOPICS`) and Karakeep's AI settings (curated tags), which apply it to
 every other bookmark. The flow removes every other tag except `transcribed` and
 `needs transcript`. Hermes brings bookmarks back by topic, in routines and in the
-weekly review (`llm/hermes/app/SOUL.md`, "Bookmarks").
+weekly review (its SOUL.md, "Bookmarks").
 
 ## Pages behind a login
 
