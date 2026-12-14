@@ -99,6 +99,13 @@ command_allowlist:
   # backups, nothing written to Dawarich.
   - "mcp:tools/dawarich-ops_day_save"
   - "mcp:tools/dawarich_ops_day_save"
+  # Read the day's plan, or apply a fix or correction with its matching plan token.
+  - "mcp:tools/dawarich-ops_day_plan"
+  - "mcp:tools/dawarich_ops_day_plan"
+  - "mcp:tools/dawarich-ops_day_apply"
+  - "mcp:tools/dawarich_ops_day_apply"
+  - "mcp:tools/dawarich-ops_day_change"
+  - "mcp:tools/dawarich_ops_day_change"
   # Saving a link to Karakeep: adds a bookmark, changes nothing that exists.
   # Edits, tags and deletes still ask. Both spellings, as above.
   - "mcp:tools/karakeep_create-bookmark"
