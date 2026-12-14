@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes the Memini and Hermex push Hermes plugins and Mistral's vibe-acp, all pinned, to the shared volume
+# Writes the Memini, Hermex push and Vory push Hermes plugins and Mistral's vibe-acp, all pinned, to the shared volume
 # that each Hermes pod mounts read-only ($HERMES_HOME/plugins/memini, /opt/vibe-acp). The
 # agent pods never fetch them themselves: their egress has no GitHub.
 # Flux substitutes dollar-brace references in this file, so it uses only plain $VAR forms.
@@ -28,6 +28,22 @@ find /plugins/hermex-push -mindepth 1 -delete
 cp -R "$push/." /plugins/hermex-push/
 chmod -R a+rX,go-w /plugins/hermex-push
 echo "hermex-push plugin $HERMEX_PUSH_REF written"
+
+# vory-push, the Vory app's push plugin: three files, emptied and refilled in place. The
+# app can push a newer copy over the dashboard; the read-only mount keeps this pin instead.
+base="https://raw.githubusercontent.com/vory-dev/vory/$VORY_PUSH_REF/server/hermes-push/plugin/vory-push"
+mkdir /tmp/vory-push
+curl -fsSLo /tmp/vory-push/__init__.py "$base/__init__.py"
+curl -fsSLo /tmp/vory-push/hermes_push.py "$base/hermes_push.py"
+curl -fsSLo /tmp/vory-push/plugin.yaml "$base/plugin.yaml"
+echo "$VORY_PUSH_INIT_SHA256  /tmp/vory-push/__init__.py" | sha256sum -c -
+echo "$VORY_PUSH_SHA256  /tmp/vory-push/hermes_push.py" | sha256sum -c -
+echo "$VORY_PUSH_YAML_SHA256  /tmp/vory-push/plugin.yaml" | sha256sum -c -
+mkdir -p /plugins/vory-push
+find /plugins/vory-push -mindepth 1 -delete
+cp /tmp/vory-push/__init__.py /tmp/vory-push/hermes_push.py /tmp/vory-push/plugin.yaml /plugins/vory-push/
+chmod -R a+rX,go-w /plugins/vory-push
+echo "vory-push plugin $VORY_PUSH_REF written"
 
 # vibe-acp, the Vibe provider's agent (../vibe/): Mistral's build, a 450 MB directory. Hermes
 # mounts it by subPath, so it is emptied and refilled in place; skipped when already current.
