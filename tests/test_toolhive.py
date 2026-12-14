@@ -4,7 +4,6 @@ and through Envoy.
 Run with python3 -B -m unittest discover -s tests -p test_toolhive.py.
 """
 import json
-import os
 import re
 from pathlib import Path
 import subprocess
@@ -370,105 +369,31 @@ class HermesIsPrivateOnly(unittest.TestCase):
             self.assertNotIn(hermes_owns, data["init.sh"])
         self.assertIn('"$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/"', data["init.sh"])
 
-    def test_shared_skills_are_declared_synced_pinned_and_read_only(self):
-        # The skill groups the assistant takes, from h-wb/skills, reach the pod the
-        # way the Memini plugin does: a Job fetches the repo at a pinned commit, which
-        # git checks every object against, into a volume mounted read-only. The pod's
-        # egress never sees GitHub.
-        config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
-        self.assertEqual(["/opt/shared-skills"], config["skills"]["external_dirs"])
+    def test_shared_skills_are_pinned_and_mounted_read_only(self):
+        names = {"board", "handbook", "tool-gateway"}
+        self.assertEqual(["/opt/shared-skills"], self.docs_config()["skills"]["external_dirs"])
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
         mount = values["persistence"]["shared-skills"]
-        self.assertEqual("hermes-skills", mount["existingClaim"])
+        self.assertEqual("configMap", mount["type"])
+        self.assertEqual("hermes-shared-skills", mount["name"])
         self.assertEqual([{"path": "/opt/shared-skills", "readOnly": True}], mount["globalMounts"])
-        env = self.skills_sync_env()
-        self.assertEqual(["core"], env["SKILL_GROUPS"].split())
-        self.assertNotIn("SKILLS", env)  # groups, not names
-        self.assertRegex(env["SKILLS_REF"], r"^[0-9a-f]{40}$")  # a commit sha
-        job_text = (ROOT / "kubernetes/apps/main/llm/hermes/app/skills-sync/job.yaml").read_text()
-        self.assertIn("# renovate: depName=https://github.com/h-wb/skills branch=main", job_text)
-        job = next(d for d in self.docs if d["kind"] == "Job" and d["metadata"]["name"] == "hermes-skills-sync")
-        volumes = {v["name"]: v for v in job["spec"]["template"]["spec"]["volumes"]}
-        self.assertEqual("hermes-skills", volumes["skills"]["persistentVolumeClaim"]["claimName"])
-        self.assertTrue(volumes["scripts"]["configMap"]["name"].startswith("hermes-skills-sync"))
-        script = self.skills_sync_script()
-        self.assertNotIn("${", script)  # Flux would substitute it
-        self.assertIn('fetch -q --depth 1 https://github.com/h-wb/skills.git "$SKILLS_REF"', script)
-        self.assertIn('rev-parse HEAD)" = "$SKILLS_REF"', script)
-        pvc = next(d for d in self.docs if d["kind"] == "PersistentVolumeClaim"
-                   and d["metadata"]["name"] == "hermes-skills")
-        self.assertEqual(["ReadWriteMany"], pvc["spec"]["accessModes"])
+        self.assertEqual({name: f"{name}/SKILL.md" for name in names},
+                         {item["key"]: item["path"] for item in mount["items"]})
 
-    def skills_sync_env(self):
-        job = next(d for d in self.docs if d["kind"] == "Job" and d["metadata"]["name"] == "hermes-skills-sync")
-        return {e["name"]: e["value"] for e in job["spec"]["template"]["spec"]["containers"][0]["env"]}
+        shared = next(d for d in self.docs if d["kind"] == "ConfigMap"
+                      and d["metadata"]["name"] == mount["name"])
+        self.assertEqual("disabled", shared["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/substitute"])
+        self.assertEqual(names, set(shared["data"]))
+        for name, skill in shared["data"].items():
+            self.assertRegex(skill, rf"^---\nname: {name}\n")
+        self.assertFalse([d for d in self.docs if d["metadata"]["name"] in {"hermes-skills", "hermes-skills-sync"}])
 
-    def skills_sync_script(self):
-        return next(d for d in self.docs if d["kind"] == "ConfigMap"
-                    and d["metadata"]["name"].startswith("hermes-skills-sync"))["data"]["sync.sh"]
-
-    def run_skills_sync(self, work, groups, catalogue):
-        """Run sync.sh as the Job does, with /tmp and /skills moved under `work`
-        and h-wb/skills replaced by a local repository built from `catalogue`
-        ({group: [names]}, plus "skills": the catalogue's folders), at its commit."""
-        repo = work / "src"
-        for name in catalogue["skills"]:
-            (repo / "skills" / name).mkdir(parents=True)
-            (repo / "skills" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n")
-        for group, names in catalogue.items():
-            if group == "skills":
-                continue
-            (repo / "groups" / group).mkdir(parents=True)
-            for name in names:
-                (repo / "groups" / group / name).symlink_to(f"../../skills/{name}")
-        # A git hook runs these tests with GIT_DIR and friends set: without this, the
-        # catalogue's git commands would act on this repository.
-        clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        git = ["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.test",
-               "-c", "core.hooksPath=/dev/null"]
-        subprocess.run(["git", "init", "-q", str(repo)], check=True, env=clean)
-        subprocess.run([*git, "config", "uploadpack.allowAnySHA1InWant", "true"], check=True, env=clean)
-        subprocess.run([*git, "add", "-A"], check=True, env=clean)
-        subprocess.run([*git, "commit", "-q", "-m", "catalogue"], check=True, env=clean)
-        ref = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True,
-                             text=True, env=clean).stdout.strip()
-        (work / "tmp").mkdir(exist_ok=True)
-        script = self.skills_sync_script().replace("/tmp/", f"{work}/tmp/")
-        script = script.replace("https://github.com/h-wb/skills.git", f"file://{repo}")
-        script = re.sub(r'(?<=[\s"])/skills', str(work / "volume"), script)
-        env = {"PATH": "/usr/bin:/bin", "HOME": str(work), "SKILL_GROUPS": groups, "SKILLS_REF": ref,
-               "GIT_CONFIG_NOSYSTEM": "1"}
-        return subprocess.run(["sh", "-c", script], env=env, capture_output=True, text=True, timeout=60)
-
-    def test_skills_sync_copies_the_groups_skills_and_refuses_an_unknown_one(self):
-        import shutil, tempfile
-        catalogue = {"skills": ["handbook", "board", "orchestrate", "spare"],
-                     "core": ["handbook", "board"], "workshop": ["orchestrate"], "both": ["board"]}
-        for groups, expected in (("core", ["board", "handbook"]),
-                                 ("core both", ["board", "handbook"]),  # a skill in two groups, once
-                                 ("workshop", ["orchestrate"])):
-            with self.subTest(groups=groups), tempfile.TemporaryDirectory() as tmp:
-                work = Path(tmp)
-                volume = work / "volume"
-                (volume / "retired").mkdir(parents=True)  # a skill no taken group has
-                result = self.run_skills_sync(work, groups, catalogue)
-                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-                self.assertEqual(expected, sorted(p.name for p in volume.iterdir()))
-                for name in expected:
-                    # The skill itself, not the group's link, which would dangle there.
-                    self.assertFalse((volume / name).is_symlink(), name)
-                    self.assertEqual(f"---\nname: {name}\n---\n", (volume / name / "SKILL.md").read_text())
-        for groups, broken in (("core nope", {}), ("core", {"core": ["handbook", "board", "gone"]})):
-            with self.subTest(groups=groups, broken=broken), tempfile.TemporaryDirectory() as tmp:
-                work = Path(tmp)
-                volume = work / "volume"
-                (volume / "handbook").mkdir(parents=True)
-                (volume / "handbook" / "SKILL.md").write_text("before\n")
-                result = self.run_skills_sync(work, groups, {**catalogue, **broken})
-                self.assertNotEqual(0, result.returncode)
-                self.assertEqual(["handbook"], [p.name for p in volume.iterdir()])  # untouched
-                self.assertEqual("before\n", (volume / "handbook" / "SKILL.md").read_text())
-        self.assertTrue(shutil.which("git"))
+        app = ROOT / "kubernetes/apps/main/llm/hermes/app"
+        generator = next(g for g in yaml_of(app / "kustomization.yaml")["configMapGenerator"]
+                         if g["name"] == mount["name"])
+        for entry in generator["files"]:
+            name, _ = entry.split("=", 1)
+            self.assertRegex(entry, rf"^{name}=https://raw\.githubusercontent\.com/h-wb/skills/[0-9a-f]{{40}}/skills/{name}/SKILL\.md$")
 
     def test_the_wake_up_route_is_one_path_with_its_own_secret(self):
         # Home Assistant posts moments here; the route fires the moment job, which delivers to

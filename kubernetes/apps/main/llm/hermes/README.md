@@ -17,16 +17,16 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 `hermes-private-0` in `llm`. Surrounding services, scopes and routines are in
 [Models, tools and memory](../README.md); how it connects, in [wiring](../docs/wiring.md#the-assistant).
 
-| Path                      | What it holds                                             |
-| ------------------------- | --------------------------------------------------------- |
-| `app/config.yaml`         | Models, tools, approvals, dashboard; read-only            |
-| `app/helmrelease.yaml`    | The pod, its environment and the dashboard                |
-| `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials               |
-| `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)  |
-| `app/init.sh`             | The init container: skills settings and the scripts       |
-| `app/scripts/`            | The reminders script and the wake-up route's gate         |
-| `app/skills-sync/`        | The skill groups it takes from h-wb/skills, and their Job |
-| `app/plugin-sync/`        | The Memini and Vory push plugins, pinned, and their Job   |
+| Path                      | What it holds                                                  |
+| ------------------------- | -------------------------------------------------------------- |
+| `app/config.yaml`         | Models, tools, approvals, dashboard; read-only                 |
+| `app/helmrelease.yaml`    | The pod, its environment and the dashboard                     |
+| `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                    |
+| `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)       |
+| `app/init.sh`             | The init container: skills settings and the scripts            |
+| `app/scripts/`            | The reminders script and the wake-up route's gate              |
+| `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
+| `app/plugin-sync/`        | The Memini and Vory push plugins, pinned, and their Job        |
 
 ## Model
 
@@ -146,19 +146,17 @@ Answers are text. Audio goes to Mistral's API and images to OpenCode Go to proce
 
 Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat, Vory or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The two scripts its jobs run, `task-reminders.py` and `moment-gate.py`, stay versioned in `app/scripts/`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config.
 
-It also reads, read-only, the skills of the groups it takes from [h-wb/skills](https://github.com/h-wb/skills), at `/opt/shared-skills` (`skills.external_dirs` in `app/config.yaml`). A group is defined there, `groups/<group>/<name>`, a link to the skill.
+Hermes also reads three shared skills from [h-wb/skills](https://github.com/h-wb/skills) at `/opt/shared-skills` (`skills.external_dirs` in `app/config.yaml`).
 
 ```mermaid
 flowchart LR
-  S["h-wb/skills at SKILLS_REF"] -->|"git fetch at the commit"| J["hermes-skills-sync Job"]
-  J -->|"the skills of the groups in SKILL_GROUPS"| V[("hermes-skills volume")]
-  V -->|"/opt/shared-skills, read-only"| H[Hermes]
+  S["h-wb/skills at a pinned commit"] -->|"Flux fetches three SKILL.md files"| C["hermes-shared-skills ConfigMap"]
+  C -->|"/opt/shared-skills, read-only"| H[Hermes]
 ```
 
-- The groups are `SKILL_GROUPS` in `app/skills-sync/job.yaml`: `core`, which is `handbook`, `board` and `tool-gateway` today. `handbook` is how it finds documentation: the one page that answers, read from git through the GitHub tool. `board` is how it reads the build board; its gateway lists the board's read-only task tools only, so it never writes there ([Models, tools and memory](../README.md)).
-- The Job fetches the catalogue with git at `SKILLS_REF`, a commit id, which pins the content: git checks every object against it. It swaps each skill of those groups into the volume, as the skill's folder rather than the group's link. A skill no longer in a taken group leaves the volume. A declared group missing from the catalogue, or a group entry that is not a skill, fails the Job before the volume changes. The pod itself cannot reach GitHub.
-- To take another group, add its name to `SKILL_GROUPS`. A skill added to a group in h-wb/skills arrives here when the pin moves past it.
-- Renovate moves the pin: a custom manager in `.renovaterc.json5` follows `main` of h-wb/skills (datasource `git-refs`) and opens a pull request that sets `SKILLS_REF` to its new head. That, like a change to `SKILL_GROUPS`, reruns the Job.
+- `handbook` covers finding documentation; `board` covers reading the build board; `tool-gateway` covers using the gateway. Hermes's gateway exposes the board read-only ([Models, tools and memory](../README.md)).
+- Kustomize fetches the files listed in `app/kustomization.yaml` at their pinned commit. Renovate follows `main` of h-wb/skills and opens pin updates. Reloader handles ConfigMap changes. The Hermes pod itself cannot reach GitHub. If GitHub is unavailable during a build, Flux retries and keeps the last applied ConfigMap.
+- To change the skill list, update the ConfigMap generator and the projected paths in `app/helmrelease.yaml` together.
 - A routine is a skill only the assistant runs, kept on its volume; a skill other agents use goes to h-wb/skills.
 
 ## Wake-up route

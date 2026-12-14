@@ -50,12 +50,14 @@
     },
     {
       customType: "regex",
-      description: "The assistant's skills: a commit of h-wb/skills main, in its sync Job",
-      managerFilePatterns: ["/kubernetes/apps/main/llm/hermes/app/skills-sync/job\\.yaml$/"],
+      description: "The assistant's shared skills: pinned files from h-wb/skills main",
+      managerFilePatterns: ["/kubernetes/apps/main/llm/hermes/app/kustomization\\.yaml$/"],
       matchStrings: [
-        "# renovate: depName=(?<depName>\\S+) branch=(?<currentValue>\\S+)\\n[ \\t]*value:[ \\t]*(?<currentDigest>[a-f0-9]{40})",
+        "https://raw\\.githubusercontent\\.com/h-wb/skills/(?<currentDigest>[a-f0-9]{40})/skills/[a-z0-9-]+/SKILL\\.md",
       ],
       datasourceTemplate: "git-refs",
+      depNameTemplate: "https://github.com/h-wb/skills",
+      currentValueTemplate: "main",
     },
     {
       customType: "regex",

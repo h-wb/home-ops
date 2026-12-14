@@ -160,19 +160,19 @@ Limits of the boundary:
 One place for each kind of thing. A skill is a folder with a `SKILL.md` (the
 Agent Skills format), kept in git, so every agent here can read it.
 
-| What                                  | Where                             | Who reads it                                                   |
-| ------------------------------------- | --------------------------------- | -------------------------------------------------------------- |
-| A skill several agents share          | `h-wb/skills`                     | Each place that declares it; a Job copies the assistant's list |
-| Facts about one repo                  | That repo's `AGENTS.md`           | Whoever opens the repo                                         |
-| A procedure for one repo              | That repo's `.agents/skills/`     | Whoever opens the repo                                         |
-| The assistant's routines and skills   | Hermes's volume                   | The assistant                                                  |
-| The build's tasks                     | The board, OpenTodo's Build       | Every agent; the private side reads it and never writes it     |
-| The assistant's standing instructions | Hermes's `SOUL.md`, on its volume | The assistant, in every chat                                   |
-| What is deployed, and this table      | This file                         | You; the assistant, through the `handbook` skill               |
-| Why it is built this way              | The handbook's `Decisions/`       | You; the assistant, through the `handbook` skill               |
-| Your notes and anything private       | The Obsidian vault                | You; private agents, through the vault tools                   |
-| How to write in the vault             | The vault's own `AGENTS.md`       | Whoever writes there; the assistant, before each write         |
-| What agents learn as they work        | Memini, one store per scope       | The agents. Nothing to maintain by hand                        |
+| What                                  | Where                             | Who reads it                                                       |
+| ------------------------------------- | --------------------------------- | ------------------------------------------------------------------ |
+| A skill several agents share          | `h-wb/skills`                     | Each place that declares it; Flux builds the assistant's ConfigMap |
+| Facts about one repo                  | That repo's `AGENTS.md`           | Whoever opens the repo                                             |
+| A procedure for one repo              | That repo's `.agents/skills/`     | Whoever opens the repo                                             |
+| The assistant's routines and skills   | Hermes's volume                   | The assistant                                                      |
+| The build's tasks                     | The board, OpenTodo's Build       | Every agent; the private side reads it and never writes it         |
+| The assistant's standing instructions | Hermes's `SOUL.md`, on its volume | The assistant, in every chat                                       |
+| What is deployed, and this table      | This file                         | You; the assistant, through the `handbook` skill                   |
+| Why it is built this way              | The handbook's `Decisions/`       | You; the assistant, through the `handbook` skill                   |
+| Your notes and anything private       | The Obsidian vault                | You; private agents, through the vault tools                       |
+| How to write in the vault             | The vault's own `AGENTS.md`       | Whoever writes there; the assistant, before each write             |
+| What agents learn as they work        | Memini, one store per scope       | The agents. Nothing to maintain by hand                            |
 
 - Nothing a general agent has to follow lives in the vault. It is private, so
   the general agents could not read it. The vault's `AGENTS.md` only concerns
