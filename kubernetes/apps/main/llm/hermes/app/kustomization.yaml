@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
-# The release mounts the config, the ACP shim and the routines by
+# The release mounts the config, the ACP shim and the init script by
 # literal name (kustomize cannot rewrite references inside HelmRelease values); changes roll
 # via Reloader.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -25,20 +25,10 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - shim.py=./acp-shim.py
-  - name: hermes-routines
+  - name: hermes-init
     options:
       disableNameSuffixHash: true
     files:
-      - daily-briefing.md=./routines/daily-briefing/SKILL.md
-      - evening-checkin.md=./routines/evening-checkin/SKILL.md
+      - init.sh=./init.sh
       - task-reminders.py=./scripts/task-reminders.py
-      - task-followup.md=./routines/task-followup/SKILL.md
-      - weekly-review.md=./routines/weekly-review/SKILL.md
-      - location-review.md=./routines/location-review/SKILL.md
-      - vault-notes.md=./routines/vault-notes/SKILL.md
-      - now.md=./routines/now/SKILL.md
-      - moment.md=./routines/moment/SKILL.md
       - moment-gate.py=./scripts/moment-gate.py
-      - sync.sh=./routines/sync.sh
-      # Installed once as $HERMES_HOME/SOUL.md; Hermes owns it after that.
-      - SOUL.md=./SOUL.md

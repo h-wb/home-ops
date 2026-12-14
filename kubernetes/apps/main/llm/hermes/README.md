@@ -17,16 +17,16 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 `hermes-private-0` in `llm`. Surrounding services, scopes and routines are in
 [Models, tools and memory](../README.md); how it connects, in [wiring](../docs/wiring.md#the-assistant).
 
-| Path                           | What it holds                                                         |
-| ------------------------------ | --------------------------------------------------------------------- |
-| `app/config.yaml`              | Models, tools, approvals, dashboard; read-only                        |
-| `app/helmrelease.yaml`         | The pod, its messaging settings and the dashboard                     |
-| `app/externalsecret.yaml`      | Messaging, dashboard and workshop credentials                         |
-| `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)              |
-| `app/SOUL.md`, `app/routines/` | Standing instructions and routines, installed once (Hermes owns them) |
-| `app/scripts/`                 | The reminders script and the wake-up route's gate                     |
-| `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job             |
-| `app/plugin-sync/`             | The Memini and Vory push plugins, pinned, and their Job               |
+| Path                      | What it holds                                             |
+| ------------------------- | --------------------------------------------------------- |
+| `app/config.yaml`         | Models, tools, approvals, dashboard; read-only            |
+| `app/helmrelease.yaml`    | The pod, its messaging settings and the dashboard         |
+| `app/externalsecret.yaml` | Messaging, dashboard and workshop credentials             |
+| `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)  |
+| `app/init.sh`             | The init container: skills settings and the scripts       |
+| `app/scripts/`            | The reminders script and the wake-up route's gate         |
+| `app/skills-sync/`        | The skill groups it takes from h-wb/skills, and their Job |
+| `app/plugin-sync/`        | The Memini and Vory push plugins, pinned, and their Job   |
 
 ## Model
 
@@ -98,8 +98,8 @@ You talk to the assistant in the Vory app, in the assistant's Bot Chat: one
 conversation read like texts. Its three rituals arrive there: the briefing at 07:00, the
 evening check-in at 21:30, which closes the day, and the weekly review on Sunday at 18:00.
 Each is a job with no model that posts "Run the <name> routine." into the Bot Chat
-(`--deliver bot-chat`), made once from the routine's `metadata.schedule` ([Skills](#skills));
-change its time in Hermes (Vory's settings, or ask the assistant), not here. The
+(`--deliver bot-chat`), Hermes's own ([Skills](#skills)); change its time in Hermes (Vory's
+settings, or ask the assistant). The
 assistant runs the routine there as one turn of the conversation, on the chat's own model, so
 your reply has its context, and its reply buzzes your phone (push, below). The message asks
 in words, since nobody is there when it is sent; once you reply, what is still open comes as
@@ -108,7 +108,7 @@ block, opened with View. The format is in Hermes's SOUL.md.
 
 Location questions have a conversation of their own, the Location chat (`location-review`):
 one Hermes (private) agent in the private Paseo, where the map of a day is drawn as a card
-(the genui plugin draws ` ```ui ` blocks; `app/SOUL.md`, "Paseo cards"), with its web lookups
+(the genui plugin draws ` ```ui ` blocks; SOUL.md, "Paseo cards"), with its web lookups
 off so no private place or query leaves through them. It is the same conversation in Vory.
 Paseo prompts it every morning at 06:45 with "Run the location-review routine." It fixes
 what needs no one and asks the rest there. The briefing and the evening check-in only add a
@@ -213,7 +213,7 @@ assistant rooms must be added to that room-ID list explicitly.
 
 ## Skills
 
-Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume and are changed there, from chat, Vory or the dashboard. `app/routines/` and `app/SOUL.md` are only what a fresh volume starts with: the `routines` init container (`app/routines/sync.sh`) installs them once, the files as `skills/routines/<name>/SKILL.md` and `SOUL.md`, the schedules as jobs created only when none of that name exists, and marks each step done (`.seeded-files`, `.seeded-jobs` on the volume). After that it never touches them, so an edit here does nothing on the running assistant. The two scripts, `task-reminders.py` and `moment-gate.py`, stay versioned here and are refreshed on every start. The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (`app/SOUL.md`, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The volume's backups are the only copy of what Hermes changed.
+Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat, Vory or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The two scripts its jobs run, `task-reminders.py` and `moment-gate.py`, stay versioned in `app/scripts/`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config.
 
 It also reads, read-only, the skills of the groups it takes from [h-wb/skills](https://github.com/h-wb/skills), at `/opt/shared-skills` (`skills.external_dirs` in `app/config.yaml`). A group is defined there, `groups/<group>/<name>`, a link to the skill.
 
@@ -222,14 +222,13 @@ flowchart LR
   S["h-wb/skills at SKILLS_REF"] -->|"git fetch at the commit"| J["hermes-skills-sync Job"]
   J -->|"the skills of the groups in SKILL_GROUPS"| V[("hermes-skills volume")]
   V -->|"/opt/shared-skills, read-only"| H[Hermes]
-  R["app/routines/"] -->|init container| H
 ```
 
 - The groups are `SKILL_GROUPS` in `app/skills-sync/job.yaml`: `core`, which is `handbook`, `board` and `tool-gateway` today. `handbook` is how it finds documentation: the one page that answers, read from git through the GitHub tool. `board` is how it reads the build board; its gateway lists the board's read-only task tools only, so it never writes there ([Models, tools and memory](../README.md)).
 - The Job fetches the catalogue with git at `SKILLS_REF`, a commit id, which pins the content: git checks every object against it. It swaps each skill of those groups into the volume, as the skill's folder rather than the group's link. A skill no longer in a taken group leaves the volume. A declared group missing from the catalogue, or a group entry that is not a skill, fails the Job before the volume changes. The pod itself cannot reach GitHub.
 - To take another group, add its name to `SKILL_GROUPS`. A skill added to a group in h-wb/skills arrives here when the pin moves past it.
 - Renovate moves the pin: a custom manager in `.renovaterc.json5` follows `main` of h-wb/skills (datasource `git-refs`) and opens a pull request that sets `SKILLS_REF` to its new head. That, like a change to `SKILL_GROUPS`, reruns the Job.
-- A routine is a skill only the assistant runs, kept beside it here; a skill other agents use goes to h-wb/skills.
+- A routine is a skill only the assistant runs, kept on its volume; a skill other agents use goes to h-wb/skills.
 
 ## Wake-up route
 
@@ -274,7 +273,7 @@ sequenceDiagram
   together). A moment that passes counts, even if the skill then finds nothing to offer.
   It keeps the kind, a short slug, and only the details `app`, `place`, `mode` (names, 40
   characters at most) and `minutes`; everything else is dropped.
-- **The run.** The route fires the `moment` job by name (`cron_job`, made once by `routines/sync.sh`; keep its name),
+- **The run.** The route fires the `moment` job by name (`cron_job`, a job of Hermes's own; keep its name),
   the moment as its context. The job runs the `moment` skill with nobody to approve a write,
   so it only reads OpenTodo, and delivers its message to the Bot Chat. The assistant passes
   it on there, where a "yes" starts the offered task's timer (`start_timer`, approved for
