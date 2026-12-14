@@ -1,8 +1,7 @@
 ---
 # Hermes may reach DNS, LiteLLM (its key picks the models), both Memini stores (the
-# general one read-only), its own ToolHive gateway, the two workshop daemons and
-# the Matrix homeserver. Messaging is Matrix-only and in-cluster, and nothing of the
-# internet is open to it. Who may connect is its
+# general one read-only), its own ToolHive gateway and the two workshop daemons.
+# It has no internet egress. Who may connect is its
 # `ingress.home.arpa/envoy-internal` label (Paseo uses the API server's exec).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -64,14 +63,4 @@ spec:
               app.kubernetes.io/name: paseo-private
       ports:
         - port: 6767
-          protocol: TCP
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: default
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: continuwuity
-      ports:
-        - port: 8080
           protocol: TCP

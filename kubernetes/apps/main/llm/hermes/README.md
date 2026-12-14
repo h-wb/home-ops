@@ -3,7 +3,7 @@ area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
 reviewed: 2026-12-08
-summary: Describes the Hermes deployment, Matrix integration, dashboard and media processing boundaries.
+summary: Describes the Hermes deployment, Vory Bot Chat, dashboard and media processing boundaries.
 topics:
   - "[[Assistant]]"
   - "[[Messaging app]]"
@@ -20,8 +20,8 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | Path                      | What it holds                                             |
 | ------------------------- | --------------------------------------------------------- |
 | `app/config.yaml`         | Models, tools, approvals, dashboard; read-only            |
-| `app/helmrelease.yaml`    | The pod, its messaging settings and the dashboard         |
-| `app/externalsecret.yaml` | Messaging, dashboard and workshop credentials             |
+| `app/helmrelease.yaml`    | The pod, its environment and the dashboard                |
+| `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials               |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)  |
 | `app/init.sh`             | The init container: skills settings and the scripts       |
 | `app/scripts/`            | The reminders script and the wake-up route's gate         |
@@ -66,31 +66,19 @@ flowchart LR
 
 ## Messaging
 
-- Two ways to talk to the assistant: the Bot Chat in the Vory app, where everything scheduled
-  arrives (below), and Matrix, which only answers. Telegram is disabled in the managed config
-  (`platforms.telegram.enabled: false` in `app/config.yaml`). The Matrix bot is
-  `@hermes:matrix.${SECRET_DOMAIN}` on our own homeserver,
-  [Continuwuity](../../default/continuwuity/) in `default`, reached in-cluster.
-  End-to-end encrypted (`MATRIX_E2EE_MODE=required`), one conversation per
-  room. You talk to it from Beeper (a Beeper account is a Matrix account) or
-  from any Matrix app signed in to an account on our server.
-- One channel buzzes: nothing scheduled goes to Matrix, so its rooms are only for talking.
-  This replaces the
-  [rooms split by how much they may interrupt](https://github.com/h-wb/handbook/blob/main/Decisions/2026-11-19%20Rooms%20are%20split%20by%20how%20much%20they%20may%20interrupt.md).
-  `MATRIX_HOME_ROOM` is where a message to Matrix goes when you ask for one; the managed
-  value wins over a `!sethome` in chat.
+Use the Bot Chat in Vory for conversations and scheduled messages. Vory connects to
+the [dashboard](#dashboard) over the LAN or tailnet. Matrix and Telegram are explicitly
+disabled in `app/config.yaml`, even if credentials remain on the data volume.
+The [Continuwuity homeserver](../../default/continuwuity/) is offline. To bring it
+back, uncomment `./continuwuity/ks.yaml` in the [default namespace kustomization](../../default/kustomization.yaml).
+Flux recreates the data volume and kopiur restores it from the latest available backup.
 
-  Reminders use no model: `app/scripts/task-reminders.py` runs every half hour
-  as a no-agent job, reads OpenTodo's timed tasks and calendar events through the
-  tool gateway and prints what starts in the next half hour, each item once, into the
-  Bot Chat, where the assistant passes it on in a line. Over 3 a day it holds the rest
-  for the briefing and the evening check-in. Moments ([Wake-up route](#wake-up-route))
-  count against the same 3. A failed run pushes on its own. Invite the
-  bot to every Matrix room you want to talk in, not just the Space.
-
-The homeserver is public on `matrix.${SECRET_DOMAIN}`, which is also its server name,
-because Beeper's server reaches it over federation. It federates with
-`beeper.com` only, and registration is closed unless a token is set.
+Reminders use no model: `app/scripts/task-reminders.py` runs every half hour
+as a no-agent job, reads OpenTodo's timed tasks and calendar events through the
+tool gateway and prints what starts in the next half hour, each item once, into the
+Bot Chat, where the assistant passes it on in a line. Over 3 a day it holds the rest
+for the briefing and the evening check-in. Moments ([Wake-up route](#wake-up-route))
+count against the same 3.
 
 ### Routines in the Bot Chat
 
@@ -101,7 +89,7 @@ Each is a job with no model that posts "Run the <name> routine." into the Bot Ch
 (`--deliver bot-chat`), Hermes's own ([Skills](#skills)); change its time in Hermes (Vory's
 settings, or ask the assistant). The
 assistant runs the routine there as one turn of the conversation, on the chat's own model, so
-your reply has its context, and its reply buzzes your phone (push, below). The message asks
+your reply has its context. With push set up (below), its reply can buzz your phone. The message asks
 in words, since nobody is there when it is sent; once you reply, what is still open comes as
 a question card (Hermes's `clarify`), answered by taps. Numbers can come as an ` ```html `
 block, opened with View. The format is in Hermes's SOUL.md.
@@ -125,8 +113,7 @@ PASEO_AGENT_ID=<the agent's id> paseo heartbeat create --cron "45 6 * * *" \
   --timezone America/Toronto --name location-review "Run the location-review routine."
 ```
 
-Reminders reach the Bot Chat too; Matrix only answers. OpenTodo's own notifications are
-off, so the assistant is the one voice.
+OpenTodo's own notifications are off, so reminders come from the assistant's Bot Chat.
 
 The Bot Chat must exist before the first delivery reaches it, and only a delivery may create
 it: one made with `hermes chat -c "Bot Chat" --create-if-missing` belongs to the command
@@ -145,71 +132,15 @@ timing, never the text. The app writes the relay's address into its device file
 (`push/hermes-push.conf`) too. Until the relay's name is in `NO_PROXY` and an egress policy
 (`app/networkpolicy.yaml`), the pod cannot reach it and nothing pushes. The app offers to
 install or update the plugin itself; the mount is read-only, so the pin here stays in charge.
-Scheduled jobs push only when they fail (`notify_cron`), and a routine's reply is a Bot Chat
-turn, so it pushes as a reply.
-
-### Matrix setup
-
-1. On a fresh database the server prints a one-time registration token in its
-   log. In Element web, choose `matrix.${SECRET_DOMAIN}` as the homeserver and register
-   `admin` with it; the first account is the server admin and is invited to
-   the Admin Room. (Later, `REGISTRATION_TOKEN` in the Bitwarden item
-   `continuwuity` opens registration again; keep that item as `{}`.)
-2. In the Admin Room: `!admin users create-user hermes`. It replies with a
-   password.
-3. Sign in to Element web as `hermes`, set up recovery (Settings → Encryption)
-   and keep the recovery key.
-4. Log in once more for Hermes's own device. Don't reuse Element's token: two
-   clients on one device break its encryption.
-
-   ```sh
-   read -rs PW; curl -s https://matrix.${SECRET_DOMAIN}/_matrix/client/v3/login \
-     -H 'Content-Type: application/json' \
-     -d "{\"type\":\"m.login.password\",\"identifier\":{\"type\":\"m.id.user\",\"user\":\"hermes\"},\"password\":\"$PW\",\"initial_device_display_name\":\"Hermes\"}" \
-     | jq -r .access_token; unset PW
-   ```
-
-   Then sign `hermes` out of Element, so the account has Hermes's device only.
-
-5. Add the Matrix fields below to the Bitwarden item `hermes`.
-6. In Beeper Desktop or Android (iOS cannot start Matrix chats), start a chat
-   with `@hermes:matrix.${SECRET_DOMAIN}`. Hermes accepts the invite; expect a reply to a
-   message. The chat then shows on every Beeper device.
-
-If Beeper cannot reach the bot, check federation at
-<https://federationtester.matrix.org> with `matrix.${SECRET_DOMAIN}`.
-
-### Other clients
-
-Any Matrix app works with an account on our server; no federation is involved.
-Element X (iOS) needs simplified sliding sync, which the server supports.
-
-1. In the Admin Room: `!admin users create-user <name>`.
-2. Add `@<name>:matrix.${SECRET_DOMAIN}` to `MATRIX_ALLOWED_USERS` (comma-separated).
-3. Sign in to the app with the server `matrix.${SECRET_DOMAIN}` and start a chat with
-   `@hermes:matrix.${SECRET_DOMAIN}`.
-
-Beeper cannot sign in to this server, so that is a second account and a second
-conversation; Hermes's memory spans both. An account on another server (e.g.
-matrix.org) also needs its server added to `CONTINUWUITY_ALLOWED_REMOTE_SERVER_NAMES`.
-A new device reads only messages sent after it joined, unless it is verified with
-the recovery key.
+With relay access, scheduled jobs push only when they fail (`notify_cron`), and a
+routine's reply pushes as a Bot Chat reply.
 
 ### Voice and images
 
-Encrypted attachments are decrypted in the pod. Voice notes are transcribed by
-Voxtral through the internal LiteLLM proxy, in English, with no silence trim;
-images are analyzed to text by Kimi K3.1 Pro on OpenCode Go through the same proxy.
+Voice notes are transcribed by Voxtral through the internal LiteLLM proxy, in English,
+with no silence trim. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
+through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
-
-The bot's crypto store lives on Hermes's data volume
-(`platforms/matrix/store/`), which kopiur backs up hourly. Losing it means a new token (a new device); old
-messages stay unreadable to the bot.
-
-Daily, Now, Chat and Homelab are free-response rooms (`MATRIX_FREE_RESPONSE_ROOMS`):
-Hermes answers allowed senders without an @mention, even with both your local
-and Beeper accounts joined. Other group rooms still require a mention. New
-assistant rooms must be added to that room-ID list explicitly.
 
 ## Skills
 
@@ -437,19 +368,13 @@ wins over anything set there.
 
 ## Credentials
 
-All in the Bitwarden item `hermes`. The Matrix fields are needed for messaging;
-the dashboard fields are optional, and each feature stays off until its fields
-exist. The old Telegram fields (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USERS`,
-`TELEGRAM_HOME_CHANNEL`) may still be in the item (not checked), but nothing reads them:
-Telegram is disabled in the managed config and no ExternalSecret maps them.
+All in the Bitwarden item `hermes`. The dashboard and wake-up route are optional and
+stay off until their required credentials exist.
 
-| Field                      | Value                                                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------- |
-| `MATRIX_ACCESS_TOKEN`      | From step 4; withheld until `MATRIX_ALLOWED_USERS` is set                              |
-| `MATRIX_ALLOWED_USERS`     | Full Matrix IDs it answers (commas): `@you:beeper.com`, `@you:matrix.${SECRET_DOMAIN}` |
-| `MATRIX_RECOVERY_KEY`      | From step 3; lets the bot verify its own device                                        |
-| `DASHBOARD_PASSWORD`       | The dashboard's sign-in; without it the gateway keeps the dashboard off (optional)     |
-| `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                      |
-| `WEBHOOK_SECRET`           | Turns the wake-up route on and is its secret; Home Assistant keeps a copy              |
+| Field                      | Value                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `DASHBOARD_PASSWORD`       | The dashboard's sign-in; without it the gateway keeps the dashboard off (optional) |
+| `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                  |
+| `WEBHOOK_SECRET`           | Turns the wake-up route on and is its secret; Home Assistant keeps a copy          |
 
 The OpenCode Go key is `OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`, not here.

@@ -40,4 +40,4 @@ flowchart LR
 - Chaski's routes: `kubernetes/apps/main/default/chaski/app/helmrelease.yaml`.
 - Pushover groups messages by application, one per kind: Alerts (Alertmanager), Media (Chaski's `pushover-media`: Sonarr, Radarr) and Tasks (`pushover-tasks`: OpenTodo). A new kind of event gets its own application and target; its token goes in the `pushover` Bitwarden item.
 - The alerts board and its agent: [flow G](../kubernetes/apps/main/llm/docs/flows.md#g-a-homelab-alert).
-- The assistant's own messages (Matrix) are neither: it is the voice that talks to you, not an alert.
+- The assistant's own messages (Bot Chat in Vory) are neither: they are part of the conversation.
