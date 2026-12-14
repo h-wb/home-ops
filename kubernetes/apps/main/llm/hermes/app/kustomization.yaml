@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
-# The release mounts the config, the ACP shim and the init script by
+# The release mounts the config, the ACP shim, the init script, and shared skills by
 # literal name (kustomize cannot rewrite references inside HelmRelease values); changes roll
 # via Reloader.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -8,13 +8,22 @@ kind: Kustomization
 namespace: llm
 resources:
   - ./plugin-sync
-  - ./skills-sync
   - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
   - ./rbac.yaml
   - ./virtualkey.yaml
 configMapGenerator:
+  - name: hermes-shared-skills
+    options:
+      disableNameSuffixHash: true
+      # Leave literal variable examples in skill text untouched by Flux.
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - board=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/board/SKILL.md
+      - handbook=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/handbook/SKILL.md
+      - tool-gateway=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/tool-gateway/SKILL.md
   - name: hermes-config-private
     options:
       disableNameSuffixHash: true
