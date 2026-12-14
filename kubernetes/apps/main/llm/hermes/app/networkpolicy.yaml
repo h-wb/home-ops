@@ -136,3 +136,24 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+---
+# The hand-off route (config.yaml, platforms.webhook): Chaski may call the webhook port, and
+# only that, from the default namespace. Everything else still comes through envoy-internal.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-private-handoff
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-private
+      assistant.scope: private
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: default
+            app.kubernetes.io/name: chaski
+      toPorts:
+        - ports:
+            - port: "8644"
+              protocol: TCP

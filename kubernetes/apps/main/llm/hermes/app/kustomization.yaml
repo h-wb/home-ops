@@ -53,4 +53,6 @@ configMapGenerator:
       - now.md=./routines/now/SKILL.md
       - moment.md=./routines/moment/SKILL.md
       - moment-gate.py=./scripts/moment-gate.py
+      - task-handoff.md=./routines/task-handoff/SKILL.md
+      - handoff-gate.py=./scripts/handoff-gate.py
       - sync.sh=./routines/sync.sh
