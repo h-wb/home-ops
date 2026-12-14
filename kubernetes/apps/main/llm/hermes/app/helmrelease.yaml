@@ -36,8 +36,8 @@ spec:
           labels:
             assistant.scope: private
             ingress.home.arpa/envoy-internal: allow
-        # Lays out the routines' skills and creates their scheduled jobs before
-        # the assistant starts (routines/sync.sh). As the image's own user, which s6 drops to below.
+        # Installs the routines, SOUL.md and their schedules once, on a volume that never had
+        # them, and refreshes the scripts (routines/sync.sh). As the image's own user, which s6 drops to below.
         initContainers:
           routines:
             image: &image
@@ -216,30 +216,14 @@ spec:
         globalMounts:
           - path: /opt/shared-skills
             readOnly: true
-      soul:
-        type: configMap
-        name: hermes-soul
-        globalMounts:
-          - path: /data/hermes/SOUL.md
-            subPath: SOUL.md
-            readOnly: true
-      # The routines (routines/) as kustomize ships them: one flat file per skill.
+      # What the init container installs once (routines/, SOUL.md) and the scripts it refreshes.
       routines:
         type: configMap
         name: hermes-routines
-        globalMounts:
-          - path: /opt/hermes-routines/src
-            readOnly: true
-      # The same skills as <name>/SKILL.md, laid out by the init container. The
-      # assistant can load one and cannot rewrite one.
-      routine-skills:
-        type: emptyDir
         advancedMounts:
           main:
             routines:
-              - path: /opt/hermes-routines/skills
-            hermes:
-              - path: /opt/hermes-routines/skills
+              - path: /opt/hermes-routines/src
                 readOnly: true
       # Paseo's entry point: `python /opt/hermes-acp/shim.py` (maps Paseo's cwd).
       acp-shim:
