@@ -20,12 +20,6 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - config.yaml=./config.yaml
-  # Standing instructions, mounted over the one in the home volume.
-  - name: hermes-soul
-    options:
-      disableNameSuffixHash: true
-    files:
-      - SOUL.md=./SOUL.md
   - name: hermes-acp-shim
     options:
       disableNameSuffixHash: true
@@ -54,3 +48,5 @@ configMapGenerator:
       - moment.md=./routines/moment/SKILL.md
       - moment-gate.py=./scripts/moment-gate.py
       - sync.sh=./routines/sync.sh
+      # Installed once as $HERMES_HOME/SOUL.md; Hermes owns it after that.
+      - SOUL.md=./SOUL.md

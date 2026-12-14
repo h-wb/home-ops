@@ -17,17 +17,17 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 `hermes-private-0` in `llm`. Surrounding services, scopes and routines are in
 [Models, tools and memory](../README.md); how it connects, in [wiring](../docs/wiring.md#the-assistant).
 
-| Path                           | What it holds                                                     |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `app/config.yaml`              | Models, tools, approvals, dashboard; read-only                    |
-| `app/helmrelease.yaml`         | The pod, its messaging settings and the dashboard                 |
-| `app/externalsecret.yaml`      | Messaging, dashboard and workshop credentials                     |
-| `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)          |
-| `app/SOUL.md`, `app/routines/` | Standing instructions and scheduled routines                      |
-| `app/scripts/`                 | The reminders script and the wake-up route's gate                 |
-| `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job         |
-| `app/vibe/`                    | The Mistral Vibe model provider (ACP), unused                     |
-| `app/plugin-sync/`             | The Memini and push plugins and `vibe-acp`, pinned, and their Job |
+| Path                           | What it holds                                                         |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `app/config.yaml`              | Models, tools, approvals, dashboard; read-only                        |
+| `app/helmrelease.yaml`         | The pod, its messaging settings and the dashboard                     |
+| `app/externalsecret.yaml`      | Messaging, dashboard and workshop credentials                         |
+| `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)              |
+| `app/SOUL.md`, `app/routines/` | Standing instructions and routines, installed once (Hermes owns them) |
+| `app/scripts/`                 | The reminders script and the wake-up route's gate                     |
+| `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job             |
+| `app/vibe/`                    | The Mistral Vibe model provider (ACP), unused                         |
+| `app/plugin-sync/`             | The Memini and push plugins and `vibe-acp`, pinned, and their Job     |
 
 ## Model
 
@@ -100,8 +100,9 @@ because Beeper's server reaches it over federation. It federates with
 You talk to the assistant in the Hermex app, in its Bots tab: the assistant's Bot Chat, one
 conversation read like texts. Its three rituals arrive there: the briefing at 07:00, the
 evening check-in at 21:30, which closes the day, and the weekly review on Sunday at 18:00.
-Each is a routine with `metadata.schedule`, for which `routines/sync.sh` makes a job with no
-model that posts "Run the <name> routine." into the Bot Chat (`--deliver bot-chat`). The
+Each is a job with no model that posts "Run the <name> routine." into the Bot Chat
+(`--deliver bot-chat`), made once from the routine's `metadata.schedule` ([Skills](#skills));
+change its time in Hermes (Vory's settings, or ask the assistant), not here. The
 assistant runs the routine there as one turn of the conversation, on the chat's own model, so
 your reply has its context, and its reply buzzes your phone (push, below). The message asks
 in words, since nobody is there when it is sent; once you reply, what is still open comes as
@@ -221,7 +222,9 @@ assistant rooms must be added to that room-ID list explicitly.
 
 ## Skills
 
-Hermes reads two folders (`skills.external_dirs` in `app/config.yaml`), both read-only in the pod: its routines, `app/routines/`, laid out by the `routines` init container; and the skills of the groups it takes from [h-wb/skills](https://github.com/h-wb/skills), at `/opt/shared-skills`. A group is defined there, `groups/<group>/<name>`, a link to the skill.
+Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume and are changed there, from chat, Vory or the dashboard. `app/routines/` and `app/SOUL.md` are only what a fresh volume starts with: the `routines` init container (`app/routines/sync.sh`) installs them once, the files as `skills/routines/<name>/SKILL.md` and `SOUL.md`, the schedules as jobs created only when none of that name exists, and marks each step done (`.seeded-files`, `.seeded-jobs` on the volume). After that it never touches them, so an edit here does nothing on the running assistant. The two scripts, `task-reminders.py` and `moment-gate.py`, stay versioned here and are refreshed on every start. The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (`app/SOUL.md`, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The volume's backups are the only copy of what Hermes changed.
+
+It also reads, read-only, the skills of the groups it takes from [h-wb/skills](https://github.com/h-wb/skills), at `/opt/shared-skills` (`skills.external_dirs` in `app/config.yaml`). A group is defined there, `groups/<group>/<name>`, a link to the skill.
 
 ```mermaid
 flowchart LR
@@ -280,7 +283,7 @@ sequenceDiagram
   together). A moment that passes counts, even if the skill then finds nothing to offer.
   It keeps the kind, a short slug, and only the details `app`, `place`, `mode` (names, 40
   characters at most) and `minutes`; everything else is dropped.
-- **The run.** The route fires the `moment` job (`cron_job`, made by `routines/sync.sh`),
+- **The run.** The route fires the `moment` job by name (`cron_job`, made once by `routines/sync.sh`; keep its name),
   the moment as its context. The job runs the `moment` skill with nobody to approve a write,
   so it only reads OpenTodo, and delivers its message to the Bot Chat. The assistant passes
   it on there, where a "yes" starts the offered task's timer (`start_timer`, approved for

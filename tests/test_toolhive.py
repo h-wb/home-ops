@@ -358,30 +358,29 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual("ignore", config["unauthorized_dm_behavior"])
         self.assertFalse(config["platforms"]["telegram"]["enabled"])
 
-    def test_routines_are_read_only_and_bring_no_shell(self):
+    def test_routines_are_hermes_own_and_bring_no_shell(self):
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
-        # Skills and sub-agents are on; everything that is a shell or a way out stays off,
-        # and so does the tool that would let the assistant schedule jobs by itself.
+        # Skills, sub-agents and schedules are on: Hermes owns its routines and their jobs.
+        # Everything that is a shell or a way out stays off.
         off = set(config["agent"]["disabled_toolsets"])
         self.assertLessEqual({"terminal", "code_execution", "file", "browser", "computer_use", "web",
-                              "search", "x_search", "cronjob"}, off)
-        self.assertFalse({"skills", "delegation"} & off)
+                              "search", "x_search"}, off)
+        self.assertFalse({"skills", "delegation", "cronjob"} & off)
         # Nobody answers a scheduled run, so it must not be able to approve itself.
         self.assertEqual({"mode": "manual", "cron_mode": "deny"}, config["approvals"])
-        self.assertEqual({"external_dirs": ["/opt/hermes-routines/skills", "/opt/shared-skills"],
+        self.assertEqual({"external_dirs": ["/opt/shared-skills"],
                           "write_approval": True, "index_desc_limit": 1024}, config["skills"])
         self.assertEqual(1, config["delegation"]["max_spawn_depth"])
         # Schedules and "today" are on the user's clock, and a routine's message can be answered.
         self.assertEqual("America/Toronto", config["timezone"])
         self.assertTrue(config["cron"]["mirror_delivery"])
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
-        # The folder is mounted whole, read-only; the init container lays the skills out in a
-        # volume that only it may write.
-        self.assertEqual([{"path": "/opt/hermes-routines/src", "readOnly": True}],
-                         values["persistence"]["routines"]["globalMounts"])
-        laid_out = values["persistence"]["routine-skills"]["advancedMounts"]["main"]
-        self.assertEqual([{"path": "/opt/hermes-routines/skills"}], laid_out["routines"])
-        self.assertEqual([{"path": "/opt/hermes-routines/skills", "readOnly": True}], laid_out["hermes"])
+        # The folder reaches the init container only, read-only: what it installs once lives on the
+        # data volume, where Hermes may change it. Nothing covers SOUL.md any more.
+        self.assertEqual({"main": {"routines": [{"path": "/opt/hermes-routines/src", "readOnly": True}]}},
+                         values["persistence"]["routines"]["advancedMounts"])
+        self.assertNotIn("globalMounts", values["persistence"]["routines"])
+        self.assertFalse({"routine-skills", "soul"} & set(values["persistence"]))
         main = values["controllers"]["main"]
         sync = main["initContainers"]["routines"]
         self.assertEqual(main["containers"]["hermes"]["image"], sync["image"])
@@ -396,8 +395,14 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertNotIn("--deliver matrix", sync_sh)
         self.assertNotIn("--provider", sync_sh)
         self.assertEqual(3, sync_sh.count("--deliver bot-chat"))
+        # Installed once: each step behind its marker, and nothing removes a job.
+        self.assertIn('"$HERMES_HOME/.seeded-files"', sync_sh)
+        self.assertIn('"$HERMES_HOME/.seeded-jobs"', sync_sh)
+        self.assertNotIn("cron remove", sync_sh)
+        self.assertIn("SOUL.md", routines["data"])
         folder = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
-        skills = {key[:-3]: text for key, text in routines["data"].items() if key.endswith(".md")}
+        skills = {key[:-3]: text for key, text in routines["data"].items()
+                  if key.endswith(".md") and key != "SOUL.md"}
         self.assertEqual({d.name for d in folder.iterdir() if d.is_dir()}, set(skills))
         scheduled = []
         for name, text in skills.items():
@@ -416,8 +421,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         # git checks every object against, into a volume mounted read-only. The pod's
         # egress never sees GitHub.
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
-        self.assertEqual(["/opt/hermes-routines/skills", "/opt/shared-skills"],
-                         config["skills"]["external_dirs"])
+        self.assertEqual(["/opt/shared-skills"], config["skills"]["external_dirs"])
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
         mount = values["persistence"]["shared-skills"]
         self.assertEqual("hermes-skills", mount["existingClaim"])
@@ -556,7 +560,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         # Woken by the route through its job, which delivers to the Bot Chat.
         front = yaml_text(routines["data"]["moment.md"].split("\n---\n")[0])
         self.assertNotIn("metadata", front)
-        self.assertIn("--name moment \\\n  --skill moment --timezone \"$zone\" --deliver bot-chat", routines["data"]["sync.sh"])
+        self.assertIn("--name moment --skill moment --timezone \"$zone\" --deliver bot-chat", routines["data"]["sync.sh"])
 
     def test_the_gate_cools_each_kind_and_shares_the_now_budget(self):
         script = ROOT / "kubernetes/apps/main/llm/hermes/app/scripts/moment-gate.py"
