@@ -1,4 +1,4 @@
-"""Reminders for the Hermex Bot Chat, with no model: what starts in the next half hour.
+"""Reminders for the Bot Chat, with no model: what starts in the next half hour.
 
 Hermes runs this every half hour (routines/sync.sh, a no-agent job) and posts what it prints;
 printing nothing sends nothing. It reads OpenTodo through the assistant's tool gateway, the

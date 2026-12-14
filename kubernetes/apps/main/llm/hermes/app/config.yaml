@@ -26,7 +26,7 @@ stt:
   provider: openai
   language: en
   echo_transcripts: true
-  # The -40 dB trim cuts quiet phone speech, so Hermex voice comes back cut off (upstream #160377).
+  # The -40 dB trim cuts quiet phone speech, so voice notes come back cut off (upstream #160377).
   cloud_trim_silence: false
   openai:
     model: mistral/voxtral-mini-latest
@@ -184,11 +184,9 @@ skills:
   # How much of each skill's description the model sees in the skill index. The
   # default, 60 characters, cuts off the part that says when to use a skill.
   index_desc_limit: 1024
-# Push to the Hermex and Vory apps (plugin-sync/). Memory and model-provider plugins need no entry.
-# Pair a phone in one app only: both push each Bot Chat reply.
+# Push to the Vory app (plugin-sync/). Memory plugins need no entry.
 plugins:
   enabled:
-    - hermex-push
     - vory-push
 tools:
   tool_search:

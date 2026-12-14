@@ -90,7 +90,7 @@ flowchart LR
   (`default/continuwuity`), reached in-cluster; the homeserver, not the pod,
   federates with Beeper. It requires end-to-end encryption and answers the
   Matrix IDs on its allow list; approvals are answered with a reaction (not checked). It only answers:
-  nothing scheduled goes there (the Hermex bot chat gets it). Telegram is switched off, and the pod's network rules allow
+  nothing scheduled goes there (the Bot Chat gets it). Telegram is switched off, and the pod's network rules allow
   no destination on the internet.
 - Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in. The iOS apps
   use the same address. Envoy-internal is the only way in the pod's rules allow.
@@ -99,7 +99,7 @@ flowchart LR
   secret (`WEBHOOK_SECRET` in Bitwarden `hermes`) when one of its automations, kept by hand there,
   sees a moment (`{kind, ...details}`, such as ten minutes in a phone app). A no-model gate
   holds each kind for 90 minutes and keeps the daily budget; the route fires the `moment`
-  job, which delivers to the Hermex bot chat ([hermes](../hermes/README.md#wake-up-route)).
+  job, which delivers to the Bot Chat ([hermes](../hermes/README.md#wake-up-route)).
 - Key: `hermes-private`, three trusted models. Text is GLM 5.3 on OpenCode Go (zero
   retention, [Hermes](../hermes/README.md#model)); Kimi K3.1 Pro on Go is the fallback
   and reads images; Voxtral on Mistral's API transcribes voice notes.
@@ -127,15 +127,14 @@ flowchart LR
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.
 - Its memory plugin recalls before a turn and records after it, like the
   workshops' one. General memory it can only read.
-- Routines: skills in `hermes/app/routines/`, mounted read-only. One whose
-  front matter has a schedule gets a job when the pod starts, on Toronto time,
-  delivered in the Hermex bot chat. The reminders go there every half hour from
+- Routines: skills Hermes owns (`skills/routines/` on its volume), each with a
+  scheduled job on Toronto time, delivered in the Bot Chat. The reminders go there every half hour from
   08:00 to 21:30 (a script with no model, at most three a day with the moments).
   The briefing at 07:00 (with yesterday's location questions), the evening
   check-in at 21:30, which closes the day, and the weekly review on Sunday at
-  18:00 are nudges into the Hermex bot chat, where the assistant runs them and
+  18:00 are nudges into the Bot Chat, where the assistant runs them and
   asks what is open with question cards
-  ([Routines in the Hermex bot chat](../hermes/README.md#routines-in-the-hermex-bot-chat)). What each does
+  ([Routines in the Bot Chat](../hermes/README.md#routines-in-the-bot-chat)). What each does
   is in its `SKILL.md`. A routine's message joins the chat, so you can answer it; the
   `task-followup` skill then acts on the tasks. Ask "now" or "what's next" and
   the `now` skill answers in a few lines: where you are, the next event, what is

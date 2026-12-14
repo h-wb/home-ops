@@ -1,5 +1,5 @@
 ---
-# The Memini plugin and vibe-acp (about 450 MB); written by the sync Job, mounted read-only
+# The Memini and Vory push plugins; written by the sync Job, mounted read-only
 # by Hermes.
 apiVersion: v1
 kind: PersistentVolumeClaim
