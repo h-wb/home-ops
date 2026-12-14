@@ -42,7 +42,7 @@ spec:
           init:
             image: &image
               repository: docker.io/nousresearch/hermes-agent
-              tag: v1.0.1@sha256:46cb0bc70cdcbacd875b6594c28bc57c71b802fb8858742f2661cdc2405268d2
+              tag: v1.0.4@sha256:d4d5a7ccb8970eb225a094b96e310c3ab72f7ce271d79e9c54e91b5e7bf2bd7b
             command: ["/bin/sh", "/opt/hermes-init/init.sh"]
             env:
               HERMES_HOME: &home /data/hermes
