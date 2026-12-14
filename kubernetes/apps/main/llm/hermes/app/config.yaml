@@ -185,10 +185,12 @@ skills:
   # How much of each skill's description the model sees in the skill index. The
   # default, 60 characters, cuts off the part that says when to use a skill.
   index_desc_limit: 1024
-# Push to the Hermex app (plugin-sync/). Memory and model-provider plugins need no entry.
+# Push to the Hermex and Vory apps (plugin-sync/). Memory and model-provider plugins need no entry.
+# Pair a phone in one app only: both push each Bot Chat reply.
 plugins:
   enabled:
     - hermex-push
+    - vory-push
 tools:
   tool_search:
     enabled: "on"

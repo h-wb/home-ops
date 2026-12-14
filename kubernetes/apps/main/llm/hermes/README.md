@@ -17,17 +17,17 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 `hermes-private-0` in `llm`. Surrounding services, scopes and routines are in
 [Models, tools and memory](../README.md); how it connects, in [wiring](../docs/wiring.md#the-assistant).
 
-| Path                           | What it holds                                             |
-| ------------------------------ | --------------------------------------------------------- |
-| `app/config.yaml`              | Models, tools, approvals, dashboard; read-only            |
-| `app/helmrelease.yaml`         | The pod, its messaging settings and the dashboard         |
-| `app/externalsecret.yaml`      | Messaging, dashboard and workshop credentials             |
-| `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)  |
-| `app/SOUL.md`, `app/routines/` | Standing instructions and scheduled routines              |
-| `app/scripts/`                 | The reminders script and the wake-up route's gate         |
-| `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job |
-| `app/vibe/`                    | The Mistral Vibe model provider (ACP), unused             |
-| `app/plugin-sync/`             | The Memini plugin and `vibe-acp`, pinned, and their Job   |
+| Path                           | What it holds                                                     |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `app/config.yaml`              | Models, tools, approvals, dashboard; read-only                    |
+| `app/helmrelease.yaml`         | The pod, its messaging settings and the dashboard                 |
+| `app/externalsecret.yaml`      | Messaging, dashboard and workshop credentials                     |
+| `app/networkpolicy.yaml`       | What the pod may reach (who may reach it: its pod label)          |
+| `app/SOUL.md`, `app/routines/` | Standing instructions and scheduled routines                      |
+| `app/scripts/`                 | The reminders script and the wake-up route's gate                 |
+| `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job         |
+| `app/vibe/`                    | The Mistral Vibe model provider (ACP), unused                     |
+| `app/plugin-sync/`             | The Memini and push plugins and `vibe-acp`, pinned, and their Job |
 
 ## Model
 
@@ -133,6 +133,14 @@ session ids and timing, never the text. The pod reaches only the relay's name
 Hermex, Settings, Notifications: the plugin is already loaded, so pairing installs nothing.
 Scheduled jobs push only when they fail (`notify_cron`), and a routine's reply is a Bot Chat
 turn, so it pushes as a reply.
+
+Vory, another client of the same gateway (on trial), has its own push plugin, `vory-push`
+(`plugin-sync/`, pinned, enabled in `app/config.yaml`), on the same model: it seals each
+notification on the pod and posts it to Vory's relay, a Cloudflare Worker whose address the
+app writes into its device file (`push/devices/` on the data volume) when you pair it. Its
+settings (`push/hermes-push.conf`) are written by the app too. The app offers to install or
+update the plugin itself; the mount is read-only, so the pin here stays in charge. Pair a
+phone in one of the two apps, not both: each plugin pushes every Bot Chat reply.
 
 ### Matrix setup
 

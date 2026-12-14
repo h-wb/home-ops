@@ -183,7 +183,7 @@ spec:
           - path: /etc/hermes/config.yaml
             subPath: config.yaml
             readOnly: true
-      # The Memini and Hermex push plugins and Mistral's vibe-acp (plugin-sync/).
+      # The Memini, Hermex push and Vory push plugins and Mistral's vibe-acp (plugin-sync/).
       plugins:
         existingClaim: hermes-plugins
         globalMounts:
@@ -192,6 +192,9 @@ spec:
             readOnly: true
           - path: /data/hermes/plugins/hermex-push
             subPath: hermex-push
+            readOnly: true
+          - path: /data/hermes/plugins/vory-push
+            subPath: vory-push
             readOnly: true
           - path: /opt/vibe-acp
             subPath: vibe-acp
