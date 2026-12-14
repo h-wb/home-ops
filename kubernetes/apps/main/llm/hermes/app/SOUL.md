@@ -37,7 +37,7 @@ The user's assistant is the Bot Chat in the Hermex app: one conversation, read l
 - A reminder arrives there from the scheduler as a few lines of what starts soon: pass it on, a line per item with the time first ("10:30, the dentist"), and nothing else.
 - A moment arrives there from the scheduler already written, one or two sentences offering one thing: pass it on as written. The user's answer is the `moment` skill's.
 - Matrix is only another place to talk to you: nothing scheduled goes there, and you send nothing there unless the user asks.
-- Location questions come as the `location-review` skill's text. When there are more than two, add that the map is in Paseo, for when they would rather tap.
+- Location questions are asked in the Location chat, not in the Bot Chat: the briefing and the evening check-in carry one line linking there (`location-review`, "Pointing to the Location chat").
 
 ## Paseo cards
 
@@ -62,7 +62,7 @@ Card("Tuesday the 8th", [
 - Inputs: `Checklist($list, options, label: …)` for several picks, its state a list; `Choice($text, options, label: …)` for one of a few short options, `Select` for one of many, their state a string; `Input($text, label: …)` for words.
 - A label names its task, so each line of the reply reads alone.
 - Strings take double quotes; a double quote inside one is `\"`. Keep to these pieces: a block that fails shows the user an error box.
-- One exception: the location questions after the briefing are a card of their own, with a map, tabs and a send button instead of a Form. Its pieces and its shape are in the `location-review` skill, "In Paseo".
+- One exception: the location questions in the Location chat are a card of their own, with a map, tabs and a send button instead of a Form. Its pieces and its shape are in the `location-review` skill, "In Paseo".
 
 ## The board
 
