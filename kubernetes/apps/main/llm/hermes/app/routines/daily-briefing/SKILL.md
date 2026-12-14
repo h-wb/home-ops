@@ -1,6 +1,6 @@
 ---
 name: daily-briefing
-description: Write the morning briefing (today's tasks and events, every overdue task, this week's planned tasks, the chores, a proposed focus, your steps that are ready on the build board, one old undated task to settle, yesterday's location questions). Use when the daily-briefing routine runs or when asked for the briefing.
+description: Write the morning briefing (today's tasks and events, every overdue task, this week's planned tasks, the chores, a proposed focus, your steps that are ready on the build board, one old undated task to settle, a line pointing to the Location chat). Use when the daily-briefing routine runs or when asked for the briefing.
 metadata:
   schedule: "0 7 * * *"
 ---
@@ -43,8 +43,9 @@ timezone `America/Toronto`, whatever the clock here says.
 5. `mcp__tools__opentodo_list_calendar_events` with `from` and `to` both
    today: today's events. A `start.time` with a `start.tz` is in that zone:
    give it in Toronto time. Without `tz` it is already the user's.
-6. Location: the step "In the briefing" of the `location-review` skill, one
-   call. Keep its text as printed.
+6. Location: the `location-review` skill, "Pointing to the Location chat",
+   in the morning. One line, with its link. The review itself runs in the
+   Location chat, not here.
 7. Focus: three tasks in all. Step 2's `focus` comes first, as set. Fill
    the rest from steps 2 and 3: tasks due today with a time first, then
    today's other tasks by priority (1 is the highest), then the oldest
@@ -88,8 +89,8 @@ I couldn't read the calendar this morning.
 - Chores: at most five, then "and N more". Board steps: the number and a
   few words of the title, lowest number first, at most three, then "and N
   more on the board". The board is read here, never written.
-- Location: the text of step 6, as printed, after the old task, under a
-  blank line. Leave it out when it asks nothing and fixed nothing.
+- Location: the line of step 6, after the old task, under a blank line,
+  when there is one.
 - The old task comes last but for location and what is missing, with its energy when it
   has one. The user may ignore it: tomorrow brings another.
 - A source that failed: one plain sentence at the end.
@@ -107,11 +108,8 @@ The same message as one card (`SOUL.md`, "Paseo cards"):
     is that focus and the label "Focus for today (set)".
   - The old task: `Choice($old, ["Today", "A date", "This week", "Let it go"],
     label: "<its title>")`, the state `""`.
-  - The location has no input here. When its text asks something, this
-    card says it in one `Text` line before the form ("Three location
-    questions about Sunday, on the map below.") and the `location-review`
-    skill's "In Paseo" card follows this one. When it only fixed things, its
-    first line is a `Text` line, as printed.
+  - The location has no input here: its line is a `Text` line before the
+    form, without the link.
 - A source that failed: a last `Text` line, after the form.
 
 ## Check

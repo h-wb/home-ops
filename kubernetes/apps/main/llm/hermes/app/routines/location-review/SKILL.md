@@ -1,6 +1,6 @@
 ---
 name: location-review
-description: Review yesterday's location history in Dawarich, as part of the morning briefing, fix what needs no one, ask the user the rest, and apply their answers or corrections; and today's questions in the evening, saved for the next morning. Use when the daily-briefing or evening-checkin routine reaches its location step, or when the user answers it or asks to review, fix, change or correct a day's location data, today's included.
+description: Review yesterday's location history in Dawarich each morning in the Location chat, fix what needs no one, ask the user the rest, and apply their answers or corrections, today's saved for the next morning; and point to the Location chat from the briefing and the evening check-in. Use when "Run the location-review routine." arrives, when the daily-briefing or evening-checkin routine reaches its location step, or when the user answers it or asks to review, fix, change or correct a day's location data, today's included.
 ---
 
 # Location review
@@ -20,9 +20,19 @@ Every tool prints a block between the lines `MESSAGE` and `END MESSAGE`.
 That block is for the user. Send it exactly as printed: same lines, same
 numbers, nothing added inside it, nothing left out.
 
-## In the briefing
+## The Location chat
 
-One call: `mcp__tools__dawarich_ops_day_auto` with no arguments. It looks at
+The review has a conversation of its own, the Location chat: a Hermes
+(private) chat in Paseo, where its map is drawn, and the same conversation in
+the user's phone app. Paseo sends it "Run the location-review routine." every
+morning at 06:45, before the briefing (a heartbeat on that chat). The
+briefing and the evening check-in run in the Bot Chat and only point here
+("Pointing to the Location chat", below); the user answers here.
+
+## Each morning, in the Location chat
+
+When "Run the location-review routine." arrives, one call:
+`mcp__tools__dawarich_ops_day_auto` with no arguments. It looks at
 yesterday and the week before, fixes by itself the days where there is
 nothing to ask, and changes nothing else.
 
@@ -35,14 +45,43 @@ Location: <the first line, without the word AUTO>
 ```
 
 Then, if it printed them, the `ALSO FIXED:` line and the `STILL OPEN` lines,
-as printed. Do not call any other tool in this step. The briefing places this text: in
-Paseo, see its "In Paseo" section, and when the text asks something, this skill's
-"In Paseo" below draws the questions.
+as printed. Do not call any other tool in this step. When the text asks
+something, this skill's "In Paseo" below draws the questions after it.
+When it asked nothing and fixed nothing, send only its first line.
+
+## Pointing to the Location chat
+
+In the Bot Chat, for the briefing and the evening check-in: one line that
+says where the questions are and links there. Ask nothing here and draw no
+map: the user answers in the Location chat.
+
+1. Find it: `session_search` with
+   `query: "\"Run the location-review routine\""`, `sort: "newest"`,
+   `limit: 1` and `detail: "full"`. The result is the Location chat's latest
+   morning prompt: its `session_id` is the chat, and the message after the
+   prompt is that morning's review, starting with `Location:`.
+2. The link is `[Location chat](vory://chat/<session_id>)`, written out with
+   that `session_id`. The Vory app opens it.
+3. In the morning: when that prompt is from this morning (Toronto time),
+   the line is the review's first line, then the link:
+   `Location: 3 questions about Sunday. [Location chat](vory://chat/…)`.
+   Leave the line out when the review asked nothing and fixed nothing. When
+   the prompt is older, the line is `Location: the review has not run this
+   morning.` and the link.
+4. In the evening: `mcp__tools__dawarich_ops_day_plan` with today's date,
+   which only reads. With questions in its `MAP` line, the line is
+   `Location: <how many> questions about today, in the` and the link, then
+   `. Answer them tonight; they are applied tomorrow morning.` Without,
+   leave the line out.
+
+When `session_search` finds nothing, say `Location: the Location chat is not
+set up.` without a link. In Paseo the line is `Text` without the link: the
+Location chat is in Paseo's list.
 
 ## In Paseo
 
 When `day_auto` asked something, its questions are a card of their own, sent
-right after the briefing's card, drawn from the `MAP` line it printed after
+right after its text, drawn from the `MAP` line it printed after
 `END MESSAGE` (one JSON object: `day`; `stays` in order, each with `name`,
 `from`, `to`, `lat`, `lon` and `q`, the number of the question about it;
 `questions`, each with `q`, `kind` (stop, leg or track), `at`, a leg's
@@ -129,10 +168,11 @@ A day can be fixed only once it has settled: over, and no upload for six
 hours. Today's questions can still be answered while the user remembers:
 the answers are saved, and the next morning's `day_auto` applies them.
 
-- When the evening check-in reaches its location step, or the user asks
-  about today: `mcp__tools__dawarich_ops_day_plan` with today's date. With
-  questions, draw the card of "In Paseo" from its `MAP` line, titled
-  "Location, today"; without, say nothing about it.
+- When the user asks about today (in the Location chat, usually after the
+  evening check-in pointed there): `mcp__tools__dawarich_ops_day_plan`
+  with today's date. With questions, draw the card of "In Paseo" from its
+  `MAP` line, titled "Location, today", or outside Paseo send its MESSAGE
+  block; without, say there is nothing to ask about today.
 - The answers come back as `Location <today's date>: …`, as from any
   card: see the next section.
 

@@ -108,11 +108,25 @@ in words, since nobody is there when it is sent; once you reply, what is still o
 a question card (Hermes's `clarify`), answered by taps. Numbers can come as an ` ```html `
 block, opened with View. The format is in `app/SOUL.md` ("Hermex").
 
-The briefing carries yesterday's location questions (`location-review`) as text; the evening
-check-in adds today's, saved and applied the next morning, once the day has settled. The map
-of a day is in Paseo: in the private Paseo (Hermes (private)), ask for "location" or a
-routine and it comes as a card (the genui plugin draws ` ```ui ` blocks; `app/SOUL.md`,
-"Paseo cards"), with its web lookups off so no private place or query leaves through them.
+Location questions have a conversation of their own, the Location chat (`location-review`):
+one Hermes (private) agent in the private Paseo, where the map of a day is drawn as a card
+(the genui plugin draws ` ```ui ` blocks; `app/SOUL.md`, "Paseo cards"), with its web lookups
+off so no private place or query leaves through them. It is the same conversation in Vory.
+Paseo prompts it every morning at 06:45 with "Run the location-review routine." It fixes
+what needs no one and asks the rest there. The briefing and the evening check-in only add a
+line linking to it (`vory://chat/<session id>`, found by that prompt with `session_search`);
+today's answers given there in the evening are saved and applied the next morning.
+
+The prompt is a Paseo heartbeat, which keeps one agent and so one Hermes session; a Paseo
+schedule would start a new agent, and a new chat, every morning. It lives in the private
+Paseo, not here. To set it up again, start a Hermes (private) agent there, then from a
+terminal in that Paseo:
+
+```sh
+PASEO_AGENT_ID=<the agent's id> paseo heartbeat create --cron "45 6 * * *" \
+  --timezone America/Toronto --name location-review "Run the location-review routine."
+```
+
 Reminders reach the Bot Chat too; Matrix only answers. OpenTodo's own notifications are
 off, so the assistant is the one voice.
 
