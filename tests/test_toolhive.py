@@ -298,12 +298,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
                           ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("continuwuity", 8080)}, reach)
-        # Of the internet, Mistral for vibe-acp (hermes/README.md#model) and the Hermex push relay.
-        cilium = [d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]
-        out = [rule for policy in cilium for rule in policy["spec"]["egress"] if "toFQDNs" in rule]
-        self.assertEqual({"api.mistral.ai", "chat.mistral.ai", "hermex-relay.hermex-relay.workers.dev"},
-                         {name["matchName"] for rule in out for name in rule["toFQDNs"]})
-        self.assertEqual([[{"ports": [{"port": "443", "protocol": "TCP"}]}]] * 2, [rule["toPorts"] for rule in out])
+        # Nothing of the internet.
+        self.assertFalse([d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"])
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
@@ -341,11 +337,10 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse([name for name in env if name.startswith("TELEGRAM_")])
         self.assertEqual("required", env["MATRIX_E2EE_MODE"])
         self.assertTrue(env["MATRIX_HOMESERVER"].startswith("http://continuwuity.default.svc.cluster.local:"))
-        # A closed proxy: only what NO_PROXY names, in the cluster or the push relay, goes direct.
+        # A closed proxy: only what NO_PROXY names, in the cluster, goes direct.
         self.assertEqual("http://127.0.0.1:9", env["HTTPS_PROXY"])
         for name in ("NO_PROXY", "no_proxy"):
-            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,hermex-relay.hermex-relay.workers.dev",
-                             env[name])
+            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1", env[name])
         self.assertIn({"secretRef": {"name": "hermes-matrix", "optional": True}}, container["envFrom"])
         secret = next(d for d in self.docs if d["kind"] == "ExternalSecret"
                       and d["metadata"]["name"] == "hermes-matrix")["spec"]
@@ -389,7 +384,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
         self.assertNotIn("${", routines["data"]["sync.sh"])  # Flux would substitute it
         # Every skill is named after its file, and every folder in the repo is shipped. One with
-        # a schedule is a model-free nudge into the Hermex bot chat, answered on the chat's model.
+        # a schedule is a model-free nudge into the Bot Chat, answered on the chat's model.
         # Everything scheduled goes there: Matrix only answers.
         sync_sh = routines["data"]["sync.sh"]
         self.assertNotIn("--deliver matrix", sync_sh)
@@ -523,7 +518,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
 
     def test_the_wake_up_route_is_one_path_with_its_own_secret(self):
         # Home Assistant posts moments here; the route fires the moment job, which delivers to
-        # the Hermex Bot Chat.
+        # the Bot Chat.
         webhook = self.docs_config()["platforms"]["webhook"]
         self.assertNotIn("enabled", webhook)  # the secret turns it on; a config key would beat the env
         self.assertEqual(8644, webhook["extra"]["port"])

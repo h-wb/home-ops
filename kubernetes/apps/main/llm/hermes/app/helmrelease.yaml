@@ -76,11 +76,8 @@ spec:
               HTTP_PROXY: http://127.0.0.1:9
               https_proxy: http://127.0.0.1:9
               http_proxy: http://127.0.0.1:9
-              # The Hermex push relay goes direct; the egress policy allows only that name.
-              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,hermex-relay.hermex-relay.workers.dev
+              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1
               no_proxy: *no-proxy
-              # The Hermex app's default relay: it sees device tokens and timing, never the text.
-              HERMEX_PUSH_RELAY_URL: https://hermex-relay.hermex-relay.workers.dev
               # Matrix stays off until hermes-matrix carries a token (externalsecret.yaml).
               MATRIX_HOMESERVER: http://continuwuity.default.svc.cluster.local:8080
               MATRIX_E2EE_MODE: required
@@ -135,7 +132,6 @@ spec:
               requests:
                 cpu: 50m
                 memory: 1Gi
-              # Each model call also starts a vibe-acp of about 200 MB (vibe/).
               limits:
                 memory: 2Gi
     service:
@@ -177,38 +173,16 @@ spec:
           - path: /etc/hermes/config.yaml
             subPath: config.yaml
             readOnly: true
-      # The Memini, Hermex push and Vory push plugins and Mistral's vibe-acp (plugin-sync/).
+      # The Memini and Vory push plugins (plugin-sync/).
       plugins:
         existingClaim: hermes-plugins
         globalMounts:
           - path: /data/hermes/plugins/memini
             subPath: memini
             readOnly: true
-          - path: /data/hermes/plugins/hermex-push
-            subPath: hermex-push
-            readOnly: true
           - path: /data/hermes/plugins/vory-push
             subPath: vory-push
             readOnly: true
-          - path: /opt/vibe-acp
-            subPath: vibe-acp
-            readOnly: true
-      # The Vibe model provider, its launcher and Vibe's config (vibe/).
-      vibe-provider:
-        type: configMap
-        name: hermes-vibe-provider
-        globalMounts:
-          - path: /data/hermes/plugins/model-providers/vibe
-            readOnly: true
-      # Vibe's key, as the .env Vibe reads; only the launcher points Vibe at it.
-      vibe-key:
-        type: secret
-        name: hermes-vibe
-        advancedMounts:
-          main:
-            hermes:
-              - path: /run/secrets/vibe
-                readOnly: true
       # The skills it takes from h-wb/skills (skills-sync/): each skill as
       # <name>/SKILL.md, read-only, so the assistant can load one and cannot rewrite one.
       shared-skills:

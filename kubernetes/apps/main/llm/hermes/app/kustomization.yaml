@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
-# The release mounts the config, the instructions, the ACP shim and the Vibe provider by
+# The release mounts the config, the ACP shim and the routines by
 # literal name (kustomize cannot rewrite references inside HelmRelease values); changes roll
 # via Reloader.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -25,14 +25,6 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - shim.py=./acp-shim.py
-  - name: hermes-vibe-provider
-    options:
-      disableNameSuffixHash: true
-    files:
-      - __init__.py=./vibe/__init__.py
-      - plugin.yaml=./vibe/plugin.yaml
-      - launcher.sh=./vibe/launcher.sh
-      - config.toml=./vibe/config.toml
   - name: hermes-routines
     options:
       disableNameSuffixHash: true

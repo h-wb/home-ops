@@ -26,8 +26,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/SOUL.md`, `app/routines/` | Standing instructions and routines, installed once (Hermes owns them) |
 | `app/scripts/`                 | The reminders script and the wake-up route's gate                     |
 | `app/skills-sync/`             | The skill groups it takes from h-wb/skills, and their Job             |
-| `app/vibe/`                    | The Mistral Vibe model provider (ACP), unused                         |
-| `app/plugin-sync/`             | The Memini and push plugins and `vibe-acp`, pinned, and their Job     |
+| `app/plugin-sync/`             | The Memini and Vory push plugins, pinned, and their Job               |
 
 ## Model
 
@@ -64,12 +63,10 @@ flowchart LR
 - **Models.** `opencode-go/glm-5.3` everywhere, the routines included (they run in the Bot Chat, on its model).
   Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
   Kimi K3.1 Pro is the fallback and reads images.
-- **Vibe.** The Mistral Vibe provider (`app/vibe/`, `vibe-acp` in `app/plugin-sync/`)
-  is still loaded but nothing uses it; it goes once Go has run for two weeks.
 
 ## Messaging
 
-- Two ways to talk to the assistant: the Hermex app's Bot Chat, where everything scheduled
+- Two ways to talk to the assistant: the Bot Chat in the Vory app, where everything scheduled
   arrives (below), and Matrix, which only answers. Telegram is disabled in the managed config
   (`platforms.telegram.enabled: false` in `app/config.yaml`). The Matrix bot is
   `@hermes:matrix.${SECRET_DOMAIN}` on our own homeserver,
@@ -95,9 +92,9 @@ The homeserver is public on `matrix.${SECRET_DOMAIN}`, which is also its server 
 because Beeper's server reaches it over federation. It federates with
 `beeper.com` only, and registration is closed unless a token is set.
 
-### Routines in the Hermex bot chat
+### Routines in the Bot Chat
 
-You talk to the assistant in the Hermex app, in its Bots tab: the assistant's Bot Chat, one
+You talk to the assistant in the Vory app, in the assistant's Bot Chat: one
 conversation read like texts. Its three rituals arrive there: the briefing at 07:00, the
 evening check-in at 21:30, which closes the day, and the weekly review on Sunday at 18:00.
 Each is a job with no model that posts "Run the <name> routine." into the Bot Chat
@@ -107,7 +104,7 @@ assistant runs the routine there as one turn of the conversation, on the chat's 
 your reply has its context, and its reply buzzes your phone (push, below). The message asks
 in words, since nobody is there when it is sent; once you reply, what is still open comes as
 a question card (Hermes's `clarify`), answered by taps. Numbers can come as an ` ```html `
-block, opened with View. The format is in `app/SOUL.md` ("Hermex").
+block, opened with View. The format is in Hermes's SOUL.md.
 
 Location questions have a conversation of their own, the Location chat (`location-review`):
 one Hermes (private) agent in the private Paseo, where the map of a day is drawn as a card
@@ -133,29 +130,23 @@ off, so the assistant is the one voice.
 
 The Bot Chat must exist before the first delivery reaches it, and only a delivery may create
 it: one made with `hermes chat -c "Bot Chat" --create-if-missing` belongs to the command
-line, and Hermex cannot send to it. On a new data volume, the first scheduled routine creates
+line, and no app can send to it. On a new data volume, the first scheduled routine creates
 it; to have it at once:
 
 ```sh
 kubectl -n llm exec -it hermes-private-0 -c hermes -- hermes cron run daily-briefing
 ```
 
-Push comes from the `hermex-push` plugin (`plugin-sync/`, pinned, enabled in
-`app/config.yaml`), which seals each notification on the pod (AES-256-GCM) and posts it to
-Hermex's relay, a Cloudflare Worker that forwards it to Apple: the relay sees device tokens,
-session ids and timing, never the text. The pod reaches only the relay's name
-(`hermes-private-push` in `app/networkpolicy.yaml`, and `NO_PROXY`). Pair the phone in
-Hermex, Settings, Notifications: the plugin is already loaded, so pairing installs nothing.
+Push comes from Vory's `vory-push` plugin (`plugin-sync/`, pinned, enabled in
+`app/config.yaml`), which seals each notification on the pod and posts it to Vory's relay, a
+Cloudflare Worker that forwards it to Apple: the relay sees device tokens, session ids and
+timing, never the text. The app writes the relay's address into its device file
+(`push/devices/` on the data volume) when you pair it, and its settings
+(`push/hermes-push.conf`) too. Until the relay's name is in `NO_PROXY` and an egress policy
+(`app/networkpolicy.yaml`), the pod cannot reach it and nothing pushes. The app offers to
+install or update the plugin itself; the mount is read-only, so the pin here stays in charge.
 Scheduled jobs push only when they fail (`notify_cron`), and a routine's reply is a Bot Chat
 turn, so it pushes as a reply.
-
-Vory, another client of the same gateway (on trial), has its own push plugin, `vory-push`
-(`plugin-sync/`, pinned, enabled in `app/config.yaml`), on the same model: it seals each
-notification on the pod and posts it to Vory's relay, a Cloudflare Worker whose address the
-app writes into its device file (`push/devices/` on the data volume) when you pair it. Its
-settings (`push/hermes-push.conf`) are written by the app too. The app offers to install or
-update the plugin itself; the mount is read-only, so the pin here stays in charge. Pair a
-phone in one of the two apps, not both: each plugin pushes every Bot Chat reply.
 
 ### Matrix setup
 
@@ -435,7 +426,7 @@ subnet route.
 
 `https://hermes.${SECRET_DOMAIN}` on `envoy-internal`: LAN and tailnet only,
 username `hermes`. It serves the browser Webapp and the iOS clients (Hermes
-Mobile, Hermex), which connect to the same address. The gateway serves it itself
+Mobile, Vory), which connect to the same address. The gateway serves it itself
 (`webapp` in `app/config.yaml`, port 9119); the image's separate dashboard service,
 deprecated in v1, stays off. Away from home the phone reaches it
 over the VPN, and resolves the name only because the router forwards the domain to
@@ -460,7 +451,6 @@ Telegram is disabled in the managed config and no ExternalSecret maps them.
 | `MATRIX_RECOVERY_KEY`      | From step 3; lets the bot verify its own device                                        |
 | `DASHBOARD_PASSWORD`       | The dashboard's sign-in; without it the gateway keeps the dashboard off (optional)     |
 | `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                      |
-| `VIBE_API_KEY`             | A Mistral Vibe key (Vibe sign-in, not an API key); text models fail without it         |
 | `WEBHOOK_SECRET`           | Turns the wake-up route on and is its secret; Home Assistant keeps a copy              |
 
 The OpenCode Go key is `OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`, not here.

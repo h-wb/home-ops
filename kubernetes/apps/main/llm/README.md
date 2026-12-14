@@ -192,8 +192,8 @@ Agent Skills format), kept in git, so every agent here can read it.
 
 A routine is a skill in `hermes/app/routines/<name>/SKILL.md`. With
 `metadata.schedule` (a cron line, on your clock) in its front matter it also gets a
-scheduled job: a nudge into the Hermex bot chat, where the assistant runs it (see the
-[Hermes README](hermes/README.md#routines-in-the-hermex-bot-chat)). Without one
+scheduled job: a nudge into the Bot Chat, where the assistant runs it (see the
+[Hermes README](hermes/README.md#routines-in-the-bot-chat)). Without one
 it is a skill the assistant loads when the task fits, or one a webhook route
 fires through its job, which Home Assistant starts (`moment`,
 [wake-up route](hermes/README.md#wake-up-route)).
