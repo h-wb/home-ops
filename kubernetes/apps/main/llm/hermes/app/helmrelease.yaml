@@ -82,8 +82,8 @@ spec:
               HTTP_PROXY: http://127.0.0.1:9
               https_proxy: http://127.0.0.1:9
               http_proxy: http://127.0.0.1:9
-              # The Hermex push relay goes direct; the egress policy allows only that name.
-              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,hermex-relay.hermex-relay.workers.dev
+              # The push relay, YNAB MCP and its OAuth issuer go direct (networkpolicy.yaml).
+              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,hermex-relay.hermex-relay.workers.dev,api.ynab.com,app.ynab.com
               no_proxy: *no-proxy
               # The Hermex app's default relay: it sees device tokens and timing, never the text.
               HERMEX_PUSH_RELAY_URL: https://hermex-relay.hermex-relay.workers.dev

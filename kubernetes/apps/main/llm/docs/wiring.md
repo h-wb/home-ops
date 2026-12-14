@@ -26,7 +26,7 @@ explained under [Differs from the design](#differs-from-the-design).
 
 | Agent                       | Runs in          | Scope   | Models                                               | Tools                         | Memory                                             |
 | --------------------------- | ---------------- | ------- | ---------------------------------------------------- | ----------------------------- | -------------------------------------------------- |
-| Assistant (Hermes)          | Its own pod      | Private | Model gateway, own key                               | Its own gateway, in-cluster   | Private store; general, read-only                  |
+| Assistant (Hermes)          | Its own pod      | Private | Model gateway, own key                               | Own gateway and YNAB          | Private store; general, read-only                  |
 | Claude Code                 | General workshop | General | Model gateway, which forwards its subscription login | General gateway, in-cluster   | General store                                      |
 | OpenCode                    | General workshop | General | Model gateway                                        | General gateway, in-cluster   | General store, server + plugin                     |
 | OpenCode                    | Private workshop | Private | Model gateway                                        | Private gateway, in-cluster   | Private store, server + plugin; general, read-only |
@@ -43,8 +43,8 @@ servers are defined once, in dotfiles (`conf.d/agents/`), and rendered per scope
 
 ## The assistant
 
-Hermes, in its own pod, private scope. Its network rules allow the
-destinations below and DNS, nothing else. You reach it in the messaging app,
+Hermes, in its own pod, private scope. Its [network rules](../hermes/app/networkpolicy.yaml)
+allow specific destinations and DNS. You reach it in the messaging app,
 or through its dashboard on the internal gateway. The private workshop can
 also open a chat into it through an exec bridge (`hermes/app/rbac.yaml`, the
 `hermes-private` provider in `paseo/private/config/paseo.json`), still deployed.
@@ -56,6 +56,7 @@ flowchart LR
     MI["Mistral"]:::outside
     OG["OpenCode Go<br/>zero retention"]:::outside
     T["Assistant's tool gateway<br/>every tool, real names"]:::private
+    Y["YNAB MCP"]:::outside
     M["Private memory<br/>Memini"]:::private
     G["General memory<br/>Memini"]:::general
     MX["Matrix homeserver<br/>Continuwuity, federates with Beeper"]:::private
@@ -66,6 +67,7 @@ flowchart LR
     L --> MI
     L -->|"x-opencode-session"| OG
     A -->|"no key; writes ask first"| T
+    A -->|"direct, OAuth"| Y
     A -->|"own client key, by plugin"| M
     A -->|"read-only key, lookups only"| G
     A -->|"access token; end-to-end encrypted"| MX
@@ -90,8 +92,7 @@ flowchart LR
   (`default/continuwuity`), reached in-cluster; the homeserver, not the pod,
   federates with Beeper. It requires end-to-end encryption and answers the
   Matrix IDs on its allow list; approvals are answered with a reaction (not checked). It only answers:
-  nothing scheduled goes there (the Hermex bot chat gets it). Telegram is switched off, and the pod's network rules allow
-  no destination on the internet.
+  nothing scheduled goes there (the Hermex bot chat gets it). Telegram is switched off.
 - Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in. The iOS apps
   use the same address. Envoy-internal is the only way in the pod's rules allow.
 - Wake-up route: one path of the same host, `/webhooks/moment`, goes to Hermes's webhook
@@ -106,6 +107,7 @@ flowchart LR
 - Its gateway serves the private catalogue without the search step: Hermes
   searches tools itself, and a call to any tool not marked read-only waits for
   your yes.
+- [YNAB](../hermes/README.md#ynab) is a direct OAuth connection configured only in Hermes.
 - The board (OpenTodo's Build workspace) is general: the gateway lists the
   build account's read tools only, and the assistant's own OpenTodo tools are
   told never to write there, so it reads your ready steps for the briefing and
