@@ -29,12 +29,12 @@ spec:
           labels:
             severity: critical
 
-        - alert: FluxSourceNotReady
+        - alert: FluxResourceNotReady
           expr: |-
-            flux_resource_info{kind=~"GitRepository|OCIRepository|HelmRepository|HelmChart", ready="False", suspended="False"}
-          for: 30m
+            max by (exported_namespace, kind, name) (flux_resource_info{ready!="True", suspended="False"})
+          for: 15m
           annotations:
             summary: >-
-              {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been ready for 30 minutes
+              {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been ready for 15 minutes
           labels:
             severity: warning
