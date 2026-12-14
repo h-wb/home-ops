@@ -53,10 +53,10 @@ sequenceDiagram
     H->>Y: the answer
 ```
 
-You write in the messaging app, Matrix, from Beeper or any Matrix app signed in to our server. The dashboard on the LAN and tailnet, and the iOS apps that use it, are another way in. The private workshop can still open a chat into the assistant through the exec bridge.
+You write in Vory or the web dashboard, which both connect to Hermes over the LAN or tailnet. The private workshop can open a chat into the assistant through the exec bridge.
 
 - Why it is safe: Nothing crosses to the general side, and the assistant answers only the accounts on its allow list.
-- What it costs: Answers are as good as the trusted models. A private question never falls back to the others. What you and the assistant write passes through the messaging service: our own Matrix homeserver, end-to-end encrypted.
+- What it costs: Answers are as good as the trusted models. A private question never falls back to the others. Vory and the web dashboard send chat messages straight to Hermes over the internal gateway.
 
 ## B. Morning briefing
 

@@ -282,8 +282,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         reach = {(next(iter(peer["podSelector"]["matchLabels"].values())), port["port"])
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
-                          ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
-                          ("continuwuity", 8080)}, reach)
+                          ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767)}, reach)
         # Nothing of the internet.
         self.assertFalse([d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"])
 
@@ -316,27 +315,21 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for host in ("paseo.llm.svc.cluster.local", "paseo-private.llm.svc.cluster.local"):
             self.assertIn("," + host + "\n", ks)  # the daemon refuses a Host it does not know
 
-    def test_matrix_answers_only_the_allowed_users(self):
+    def test_messaging_adapters_are_disabled_and_proxy_is_closed(self):
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
         container = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]
         env = container["env"]
-        self.assertFalse([name for name in env if name.startswith("TELEGRAM_")])
-        self.assertEqual("required", env["MATRIX_E2EE_MODE"])
-        self.assertTrue(env["MATRIX_HOMESERVER"].startswith("http://continuwuity.default.svc.cluster.local:"))
+        self.assertFalse([name for name in env if name.startswith(("MATRIX_", "TELEGRAM_"))])
         # A closed proxy: only what NO_PROXY names, in the cluster, goes direct.
-        self.assertEqual("http://127.0.0.1:9", env["HTTPS_PROXY"])
+        for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+            self.assertEqual("http://127.0.0.1:9", env[name])
         for name in ("NO_PROXY", "no_proxy"):
             self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1", env[name])
-        self.assertIn({"secretRef": {"name": "hermes-matrix", "optional": True}}, container["envFrom"])
-        secret = next(d for d in self.docs if d["kind"] == "ExternalSecret"
-                      and d["metadata"]["name"] == "hermes-matrix")["spec"]
-        data = secret["target"]["template"]["data"]
-        self.assertEqual({"MATRIX_ACCESS_TOKEN", "MATRIX_ALLOWED_USERS", "MATRIX_RECOVERY_KEY"}, set(data))
-        # The token turns the adapter on, so it is empty until the sender allowlist is set.
-        self.assertTrue(data["MATRIX_ACCESS_TOKEN"].startswith('{{ if (index . "MATRIX_ALLOWED_USERS"'))
-        self.assertEqual([{"extract": {"key": "hermes"}}], secret["dataFrom"])
+        self.assertNotIn("hermes-matrix", {source["secretRef"]["name"] for source in container["envFrom"]})
+        self.assertNotIn("hermes-matrix", {d["metadata"]["name"] for d in self.docs if d["kind"] == "ExternalSecret"})
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
         self.assertEqual("ignore", config["unauthorized_dm_behavior"])
+        self.assertFalse(config["platforms"]["matrix"]["enabled"])
         self.assertFalse(config["platforms"]["telegram"]["enabled"])
 
     def test_routines_are_hermes_own_and_bring_no_shell(self):

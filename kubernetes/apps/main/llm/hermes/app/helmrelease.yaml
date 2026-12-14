@@ -78,16 +78,6 @@ spec:
               http_proxy: http://127.0.0.1:9
               NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1
               no_proxy: *no-proxy
-              # Matrix stays off until hermes-matrix carries a token (externalsecret.yaml).
-              MATRIX_HOMESERVER: http://continuwuity.default.svc.cluster.local:8080
-              MATRIX_E2EE_MODE: required
-              MATRIX_SESSION_SCOPE: room
-              MATRIX_AUTO_THREAD: "false"
-              # Both owner accounts share these rooms; no mention needed.
-              MATRIX_FREE_RESPONSE_ROOMS: "!FexZaBh-eQiat5oii_FGHLsYDKXqQyvPzjMjB7v3r-M,!3dmUEKOCGyxKDoa5oWfcUsXKZvjeJc0HveM5qMst_5c,!ItM4p755gEiFEDp5cWnKjMEYLU1WBrdMWIvJoTIX6w4,!PoASYdC4T81dMtUUah4Fa1daKlMSD1PdyXlOxJimc5w"
-              # Where a message to Matrix goes when the user asks for one; nothing scheduled
-              # is delivered to Matrix (README, Messaging).
-              MATRIX_HOME_ROOM: "!FexZaBh-eQiat5oii_FGHLsYDKXqQyvPzjMjB7v3r-M"
               HERMES_DASHBOARD_BASIC_AUTH_USERNAME: hermes
               LITELLM_API_KEY:
                 valueFrom:
@@ -119,9 +109,6 @@ spec:
                     name: hermes-workshops
                     key: PASEO_PRIVATE_PASSWORD
             envFrom:
-              - secretRef:
-                  name: hermes-matrix
-                  optional: true
               - secretRef:
                   name: hermes-dashboard
                   optional: true

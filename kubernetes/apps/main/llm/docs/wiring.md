@@ -58,8 +58,7 @@ flowchart LR
     T["Assistant's tool gateway<br/>every tool, real names"]:::private
     M["Private memory<br/>Memini"]:::private
     G["General memory<br/>Memini"]:::general
-    MX["Matrix homeserver<br/>Continuwuity, federates with Beeper"]:::private
-    D["Dashboard and iOS apps<br/>LAN and tailnet"]:::private
+    D["Dashboard and Vory<br/>LAN and tailnet"]:::private
     GW["General workshop<br/>Paseo"]:::general
     PW["Private workshop<br/>Paseo"]:::private
     A -->|"own key: trusted models only"| L
@@ -68,7 +67,6 @@ flowchart LR
     A -->|"no key; writes ask first"| T
     A -->|"own client key, by plugin"| M
     A -->|"read-only key, lookups only"| G
-    A -->|"access token; end-to-end encrypted"| MX
     D -->|"password; envoy-internal only"| A
     HA["Home hub<br/>Home Assistant, edge"]:::private
     HA -->|"secret header; tailnet, envoy-internal, one path"| A
@@ -86,12 +84,8 @@ flowchart LR
   prompt is cut off on your screen, not in what is sent. Seven tools per daemon
   are registered and nothing else: no terminal, no browser, no schedules. The
   daemon password itself would open the rest.
-- Matrix: the only messaging app. The bot is on our own homeserver
-  (`default/continuwuity`), reached in-cluster; the homeserver, not the pod,
-  federates with Beeper. It requires end-to-end encryption and answers the
-  Matrix IDs on its allow list; approvals are answered with a reaction (not checked). It only answers:
-  nothing scheduled goes there (the Bot Chat gets it). Telegram is switched off, and the pod's network rules allow
-  no destination on the internet.
+- Messaging: the Bot Chat in Vory receives scheduled messages. Matrix and Telegram
+  are disabled. The pod's network rules allow no destination on the internet.
 - Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in. The iOS apps
   use the same address. Envoy-internal is the only way in the pod's rules allow.
 - Wake-up route: one path of the same host, `/webhooks/moment`, goes to Hermes's webhook
