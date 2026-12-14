@@ -14,6 +14,15 @@ NETPOLS = "kubernetes/apps/main/kube-system/cilium/netpols"
 GATEWAYS = {"envoy-internal", "envoy-external"}
 VOCABULARY = {**{gateway: "allow" for gateway in GATEWAYS}, "lan": "deny"}
 LABEL = re.compile(r"^\s*ingress\.home\.arpa/([\w-]+):\s*(\S+)", re.M)
+# The one exception to "its gateway only": Chaski on Hermes's hand-off route
+# (hermes/README.md#hand-off-route), that port, from that pod.
+HANDOFF = {
+    ("kubernetes/apps/main/llm/hermes/app", "CiliumNetworkPolicy", "hermes-private-handoff"): [{
+        "fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "default",
+                                           "app.kubernetes.io/name": "chaski"}}],
+        "toPorts": [{"ports": [{"port": "8644", "protocol": "TCP"}]}],
+    }],
+}
 # The apps whose own NetworkPolicy the gateway labels replaced; each admitted its gateway only.
 LOCKED = {
     "kubernetes/apps/main/default/code-server/app": "envoy-external",
@@ -89,8 +98,12 @@ class IngressLabels(unittest.TestCase):
             release = next(d for d in docs if d["kind"] == "HelmRelease")
             for controller in release["spec"]["values"]["controllers"]:
                 self.assertEqual("allow", pod_labels(release, controller).get(f"ingress.home.arpa/{gateway}"), app)
-            # No policy of its own admits anyone else.
+            # No policy of its own admits anyone else, but the exception above, exactly.
             for doc in docs:
+                key = (app, doc["kind"], doc["metadata"]["name"])
+                if key in HANDOFF:
+                    self.assertEqual(HANDOFF[key], doc["spec"]["ingress"], app)
+                    continue
                 if doc["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy"):
                     self.assertNotIn("ingress", doc["spec"], app)
                     self.assertNotIn("Ingress", doc["spec"].get("policyTypes", []), app)

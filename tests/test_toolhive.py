@@ -289,7 +289,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
 
     def test_egress_is_the_named_services(self):
         # The pod holds private data: everything it may reach is listed here. Who may
-        # reach it is its gateway label (test_ingress_labels.py).
+        # reach it is its gateway label (test_ingress_labels.py), and Chaski on the
+        # hand-off route's port alone.
         policy = next(d for d in self.docs if d["kind"] == "NetworkPolicy")["spec"]
         self.assertEqual(["Egress"], policy["policyTypes"])
         self.assertNotIn("ingress", policy)
@@ -300,10 +301,14 @@ class HermesIsPrivateOnly(unittest.TestCase):
                           ("continuwuity", 8080)}, reach)
         # Of the internet, Mistral for vibe-acp (hermes/README.md#model) and the Hermex push relay.
         cilium = [d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]
-        out = [rule for policy in cilium for rule in policy["spec"]["egress"] if "toFQDNs" in rule]
+        out = [rule for policy in cilium for rule in policy["spec"].get("egress", []) if "toFQDNs" in rule]
         self.assertEqual({"api.mistral.ai", "chat.mistral.ai", "hermex-relay.hermex-relay.workers.dev"},
                          {name["matchName"] for rule in out for name in rule["toFQDNs"]})
         self.assertEqual([[{"ports": [{"port": "443", "protocol": "TCP"}]}]] * 2, [rule["toPorts"] for rule in out])
+        ingress = [rule for policy in cilium for rule in policy["spec"].get("ingress", [])]
+        self.assertEqual([{"fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "default",
+                                                              "app.kubernetes.io/name": "chaski"}}],
+                           "toPorts": [{"ports": [{"port": "8644", "protocol": "TCP"}]}]}], ingress)
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
@@ -395,7 +400,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         sync_sh = routines["data"]["sync.sh"]
         self.assertNotIn("--deliver matrix", sync_sh)
         self.assertNotIn("--provider", sync_sh)
-        self.assertEqual(3, sync_sh.count("--deliver bot-chat"))
+        self.assertEqual(4, sync_sh.count("--deliver bot-chat"))
         folder = ROOT / "kubernetes/apps/main/llm/hermes/app/routines"
         skills = {key[:-3]: text for key, text in routines["data"].items() if key.endswith(".md")}
         self.assertEqual({d.name for d in folder.iterdir() if d.is_dir()}, set(skills))
@@ -524,7 +529,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertNotIn("enabled", webhook)  # the secret turns it on; a config key would beat the env
         self.assertEqual(8644, webhook["extra"]["port"])
         routes = webhook["extra"]["routes"]
-        self.assertEqual(["moment"], list(routes))
+        self.assertEqual(["moment", "task"], list(routes))
         route = routes["moment"]
         self.assertNotIn("secret", route)  # WEBHOOK_SECRET, from Bitwarden
         self.assertEqual("gitlab", route["signature"])
@@ -549,10 +554,26 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual([[{"identifier": "main", "port": 9119}], [{"identifier": "main", "port": 8644}]],
                          [r["backendRefs"] for r in rules])
         self.assertNotIn("matches", rules[0])
+        # The hand-off route: Chaski, in-cluster, with its own secret (an item of its own, so
+        # Chaski never reads `hermes`) and only the task id in the prompt. Not on the HTTPRoute.
+        task = routes["task"]
+        self.assertEqual("$${HANDOFF_WEBHOOK_SECRET}", task["secret"])  # Flux makes it ${...}
+        self.assertEqual(("gitlab", "handoff-gate.py", "task-handoff"),
+                         (task["signature"], task["script"], task["cron_job"]))
+        self.assertFalse({"deliver_only", "deliver", "deliver_extra", "skills", "toolsets"} & set(task))
+        self.assertEqual({"task_id"}, set(re.findall(r"\{(\w+)\}", task["prompt"])))
+        handoff = next(d for d in self.docs if d["kind"] == "ExternalSecret"
+                       and d["metadata"]["name"] == "hermes-handoff")["spec"]
+        self.assertEqual({"HANDOFF_WEBHOOK_SECRET"}, set(handoff["target"]["template"]["data"]))
+        self.assertEqual([{"extract": {"key": "hermes-handoff"}}], handoff["dataFrom"])
+        self.assertIn({"secretRef": {"name": "hermes-handoff", "optional": True}}, container["envFrom"])
         self.assertEqual([{"path": {"type": "Exact", "value": "/webhooks/moment"}}], rules[1]["matches"])
         routines = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-routines")
         self.assertIn("moment-gate.py", routines["data"])
-        self.assertIn('"$src/moment-gate.py" "$HERMES_HOME/scripts/"', routines["data"]["sync.sh"])
+        self.assertIn('"$src/moment-gate.py" "$src/handoff-gate.py" "$HERMES_HOME/scripts/"', routines["data"]["sync.sh"])
+        self.assertIn("handoff-gate.py", routines["data"])
+        self.assertIn("--name task-handoff \\\n  --skill task-handoff --timezone \"$zone\" --deliver bot-chat",
+                      routines["data"]["sync.sh"])
         # Woken by the route through its job, which delivers to the Bot Chat.
         front = yaml_text(routines["data"]["moment.md"].split("\n---\n")[0])
         self.assertNotIn("metadata", front)
