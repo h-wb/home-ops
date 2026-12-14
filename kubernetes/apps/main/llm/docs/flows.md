@@ -258,3 +258,36 @@ Everything between the request and the change stays inside the general workshop.
 
 - Why it is safe: Nothing new crosses the scope line. Every agent in the flow is a general agent, on the general workshop's key, tools and memory.
 - What it costs: More tokens in total than one agent would use; the saving is that most of them are cheap ones. A worker starts cold, so a small change is slower this way and the orchestrator does those itself. The private workshop has no such flow: no agent there starts another, so you pick the profiles yourself.
+
+## I. A task handed to an agent from OpenTodo
+
+Status: built, waiting on its setup (opentodo README, [Hand tasks to agents](../../default/opentodo/README.md#hand-tasks-to-agents))
+
+You hand a task over in OpenTodo itself. On the Build board, assign the step to the build account (bot-tintin): an agent starts on it. On a personal task, add the label `hermes`: the assistant drafts a prompt for the private workshop and asks you in the Bot Chat.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Y as You<br/>OpenTodo
+    box rgba(240,170,82,0.18) Private scope
+        participant H as Assistant<br/>trusted models
+        participant P as Private workshop<br/>trusted models
+    end
+    box rgba(120,174,252,0.18) General scope
+        participant C as Chaski
+        participant G as General workshop<br/>any model
+    end
+    Y->>C: board step assigned to bot-tintin<br/>(the build account's webhook)
+    C->>G: a chat in the Board workspace, with the task id
+    G->>Y: pull requests, a comment,<br/>the step assigned back to you
+    Y->>C: label hermes on a personal task<br/>(your rule's webhook)
+    C->>H: the task id only
+    H->>Y: the drafted prompt in the Bot Chat: start it?
+    Y->>H: yes
+    H->>P: create_agent, on the approval card
+```
+
+The board half is flow G's shape: the build account's webhook (`task.updated`) reaches Chaski's `task-start` route, which passes only an assignment to bot-tintin made on a person's device (not an agent's), outside the Alerts project, and calls `create_agent` on the general daemon in the Board workspace (`wks_779c958f1a822d58`, a home-ops worktree; each task's work gets its own worktrees). The personal half: your OpenTodo rule (label `hermes` added → webhook) reaches Chaski's `hermes-task` route, which sends only the task id to the assistant's hand-off route (`/webhooks/task` on port 8644, in-cluster); its `task-handoff` routine reads the task and asks.
+
+- Why it is safe: a webhook on the build account only sees the board's projects, so no personal task reaches the general side; a rule's delivery goes to its own webhook only, so personal tasks leave OpenTodo only when you label them, and Chaski passes on only the id. Nothing private starts without your yes in a live chat ([decision](https://github.com/h-wb/handbook/blob/main/Decisions/2026-11-09%20A%20hand-off%20to%20a%20workshop%20shows%20its%20prompt%20and%20asks.md)), so a label added by anything else costs only a question.
+- What it costs: each assignment is an Opus chat. Chaski cannot check OpenTodo's signature, so any pod that can reach Chaski can start one for a task id; the agent stops unless the task is still assigned to bot-tintin.

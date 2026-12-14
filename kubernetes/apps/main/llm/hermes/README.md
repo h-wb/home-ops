@@ -406,6 +406,22 @@ network, so the call starts there), `internal-gateway` main's internal gateway, 
 `home-assistant` Home Assistant's address on the edge LAN, reached through the node's
 subnet route.
 
+## Hand-off route
+
+A second route of the same webhook platform, `task` (`/webhooks/task`, port 8644), for a
+personal task you labelled `hermes` in OpenTodo ([flow I](../docs/flows.md#i-a-task-handed-to-an-agent-from-opentodo)).
+Chaski calls it in-cluster with `{task_id}` only; `networkpolicy.yaml` lets the Chaski pod
+in, on that port alone. Not through envoy-internal: the path is not on the HTTPRoute.
+
+- **The secret** is `HANDOFF_WEBHOOK_SECRET` in the Bitwarden item `hermes-handoff`, an item
+  of its own that Chaski reads too, sent as `X-Gitlab-Token`. Create it before deploying: a
+  route with an empty secret stops the whole webhook platform at start, the wake-up route too.
+- **The gate**, `app/scripts/handoff-gate.py`: a well-formed id only, the same task once an
+  hour, ten a day. It does not use the reminders' budget.
+- **The run** fires the `task-handoff` job, whose skill reads the task, drafts a prompt for
+  the private workshop and asks in the Bot Chat. It starts nothing: a webhook run has nobody
+  to approve. Your "yes" there is a live turn, which calls `create_agent` on the approval card.
+
 ## Dashboard
 
 `https://hermes.${SECRET_DOMAIN}` on `envoy-internal`: LAN and tailnet only,
@@ -437,5 +453,7 @@ Telegram is disabled in the managed config and no ExternalSecret maps them.
 | `DASHBOARD_SESSION_SECRET` | Any random string; keeps sign-ins across restarts                                      |
 | `VIBE_API_KEY`             | A Mistral Vibe key (Vibe sign-in, not an API key); text models fail without it         |
 | `WEBHOOK_SECRET`           | Turns the wake-up route on and is its secret; Home Assistant keeps a copy              |
+
+`HANDOFF_WEBHOOK_SECRET` is in its own item, `hermes-handoff` ([Hand-off route](#hand-off-route)).
 
 The OpenCode Go key is `OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`, not here.

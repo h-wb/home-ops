@@ -137,6 +137,9 @@ spec:
               - secretRef:
                   name: hermes-webhook
                   optional: true
+              - secretRef:
+                  name: hermes-handoff
+                  optional: true
             resources:
               requests:
                 cpu: 50m

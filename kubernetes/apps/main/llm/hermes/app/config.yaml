@@ -131,6 +131,15 @@ platforms:
           prompt: "Moment: {kind} at {time}. Details: {details}"
           # The job (routines/sync.sh) runs the moment skill and delivers to the Bot Chat.
           cron_job: moment
+        # A personal task labelled `hermes` (README, Hand-off route): Chaski passes only its
+        # id, in-cluster. Its own secret, shared with Chaski alone (Bitwarden `hermes-handoff`):
+        # a route with an empty secret fails the platform's start, so the item comes first.
+        task:
+          secret: $${HANDOFF_WEBHOOK_SECRET}
+          signature: gitlab
+          script: handoff-gate.py
+          prompt: "Hand-off: task {task_id}"
+          cron_job: task-handoff
 # Adapters connect directly: Matrix applies the pod's closed HTTP(S)_PROXY without
 # checking NO_PROXY. The egress policy still decides where they may go.
 gateway:

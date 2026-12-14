@@ -51,3 +51,16 @@ Alerts project. `networkpolicy.yaml` lets the pod reach Chaski.
 ## Reminders on the phone
 
 Reminders reach Pushover through Chaski ([notifications](../../../../../docs/notifications.md)): a **Webhook** delivery channel (Settings → Notifications → Delivery channels) to `http://chaski.default.svc.cluster.local:8080/hooks/opentodo`, with the events you want on the phone.
+
+## Hand tasks to agents
+
+[Flow I](../../llm/docs/flows.md#i-a-task-handed-to-an-agent-from-opentodo). Two webhooks, set by hand:
+
+- **Board steps.** Signed in as the build account (bot-tintin), **Settings → Integrations →
+  Webhooks**: a webhook to `http://chaski.default.svc.cluster.local:8080/hooks/task-start` for
+  `task.updated`, no project. Assigning a step to bot-tintin then starts an agent.
+- **Personal tasks.** In your own account, a webhook to
+  `http://chaski.default.svc.cluster.local:8080/hooks/hermes-task` with no events ticked, and
+  a routine (**More → Routines**): when the label `hermes` is added, send a webhook, that one.
+  The assistant then asks in the Bot Chat. Needs the Bitwarden item `hermes-handoff` first
+  ([Hand-off route](../../llm/hermes/README.md#hand-off-route)).

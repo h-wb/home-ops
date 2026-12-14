@@ -57,8 +57,9 @@ done
 # Reminders run with no model (scripts/task-reminders.py): what it prints reaches the Bot Chat,
 # where the assistant passes it on in a line. Hermes runs only scripts from its own scripts
 # folder. A failed run pushes on its own (hermex-push, notify_cron).
-# The moment route's gate (scripts/moment-gate.py) is a script of that folder too.
-cp "$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/" || failed=1
+# The moment and hand-off routes' gates (scripts/moment-gate.py, scripts/handoff-gate.py)
+# are scripts of that folder too.
+cp "$src/task-reminders.py" "$src/moment-gate.py" "$src/handoff-gate.py" "$HERMES_HOME/scripts/" || failed=1
 $hermes cron remove task-reminders >/dev/null 2>&1
 $hermes cron create "*/30 8-21 * * *" --name task-reminders --script task-reminders.py --no-agent \
   --timezone "$zone" --deliver bot-chat || failed=1
@@ -71,6 +72,13 @@ $hermes cron remove moment >/dev/null 2>&1
 $hermes cron create "0 3 1 1 *" "Run the moment routine on the moment below." --name moment \
   --skill moment --timezone "$zone" --deliver bot-chat || failed=1
 echo moment >> "$mine"
+
+# Hand-offs (README, Hand-off route): the same shape, for a task labelled `hermes`. The job
+# runs the task-handoff skill, which only reads and asks; the start waits for a yes in chat.
+$hermes cron remove task-handoff >/dev/null 2>&1
+$hermes cron create "0 3 1 1 *" "Run the task-handoff routine on the hand-off below." --name task-handoff \
+  --skill task-handoff --timezone "$zone" --deliver bot-chat || failed=1
+echo task-handoff >> "$mine"
 
 $hermes cron list || failed=1
 if [ "$failed" = 1 ]; then echo "ROUTINES SYNC FAILED: see the errors above"; fi
