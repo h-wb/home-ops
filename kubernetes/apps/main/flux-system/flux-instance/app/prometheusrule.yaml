@@ -28,3 +28,13 @@ spec:
               Flux instance {{ $labels.name }} is not ready
           labels:
             severity: critical
+
+        - alert: FluxResourceNotReady
+          expr: |-
+            max by (exported_namespace, kind, name) (flux_resource_info{ready!="True", suspended="False"})
+          for: 15m
+          annotations:
+            summary: >-
+              {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been ready for 15 minutes
+          labels:
+            severity: warning
