@@ -27,13 +27,13 @@ spec:
             - /bin/sh
             - /scripts/sync.sh
           env:
-            # eleboucher/memini-hermes "sync memini Hermes plugin v0.7.39"; the mirror is untagged.
+            # eleboucher/memini-hermes "sync memini Hermes plugin v0.7.46"; the mirror is untagged.
             - name: MEMINI_PLUGIN_REF
-              value: f81b1167713ab15028fd8e09eb832e2970b1b8fb
+              value: 60c49d7258c1f3f5802a6d44d03ac2434157a777
             - name: MEMINI_PLUGIN_SHA256
-              value: a33ab53c4bdb54a3d62fcbf647b8909bd315865c361a1a188c31d4694cb65ee3
+              value: 8727f76962da54d971b6116777b1964767e33ecdb56a6aabf4452edacbc99a2a
             - name: MEMINI_PLUGIN_YAML_SHA256
-              value: 9df16985cbe9179fa03d0354d7f66de82c3a709b865dc6fa07a62564422a5f76
+              value: f5dd258a0e8552400cbfb2fb5e7f7d00d775fcbbd74954124c97e8f08a509da5
             # vory-dev/vory 1.5.1 (76), its vory-push plugin 1.0.41 (server/hermes-push/plugin/vory-push).
             - name: VORY_PUSH_REF
               value: bccf5a558593877b5c9163b601ecc56dd68fe9d9
