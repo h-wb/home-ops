@@ -117,6 +117,8 @@ flowchart LR
   Its tools are read-only unless the token in `toolhive-opentodo` has the `agent` scope
   ([OpenTodo](../../default/opentodo/README.md)). TickTick (`mcp-servers/ticktick`) stays on
   the gateways for a week, to roll back to.
+- AirTrail (`mcp-servers/airtrail`) is on the private and assistant gateways, not general.
+  Its key has full access, so logging, editing or deleting a flight asks like any write.
 - The video analyzer (`mcp-servers/video-analyzer`) is on every gateway, general included:
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.
 - Its memory plugin recalls before a turn and records after it, like the

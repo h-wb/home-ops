@@ -74,7 +74,7 @@ class ToolHiveScopes(unittest.TestCase):
 
     def test_general_gateway_never_lists_private_data(self):
         # Cloud models sit behind general; private's gateway serves everything.
-        private = {"vault-ro", "vault-inbox", "vault-review", "dawarich", "dawarich-ops", "metabase",
+        private = {"vault-ro", "vault-inbox", "vault-review", "dawarich", "dawarich-ops", "metabase", "airtrail",
                    "homeassistant", "ticktick", "opentodo"}
         aggregation = self.resource("VirtualMCPServer", "mcp-general")["spec"]["config"]["aggregation"]
         self.assertEqual("deny", aggregation["defaultToolVisibility"])
