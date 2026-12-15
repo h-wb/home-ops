@@ -18,7 +18,7 @@ spec:
   dependsOn:
     - name: litellm
       namespace: llm
-    - name: memini-unified
+    - name: memini
       namespace: llm
     - name: mcp
       namespace: llm-private

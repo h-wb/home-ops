@@ -1,0 +1,23 @@
+---
+# The scoped names from before the merge, until every client uses memini.
+apiVersion: v1
+kind: Service
+metadata:
+  name: memini-private
+spec:
+  type: ExternalName
+  externalName: memini.llm.svc.cluster.local
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: memini-general
+spec:
+  type: ExternalName
+  externalName: memini.llm.svc.cluster.local
+  ports:
+    - name: http
+      port: 8080

@@ -12,6 +12,8 @@ spec:
     fullnameOverride: *app
     controllers:
       main:
+        # Retired: memini restores this claim's last backup (HOMEL-222 cleanup removes it).
+        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
@@ -71,30 +73,6 @@ spec:
               - path: /etc/memini/api-keys.yaml
                 subPath: api-keys.yaml
                 readOnly: true
-    # Both legacy hostnames, unchanged for the workstation clients: the general
-    # one on the API/MCP port, the private one on the admin UI.
-    route:
-      main:
-        enabled: true
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/app: memini-unified
-          gethomepage.dev/group: Tools
-          gethomepage.dev/name: Memini
-          gethomepage.dev/icon: mdi-brain
-          gethomepage.dev/description: Agent Memory
-        hostnames:
-          - memini-general.${SECRET_DOMAIN}
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
-      ui:
-        enabled: true
-        hostnames:
-          - memini-private.${SECRET_DOMAIN}
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
     serviceMonitor:
       main:
         enabled: true

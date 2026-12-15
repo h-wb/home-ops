@@ -10,7 +10,7 @@ spec:
           tools:
             env:
               # The bootstrap renders the agents' servers, so it needs the address too.
-              MEMINI_GENERAL_URL: &general-memory http://memini-general.llm.svc.cluster.local:8080
+              MEMINI_GENERAL_URL: &general-memory http://memini.llm.svc.cluster.local:8080
         containers:
           app:
             env:

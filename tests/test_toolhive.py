@@ -377,8 +377,8 @@ class MeminiStaysOutOfToolHive(unittest.TestCase):
         ks = (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text()
         self.assertNotIn("mcp-servers/memini", ks)
         self.assertFalse((ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/memini").exists())
-        keys = (ROOT / "kubernetes/apps/main/llm/memini-private/app/externalsecret.yaml").read_text()
-        self.assertNotIn("PRIVATE_TOOLHIVE", keys)
+        keys = (ROOT / "kubernetes/apps/main/llm/memini/app/externalsecret.yaml").read_text()
+        self.assertNotIn("TOOLHIVE", keys)
 
 
 class HermesIsPrivateOnly(unittest.TestCase):
@@ -404,16 +404,17 @@ class HermesIsPrivateOnly(unittest.TestCase):
 
     def test_general_memory_is_read_only_for_the_private_side(self):
         # Private facts must never be written into the store general agents read.
-        keys = (ROOT / "kubernetes/apps/main/llm/memini-general/app/externalsecret.yaml").read_text()
-        for holder in ("hermes", "paseo-private"):
-            entry = keys[keys.index(f"- name: {holder}\n"):]
-            self.assertIn("read_only: true", entry.split("- name:")[1], holder)
+        keys = (ROOT / "kubernetes/apps/main/llm/memini/app/externalsecret.yaml").read_text()
+        for holder in ("shared-hermes-reader", "shared-private-paseo-reader"):
+            entry = keys[keys.index(f"- name: {holder}\n"):].split("- name:")[1]
+            self.assertIn("read_only: true", entry, holder)
+            self.assertIn("namespaces: [shared]", entry, holder)
         config = (ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml").read_text()
         server = config[config.index("  general_memory:"):]
         self.assertIn("include: [memory_recall, memory_briefing, memory_get, memory_list, memory_history]", server)
         # The private workshop gets the store's address and its key; dotfiles renders the server.
         release = (ROOT / "kubernetes/apps/main/llm/paseo/private/helmrelease.yaml").read_text()
-        self.assertIn("MEMINI_GENERAL_URL: &general-memory http://memini-general.llm.svc.cluster.local:8080", release)
+        self.assertIn("MEMINI_GENERAL_URL: &general-memory http://memini.llm.svc.cluster.local:8080", release)
         self.assertIn("MEMINI_GENERAL_URL: *general-memory", release)
         self.assertIn("key: MEMINI_GENERAL_API_KEY", release)
 
@@ -425,7 +426,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertNotIn("ingress", policy)
         reach = {(next(iter(peer["podSelector"]["matchLabels"].values())), port["port"])
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
-        self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini-unified", 8080),
+        self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080),
                           ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002)}, reach)
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]

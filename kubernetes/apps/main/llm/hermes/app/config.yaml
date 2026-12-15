@@ -278,7 +278,7 @@ mcp_servers:
   # lookup tools are registered. A question asked here is logged by the general
   # store, so it should not carry private detail.
   general_memory:
-    url: http://memini-general.llm.svc.cluster.local:8080/mcp
+    url: http://memini.llm.svc.cluster.local:8080/mcp
     headers:
       Authorization: Bearer $${MEMINI_GENERAL_API_KEY}
     tools:

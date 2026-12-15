@@ -37,8 +37,8 @@ settings; `common/helmrelease.yaml` for shared pod settings; the overlay's
 
 | Environment | Agents                                        | Models (LiteLLM key)                      | Tools and data                                                                                |
 | ----------- | --------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
-| General     | Claude Code, OpenCode, Mistral Vibe           | Claude subscription, ChatGPT, OpenCode Go | `toolhive` (`vmcp-mcp.llm-shared`), `memini` (memini-general), NFS, Tailscale                 |
-| Private     | OpenCode, Mistral Vibe, Hermes (`llm/hermes`) | OpenCode Go (zero retention)              | `toolhive` (`vmcp-mcp.llm-private`), `memini` (memini-private), Obsidian; no NFS or Tailscale |
+| General     | Claude Code, OpenCode, Mistral Vibe           | Claude subscription, ChatGPT, OpenCode Go | `toolhive` (`vmcp-mcp.llm-shared`), `memini` (`shared/` key), NFS, Tailscale                  |
+| Private     | OpenCode, Mistral Vibe, Hermes (`llm/hermes`) | OpenCode Go (zero retention)              | `toolhive` (`vmcp-mcp.llm-private`), `memini` (`private/` key), Obsidian; no NFS or Tailscale |
 
 ## Agent config
 
