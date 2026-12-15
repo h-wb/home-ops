@@ -210,7 +210,7 @@ mcp_servers:
   # with no "always", like the workshop handoffs: each costs more than the chat's limit.
   # Cron runs cannot answer, so they cannot use them.
   playwright:
-    url: http://playwright-mcp.llm.svc.cluster.local:8931/mcp
+    url: http://playwright.llm.svc.cluster.local:8931/mcp
     trust: untrusted
     supports_parallel_tool_calls: false
     tool_costs:

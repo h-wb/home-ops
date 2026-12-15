@@ -12,6 +12,6 @@ resources:
   - ./memini-private/ks.yaml
   - ./memini-general/ks.yaml
   - ./toolhive/ks.yaml
-  - ./playwright-mcp/ks.yaml
+  - ./playwright/ks.yaml
   - ./hermes/ks.yaml
   - ./paseo/ks.yaml

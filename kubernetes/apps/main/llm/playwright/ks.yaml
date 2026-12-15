@@ -3,7 +3,7 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app playwright-mcp
+  name: &app playwright
   namespace: &namespace llm
 spec:
   targetNamespace: *namespace
@@ -13,7 +13,7 @@ spec:
       name: *app
       namespace: *namespace
   interval: 30m
-  path: ./kubernetes/apps/main/llm/playwright-mcp/app
+  path: ./kubernetes/apps/main/llm/playwright/app
   prune: true
   retryInterval: 1m
   sourceRef:

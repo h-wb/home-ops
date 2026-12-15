@@ -144,9 +144,9 @@ Answers are text. Audio goes to Mistral's API and images to OpenCode Go to proce
 
 ## Browser
 
-The `playwright` MCP entry connects directly to the internal `playwright-mcp`
+The `playwright` MCP entry connects directly to the internal `playwright`
 Service, separate from the ToolHive catalogue so Hermes can apply its browser
-approvals. Flux waits for the [standalone browser app](../playwright-mcp/) before
+approvals. Flux waits for the [standalone browser app](../playwright/) before
 updating Hermes. Playwright and headless Chromium run with an in-memory profile,
 no Hermes mounts or credentials, and no public route. The network policies allow
 MCP ingress from private Hermes only and give the browser cluster DNS and public

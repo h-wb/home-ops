@@ -4,18 +4,18 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: playwright-mcp
+  name: playwright
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: playwright-mcp
+      app.kubernetes.io/name: playwright
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: playwright-mcp
+        app.kubernetes.io/name: playwright
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -31,7 +31,7 @@ spec:
           args:
             - --host=0.0.0.0
             - --port=8931
-            - --allowed-hosts=playwright-mcp.llm.svc.cluster.local:8931
+            - --allowed-hosts=playwright.llm.svc.cluster.local:8931
             - --isolated
           ports:
             - name: mcp
@@ -76,10 +76,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: playwright-mcp
+  name: playwright
 spec:
   selector:
-    app.kubernetes.io/name: playwright-mcp
+    app.kubernetes.io/name: playwright
   ports:
     - name: mcp
       port: 8931
@@ -88,11 +88,11 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: playwright-mcp
+  name: playwright
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: playwright-mcp
+      app.kubernetes.io/name: playwright
   ingress:
     # This instance serves only Hermes. Give a new scope its own instance.
     - fromEndpoints:

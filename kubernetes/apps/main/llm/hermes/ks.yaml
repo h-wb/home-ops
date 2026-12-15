@@ -22,7 +22,7 @@ spec:
       namespace: llm
     - name: mcp
       namespace: llm-private
-    - name: playwright-mcp
+    - name: playwright
       namespace: llm
   interval: 30m
   path: ./kubernetes/apps/main/llm/hermes/app
