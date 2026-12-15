@@ -35,10 +35,10 @@ Edit `ks.yaml` for names, scope, credential item, hostnames and backup
 settings; `common/helmrelease.yaml` for shared pod settings; the overlay's
 `helmrelease.yaml` for environment-specific values.
 
-| Environment | Agents                                        | Models (LiteLLM key)                      | Tools and data                                                                             |
-| ----------- | --------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| General     | Claude Code, OpenCode, Mistral Vibe           | Claude subscription, ChatGPT, OpenCode Go | `toolhive` (mcp-general gateway), `memini` (memini-general), NFS, Tailscale                |
-| Private     | OpenCode, Mistral Vibe, Hermes (`llm/hermes`) | OpenCode Go (zero retention)              | `toolhive` (mcp-private gateway), `memini` (memini-private), Obsidian; no NFS or Tailscale |
+| Environment | Agents                                        | Models (LiteLLM key)                      | Tools and data                                                                                |
+| ----------- | --------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| General     | Claude Code, OpenCode, Mistral Vibe           | Claude subscription, ChatGPT, OpenCode Go | `toolhive` (`vmcp-mcp.llm-shared`), `memini` (memini-general), NFS, Tailscale                 |
+| Private     | OpenCode, Mistral Vibe, Hermes (`llm/hermes`) | OpenCode Go (zero retention)              | `toolhive` (`vmcp-mcp.llm-private`), `memini` (memini-private), Obsidian; no NFS or Tailscale |
 
 ## Agent config
 
@@ -125,8 +125,8 @@ credential, and no Proton Pass secrets to log in for.
 
 The files hold no secrets. Credentials come from ExternalSecrets as environment
 variables and are referenced by name (`{env:LITELLM_API_KEY}` for OpenCode). The
-ToolHive gateways need none: the pods call them in-cluster and
-`llm/toolhive/config/networkpolicy.yaml` admits only this scope's pod. Config
+ToolHive gateways need none: the pods call them in-cluster and each gateway's
+NetworkPolicy in `llm-shared/mcp/app` or `llm-private/mcp/app` admits its scope's pod. Config
 changes roll the pod (Reloader); start new agent sessions to pick them up.
 
 ## Scope separation

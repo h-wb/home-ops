@@ -1,5 +1,4 @@
-"""ToolHive gateway scopes: who may reach mcp-general and mcp-private, in-cluster
-and through Envoy.
+"""ToolHive gateway scopes: who may reach them, and what each one holds.
 
 Run with python3 -B -m unittest discover -s tests -p test_toolhive.py.
 """
@@ -13,6 +12,15 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = "kubernetes/apps/main/llm/toolhive/config"
+APPS = "kubernetes/apps/main"
+SHARED = f"{APPS}/llm-shared/mcp/app"
+PRIVATE = f"{APPS}/llm-private/mcp/app"
+SERVERS = f"{APPS}/llm/toolhive/mcp-servers"
+SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
+SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
+SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
+TEMPORARY_TOOLS = {"dawarich-ops", "metabase"}
+PRIVATE_ONLY = {"airtrail", "dawarich", "homeassistant", "karakeep", "opentodo", "vault-inbox", "vault-ro"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -23,6 +31,23 @@ def pods(**labels):
     return {"podSelector": {"matchLabels": labels}}
 
 
+def namespace(name):
+    return {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": name}}}
+
+
+def build(path):
+    built = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
+                           text=True, timeout=60, check=True).stdout
+    return json.loads(subprocess.run(["yq", "eval-all", "-o=json", "-I=0", "[.]", "-"],
+                                     input=built, capture_output=True, text=True,
+                                     timeout=60, check=True).stdout)
+
+
+def build_file(path):
+    return json.loads(subprocess.run(["yq", "eval-all", "-o=json", "-I=0", "[.]", str(ROOT / path)],
+                                     capture_output=True, text=True, timeout=60, check=True).stdout)
+
+
 def yaml_of(path):
     return json.loads(subprocess.run(["yq", "-o=json", "-I=0", ".", str(path)], capture_output=True,
                                      text=True, timeout=60, check=True).stdout)
@@ -31,25 +56,26 @@ def yaml_of(path):
 class ToolHiveScopes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        built = subprocess.run(["kustomize", "build", CONFIG], cwd=ROOT, capture_output=True,
-                               text=True, timeout=60, check=True).stdout
-        cls.docs = json.loads(subprocess.run(["yq", "eval-all", "-o=json", "-I=0", "[.]", "-"],
-                                             input=built, capture_output=True, text=True,
-                                             timeout=60, check=True).stdout)
+        cls.docs = build(CONFIG)
+        cls.shared = build(SHARED)
+        cls.private = build(PRIVATE)
 
-    def resource(self, kind, name):
-        return next(d for d in self.docs if d["kind"] == kind and d["metadata"]["name"] == name)
+    def resource(self, kind, name, docs=None):
+        return next(d for d in (self.docs if docs is None else docs)
+                    if d["kind"] == kind and d["metadata"]["name"] == name)
+
+    def gateway(self, name, docs):
+        return self.resource("VirtualMCPServer", name, docs)
 
     def test_each_gateway_admits_only_its_scope(self):
-        expected = {
-            "mcp-private": [ENVOY, pods(**{"app.kubernetes.io/name": "paseo-private"})],
-            # In-cluster only: no Envoy route, the assistant alone.
-            "mcp-assistant": [pods(**{"app.kubernetes.io/name": "hermes-private", "assistant.scope": "private"})],
-            "mcp-general": [ENVOY, pods(**{"app.kubernetes.io/name": "paseo"})],
-        }
-        for gateway, clients in expected.items():
-            with self.subTest(gateway=gateway):
-                spec = self.resource("NetworkPolicy", gateway)["spec"]
+        expected = (
+            (self.private, "mcp", [ENVOY, {**namespace("llm"), **pods(**{"app.kubernetes.io/name": "paseo-private"})}]),
+            (self.private, "assistant", [{**namespace("llm"), **pods(**{"app.kubernetes.io/name": "hermes-private", "assistant.scope": "private"})}]),
+            (self.shared, "mcp", [ENVOY, {**namespace("llm"), **pods(**{"app.kubernetes.io/name": "paseo"})}]),
+        )
+        for docs, gateway, clients in expected:
+            with self.subTest(gateway=gateway, clients=clients):
+                spec = self.resource("NetworkPolicy", gateway, docs)["spec"]
                 self.assertEqual({"app.kubernetes.io/instance": gateway}, spec["podSelector"]["matchLabels"])
                 self.assertEqual([
                     {"from": clients, "ports": [{"port": 4483, "protocol": "TCP"}]},
@@ -58,10 +84,10 @@ class ToolHiveScopes(unittest.TestCase):
 
     def test_the_assistant_sees_real_tool_names(self):
         # "Writes ask" is decided per tool name; the optimizer would leave only find_tool/call_tool.
-        config = self.resource("VirtualMCPServer", "mcp-assistant")["spec"]["config"]
+        config = self.gateway("assistant", self.private)["spec"]["config"]
         self.assertNotIn("optimizer", config)
         hermes = (ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml").read_text()
-        self.assertIn("url: http://vmcp-mcp-assistant.llm.svc.cluster.local:4483/mcp\n", hermes)
+        self.assertIn("url: http://vmcp-assistant.llm-private.svc.cluster.local:4483/mcp\n", hermes)
         self.assertIn("    trust: untrusted\n", hermes)
 
     def test_tool_servers_answer_toolhive_only(self):
@@ -72,37 +98,132 @@ class ToolHiveScopes(unittest.TestCase):
                          spec["podSelector"]["matchExpressions"])
         self.assertEqual([{"from": [pods(toolhive="true")]}], spec["ingress"])
 
-    def test_general_gateway_never_lists_private_data(self):
-        # Cloud models sit behind general; private's gateway serves everything.
-        private = {"vault-ro", "vault-inbox", "vault-review", "dawarich", "dawarich-ops", "metabase", "airtrail",
-                   "homeassistant", "opentodo"}
-        aggregation = self.resource("VirtualMCPServer", "mcp-general")["spec"]["config"]["aggregation"]
-        self.assertEqual("deny", aggregation["defaultToolVisibility"])
-        # TEMPORARY (2026-12): Dawarich day fixes and the usage report (HOMEL-208);
-        # remove each with its gateway entry.
-        temporary = {"dawarich-ops", "metabase"}
-        self.assertFalse({t["workload"] for t in aggregation["tools"]} & (private - temporary))
+    def test_tool_servers_admit_the_general_gateway_to_its_proxies_only(self):
+        # Exactly the llm proxies the general catalogue points at, on the proxy port.
+        spec = self.resource("NetworkPolicy", "tool-servers-general")["spec"]
+        proxies = {e["metadata"]["name"] for e in self.shared if e["kind"] == "MCPServerEntry"
+                   and ".llm.svc.cluster.local:8080/" in e["spec"]["remoteUrl"]}
+        self.assertEqual({"app.kubernetes.io/name": "mcpserver"}, spec["podSelector"]["matchLabels"])
+        [selector] = spec["podSelector"]["matchExpressions"]
+        self.assertEqual(("app.kubernetes.io/instance", "In"), (selector["key"], selector["operator"]))
+        self.assertEqual(proxies, set(selector["values"]))
+        for name in proxies:
+            url = self.resource("MCPServerEntry", name, self.shared)["spec"]["remoteUrl"]
+            self.assertEqual(f"http://mcp-{name}-proxy.llm.svc.cluster.local:8080/mcp", url)
+        self.assertEqual([{"from": [{**namespace("llm-shared"), **pods(**{"app.kubernetes.io/instance": "mcp"})}],
+                           "ports": [{"port": 8080, "protocol": "TCP"}]}], spec["ingress"])
+
+    def test_tool_servers_admit_private_gateways_to_all_proxies(self):
+        spec = self.resource("NetworkPolicy", "tool-servers-private")["spec"]
+        self.assertEqual(pods(**{"app.kubernetes.io/name": "mcpserver"})["podSelector"], spec["podSelector"])
+        private = {**namespace("llm-private"), "podSelector": {"matchExpressions": [
+            {"key": "app.kubernetes.io/instance", "operator": "In", "values": ["mcp", "assistant"]}]}}
+        self.assertEqual([{"from": [private], "ports": [{"port": 8080, "protocol": "TCP"}]}], spec["ingress"])
+
+    def test_both_scopes_use_the_shared_component(self):
+        component = ROOT / SHARED_COMPONENT
+        self.assertEqual("Component", yaml_of(component / "kustomization.yaml")["kind"])
+        for scope, docs in (("llm-shared", self.shared), ("llm-private", self.private)):
+            with self.subTest(scope=scope):
+                app = ROOT / APPS / scope
+                self.assertEqual(scope, yaml_of(app / "kustomization.yaml")["namespace"])
+                components = yaml_of(app / "mcp/app/kustomization.yaml")["components"]
+                self.assertIn(component, [(app / "mcp/app" / path).resolve() for path in components])
+                self.assertEqual(["tools"], [d["metadata"]["name"] for d in docs if d["kind"] == "MCPGroup"])
+                for name in SHARED_TOOLS:
+                    entry = self.resource("MCPServerEntry", name, docs)
+                    self.assertEqual(entry, self.resource("MCPServerEntry", name, self.shared))
+        self.assertFalse([d for d in self.docs if d["kind"] in {"VirtualMCPServer", "MCPGroup"}])
+
+    def test_shared_gateway_never_lists_private_data(self):
+        entries = {d["metadata"]["name"]: d["spec"] for d in self.shared if d["kind"] == "MCPServerEntry"}
+        self.assertEqual(SHARED_TOOLS | TEMPORARY_TOOLS, set(entries))
+        self.assertEqual(TEMPORARY_TOOLS, {d["metadata"]["name"] for d in build_file(SHARED + "/temporary.yaml")
+                                          if d["kind"] == "MCPServerEntry"})
+        secrets = {d["metadata"]["name"] for d in self.shared if d["kind"] in {"ExternalSecret", "Secret"}}
+        self.assertEqual({"mcp-api-keys", "toolhive-n8n", "toolhive-anki", "toolhive-opentodo-build",
+                          "toolhive-dawarich", "toolhive-metabase"}, secrets)
+        self.assertEqual(["mcp"], [d["metadata"]["name"] for d in self.shared if d["kind"] == "LiteLLMVirtualKey"])
+
+    def test_private_catalogue_resolves_backends_and_header_secrets(self):
+        entries = {d["metadata"]["name"]: d["spec"] for d in self.private if d["kind"] == "MCPServerEntry"}
+        self.assertEqual(SHARED_TOOLS | TEMPORARY_TOOLS | PRIVATE_ONLY, set(entries))
+        releases = {
+            "airtrail": ("default/airtrail/app", "/api/mcp"),
+            "dawarich": ("default/dawarich/app", "/api/v1/mcp"),
+            "dawarich-ops": ("default/dawarich/ops", "/mcp"),
+            "grafana": ("observability/grafana/mcp", "/sse"),
+            "homeassistant": ("llm/toolhive/mcp-servers/homeassistant", "/mcp"),
+            "metabase": ("automation/metabase/app", "/api/metabase-mcp"),
+            "n8n": ("automation/n8n/app", "/mcp-server/http"),
+            "opentodo": ("default/opentodo/app", "/mcp"),
+        }
+        endpoints = {}
+        for name, (directory, path) in releases.items():
+            release = yaml_of(ROOT / APPS / directory / "helmrelease.yaml")
+            service = release["metadata"]["name"]
+            port = release["spec"]["values"]["service"]["app"]["ports"]["http"]["port"]
+            endpoints[name] = (f"{service}.{directory.split('/')[0]}", port, path)
+        endpoints["opentodo-build"] = endpoints["opentodo"]
+        anki = self.resource("Service", "neko-ankimcp", build_file(f"{APPS}/default/neko/app/service.yaml"))
+        endpoints["anki"] = ("neko-ankimcp.default", anki["spec"]["ports"][0]["port"], "/")
+        vault = build_file(f"{APPS}/default/obsidian-vault/app/seekstone.yaml")
+        for name in ("vault-inbox", "vault-ro"):
+            server = self.resource("MCPServer", name, vault)
+            endpoints[name] = (f"mcp-{name}-proxy.default", server["spec"]["proxyPort"], "/mcp")
+        for name in SHARED_PROXIES | {"karakeep"}:
+            server = yaml_of(ROOT / SERVERS / name / "mcpserver.yaml")
+            self.assertEqual(name, server["metadata"]["name"])
+            self.assertNotIn("groupRef", server["spec"])
+            self.assertEqual("streamable-http", server["spec"]["proxyMode"])
+            endpoints[name] = (f"mcp-{name}-proxy.llm", server["spec"]["proxyPort"], "/mcp")
+        for name, spec in entries.items():
+            with self.subTest(entry=name):
+                host, port, path = endpoints[name]
+                self.assertEqual(f"http://{host}.svc.cluster.local:{port}{path}", spec["remoteUrl"])
+                self.assertEqual("sse" if name == "grafana" else "streamable-http", spec["transport"])
+                self.assertTrue(spec["allowPrivateEndpoint"])
+        for docs in (self.shared, self.private):
+            for entry in (d for d in docs if d["kind"] == "MCPServerEntry"):
+                self.assertEqual({"name": "tools"}, entry["spec"]["groupRef"])
+                headers = entry["spec"].get("headerForward", {}).get("addHeadersFromSecret", [])
+                for header in headers:
+                    ref = header["valueSecretRef"]
+                    secret = self.resource("ExternalSecret", ref["name"], docs)["spec"]["target"]
+                    self.assertEqual(ref["name"], secret["name"])
+                    self.assertIn(ref["key"], secret["template"]["data"])
+
+    def test_every_gateway_uses_inline_outgoing_auth(self):
+        self.assertEqual({"mcp", "assistant"}, {d["metadata"]["name"] for d in self.private if d["kind"] == "VirtualMCPServer"})
+        self.assertEqual(["mcp"], [d["metadata"]["name"] for d in self.shared if d["kind"] == "VirtualMCPServer"])
+        for docs in (self.shared, self.private):
+            for gateway in (d for d in docs if d["kind"] == "VirtualMCPServer"):
+                self.assertEqual({"name": "tools"}, gateway["spec"]["groupRef"])
+                self.assertEqual("inline", gateway["spec"]["outgoingAuth"]["source"])
 
     def test_the_private_side_reads_the_board_and_cannot_write_it(self):
         # The build board is OpenTodo's Build workspace, reached as the build account.
         read_only = ["get_task", "list_tasks", "search_tasks", "list_projects", "list_workspaces"]
-        for gateway in ("mcp-assistant", "mcp-private"):
+        for gateway in ("assistant", "mcp"):
             with self.subTest(gateway=gateway):
-                config = self.resource("VirtualMCPServer", gateway)["spec"]["config"]
+                config = self.gateway(gateway, self.private)["spec"]["config"]
                 # Hidden tools stay callable from composite tools, so there must be none.
                 self.assertNotIn("compositeTools", config)
-                self.assertNotIn("compositeToolRefs", self.resource("VirtualMCPServer", gateway)["spec"])
+                self.assertNotIn("compositeToolRefs", self.gateway(gateway, self.private)["spec"])
                 build = [t for t in config["aggregation"]["tools"] if t["workload"] == "opentodo-build"]
                 self.assertEqual([{"workload": "opentodo-build", "filter": read_only}], build)
-        general = self.resource("VirtualMCPServer", "mcp-general")["spec"]["config"]["aggregation"]["tools"]
-        self.assertIn({"workload": "opentodo-build"}, general)
-        self.assertNotIn("backends", self.resource("VirtualMCPServer", "mcp-general")["spec"]["outgoingAuth"])
+        # General lists every tool of the build account's entry.
+        build_entry = self.resource("MCPServerEntry", "opentodo-build", self.shared)["spec"]
+        self.assertEqual("http://opentodo.default.svc.cluster.local:8080/mcp", build_entry["remoteUrl"])
+        self.assertNotIn("tools", self.gateway("mcp", self.shared)["spec"]["config"].get("aggregation", {}))
+        self.assertNotIn("backends", self.gateway("mcp", self.shared)["spec"]["outgoingAuth"])
 
     def test_orbit_has_left_every_gateway(self):
         # Orbit held the board until 2026-12-09 (HOMEL-199); its app is gone, and it stays off the gateways.
-        for gateway in ("mcp-assistant", "mcp-private", "mcp-general"):
+        self.assertFalse([e for e in self.shared if e["metadata"]["name"].startswith("orbit")])
+        for gateway in ("assistant", "mcp"):
             with self.subTest(gateway=gateway):
-                spec = self.resource("VirtualMCPServer", gateway)["spec"]
+                spec = self.gateway(gateway, self.private)["spec"]
                 self.assertFalse([t for t in spec["config"]["aggregation"]["tools"] if t["workload"].startswith("orbit")])
                 self.assertNotIn("orbit", spec["outgoingAuth"].get("backends", {}))
         self.assertFalse((ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/orbit").exists())
@@ -110,8 +231,9 @@ class ToolHiveScopes(unittest.TestCase):
 
     def test_the_stand_in_task_boards_are_gone(self):
         stand_ins = {"homelab-tasks", "homelab-tasks-ro", "personal-tasks"}
-        for gateway in ("mcp-assistant", "mcp-private", "mcp-general"):
-            tools = self.resource("VirtualMCPServer", gateway)["spec"]["config"]["aggregation"]["tools"]
+        self.assertFalse({e["metadata"]["name"] for e in self.shared} & stand_ins)
+        for gateway in ("assistant", "mcp"):
+            tools = self.gateway(gateway, self.private)["spec"]["config"]["aggregation"]["tools"]
             self.assertFalse({t["workload"] for t in tools} & stand_ins, gateway)
         self.assertFalse((ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/tasks").exists())
         self.assertNotIn("mcp-servers/tasks", (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text())
@@ -130,21 +252,19 @@ class ToolHiveScopes(unittest.TestCase):
 
     def test_dawarich_ops_entry_reuses_the_dawarich_header(self):
         # One user API key: the ops entry mounts the secret mcp-dawarich owns.
-        entry = yaml_of(ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/dawarich-ops/mcpserverentry.yaml")["spec"]
+        entry = self.resource("MCPServerEntry", "dawarich-ops", self.private)["spec"]
         self.assertEqual("http://dawarich-ops.default.svc.cluster.local:3100/mcp", entry["remoteUrl"])
         self.assertEqual([{"headerName": "Authorization",
                            "valueSecretRef": {"name": "toolhive-dawarich", "key": "authorization"}}],
                          entry["headerForward"]["addHeadersFromSecret"])
-        self.assertEqual({"name": "mcp-tools"}, entry["groupRef"])
-        server = ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/dawarich-ops"
-        self.assertFalse((server / "externalsecret.yaml").exists())
-        ks = json.loads(subprocess.run(["yq", "eval-all", "-o=json", "-I=0", "[.]",
-                                        str(ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml")],
-                                       capture_output=True, text=True, timeout=60, check=True).stdout)
-        spec = next(d for d in ks if d["metadata"]["name"] == "mcp-dawarich-ops")["spec"]
-        self.assertEqual("./kubernetes/apps/main/llm/toolhive/mcp-servers/dawarich-ops", spec["path"])
-        self.assertIn({"name": "dawarich-ops", "namespace": "default"}, spec["dependsOn"])
-        self.assertIn({"name": "mcp-dawarich", "namespace": "llm"}, spec["dependsOn"])
+        self.assertEqual({"name": "tools"}, entry["groupRef"])
+        secret = self.resource("ExternalSecret", "toolhive-dawarich", self.private)["spec"]
+        self.assertEqual({"authorization": "Bearer {{ .DAWARICH_API_KEY }}"}, secret["target"]["template"]["data"])
+        self.assertFalse((ROOT / SERVERS / "dawarich-ops").exists())
+        for scope, dependencies in (("llm-shared", {"dawarich-ops"}), ("llm-private", {"dawarich-ops", "dawarich"})):
+            spec = yaml_of(ROOT / APPS / scope / "mcp/ks.yaml")["spec"]
+            self.assertEqual(f"./{APPS}/{scope}/mcp/app", spec["path"])
+            self.assertLessEqual(dependencies, {ref["name"] for ref in spec["dependsOn"] if ref["namespace"] == "default"})
 
     def test_dawarich_ops_admits_only_the_gateways_and_the_prefect_worker(self):
         # It holds the user's API key and writes: nothing else may reach its port.
@@ -156,14 +276,14 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertEqual({"app.kubernetes.io/name": "dawarich-ops", "app.kubernetes.io/instance": "dawarich-ops",
                           "app.kubernetes.io/controller": "dawarich-ops"}, policy["podSelector"]["matchLabels"])
         self.assertEqual(["Ingress"], policy["policyTypes"])
-        gateways = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "llm"}},
+        gateways = {**namespace("llm-private"),
                     "podSelector": {"matchExpressions": [{"key": "app.kubernetes.io/instance", "operator": "In",
-                                                          "values": ["mcp-private", "mcp-assistant",
-                                                                     "mcp-general"]}]}}
+                                                          "values": ["mcp", "assistant"]}]}}
+        shared = {**namespace("llm-shared"), **pods(**{"app.kubernetes.io/instance": "mcp"})}
         worker = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "automation"}},
                   "podSelector": {"matchLabels": {"app.kubernetes.io/name": "prefect",
                                                   "app.kubernetes.io/controller": "worker"}}}
-        self.assertEqual([{"from": [gateways, worker], "ports": [{"port": 3100, "protocol": "TCP"}]}],
+        self.assertEqual([{"from": [gateways, shared, worker], "ports": [{"port": 3100, "protocol": "TCP"}]}],
                          policy["ingress"])
         # The policy selects the pod the HelmRelease makes, and the gateway's URL is its Service.
         release = next(d for d in docs if d["kind"] == "HelmRelease")
@@ -175,20 +295,25 @@ class ToolHiveScopes(unittest.TestCase):
 
     def test_envoy_takes_one_key_per_external_client_and_scope(self):
         # Bitwarden fields are <SCOPE>_<HOLDER>; the Envoy client is the holder.
-        routes = {"mcp-private-api-key": ("mcp-private-api-keys", "PRIVATE_WORKSTATION"),
-                  "mcp-general-api-key": ("mcp-general-api-keys", "GENERAL_WORKSTATION")}
-        for policy, (secret, field) in routes.items():
-            with self.subTest(policy=policy):
-                refs = self.resource("SecurityPolicy", policy)["spec"]["apiKeyAuth"]["credentialRefs"]
-                self.assertEqual([secret], [r["name"] for r in refs])
-                spec = self.resource("ExternalSecret", secret)["spec"]
+        routes = ((self.shared, "GENERAL_WORKSTATION", ["mcp-general.${SECRET_DOMAIN}", "mcp-ops.${SECRET_DOMAIN}"]),
+                  (self.private, "PRIVATE_WORKSTATION", ["mcp-private.${SECRET_DOMAIN}", "mcp.${SECRET_DOMAIN}"]))
+        for docs, field, hosts in routes:
+            with self.subTest(field=field):
+                self.assertEqual(["mcp"], [d["metadata"]["name"] for d in docs if d["kind"] == "HTTPRoute"])
+                route = self.resource("HTTPRoute", "mcp", docs)["spec"]
+                self.assertEqual(hosts, route["hostnames"])
+                self.assertEqual([{"name": "vmcp-mcp", "port": 4483}], route["rules"][0]["backendRefs"])
+                policy = self.resource("SecurityPolicy", "mcp-api-key", docs)["spec"]
+                self.assertEqual(["mcp"], [r["name"] for r in policy["targetRefs"]])
+                self.assertEqual(["mcp-api-keys"], [r["name"] for r in policy["apiKeyAuth"]["credentialRefs"]])
+                spec = self.resource("ExternalSecret", "mcp-api-keys", docs)["spec"]
                 self.assertEqual({"workstation": "{{ .%s }}" % field}, spec["target"]["template"]["data"])
                 self.assertEqual([{"extract": {"key": "toolhive"}}], spec["dataFrom"])
 
     def test_gateways_that_search_tools_have_a_writable_tmp(self):
-        for gateway in ("mcp-general", "mcp-private"):
-            with self.subTest(gateway=gateway):
-                spec = self.resource("VirtualMCPServer", gateway)["spec"]
+        for scope, docs in (("llm-shared", self.shared), ("llm-private", self.private)):
+            with self.subTest(scope=scope):
+                spec = self.gateway("mcp", docs)["spec"]
                 self.assertIn("optimizer", spec["config"])
                 pod = spec["podTemplateSpec"]["spec"]
                 vmcp = next(c for c in pod["containers"] if c["name"] == "vmcp")
@@ -196,24 +321,51 @@ class ToolHiveScopes(unittest.TestCase):
                 volume = next(v for v in pod["volumes"] if v["name"] == mount["name"])
                 self.assertEqual({}, volume["emptyDir"])
 
-    def test_gateways_share_sessions_and_expose_metrics_off_the_mcp_port(self):
-        telemetry = self.resource("MCPTelemetryConfig", "prometheus")["spec"]["prometheus"]
-        self.assertEqual({"enabled": True, "metricsOnTransportPort": False}, telemetry)
+    def test_gateways_keep_sessions_and_expose_metrics_off_the_mcp_port(self):
+        for docs in (self.shared, self.private):
+            telemetry = self.resource("MCPTelemetryConfig", "prometheus", docs)["spec"]["prometheus"]
+            self.assertEqual({"enabled": True, "metricsOnTransportPort": False}, telemetry)
+            endpoint = self.resource("PodMonitor", "toolhive-vmcp", docs)["spec"]["podMetricsEndpoints"][0]
+            self.assertEqual("$1:9464", endpoint["relabelings"][0]["replacement"])
         prefixes = set()
-        for gateway in ("mcp-private", "mcp-assistant", "mcp-general"):
-            spec = self.resource("VirtualMCPServer", gateway)["spec"]
-            self.assertEqual({"name": "prometheus"}, spec["telemetryConfigRef"])
-            self.assertEqual({"name": "toolhive-config-redis", "key": "password"},
-                             spec["sessionStorage"]["passwordRef"])
-            prefixes.add(spec["sessionStorage"]["keyPrefix"])
+        for scope, docs in (("llm-shared", self.shared), ("llm-private", self.private)):
+            with self.subTest(scope=scope):
+                for gateway in (d for d in docs if d["kind"] == "VirtualMCPServer"):
+                    spec = gateway["spec"]
+                    self.assertEqual({"name": "prometheus"}, spec["telemetryConfigRef"])
+                    storage = spec["sessionStorage"]
+                    self.assertEqual("redis", storage["provider"])
+                    self.assertEqual(f"mcp-dragonfly.{scope}.svc.cluster.local:6379", storage["address"])
+                    prefixes.add(storage["keyPrefix"])
+                    if scope == "llm-private":
+                        self.assertEqual({"name": "mcp-redis", "key": "password"}, storage["passwordRef"])
+                    else:
+                        self.assertNotIn("passwordRef", storage)
+                ks = yaml_of(ROOT / APPS / scope / "mcp/ks.yaml")
+                self.assertEqual((scope, "mcp"), (ks["metadata"]["namespace"], ks["metadata"]["name"]))
+                self.assertEqual(["../../../../../components/dragonfly"], ks["spec"]["components"])
+                self.assertEqual("mcp", ks["spec"]["postBuild"]["substitute"]["APP"])
+                key = self.resource("LiteLLMVirtualKey", "mcp", docs)["spec"]
+                self.assertEqual(("litellm", "llm", ["embed"]), (key["proxyRef"], key["proxyNamespace"], key["models"]))
+                vmcp = self.gateway("mcp", docs)["spec"]["podTemplateSpec"]["spec"]["containers"][0]
+                self.assertEqual({"name": key["secretName"], "key": key["secretKey"]},
+                                 vmcp["env"][0]["valueFrom"]["secretKeyRef"])
         self.assertEqual(3, len(prefixes))
-        redis = self.resource("ExternalSecret", "toolhive-config-redis")["spec"]
+        redis = self.resource("ExternalSecret", "mcp-redis", self.private)["spec"]
         self.assertEqual({"password": "{{ .REDIS_PASSWORD }}"}, redis["target"]["template"]["data"])
         self.assertEqual([{"extract": {"key": "toolhive"}}], redis["dataFrom"])
-        # Nothing is generated in-cluster: every value is in Bitwarden.
-        self.assertFalse([d for d in self.docs if d["kind"] == "Password"])
-        endpoint = self.resource("PodMonitor", "toolhive-vmcp")["spec"]["podMetricsEndpoints"][0]
-        self.assertEqual("$1:9464", endpoint["relabelings"][0]["replacement"])
+        self.assertFalse([d for d in self.docs + self.shared + self.private if d["kind"] == "Password"])
+
+    def test_each_paseo_scope_calls_its_own_gateway(self):
+        ks = json.loads(subprocess.run(["yq", "eval-all", "-o=json", "-I=0", "[.]",
+                                        str(ROOT / "kubernetes/apps/main/llm/paseo/ks.yaml")],
+                                       capture_output=True, text=True, timeout=60, check=True).stdout)
+        urls = {d["spec"]["postBuild"]["substitute"]["PASEO_DATA_SCOPE"]: d["spec"]["postBuild"]["substitute"]["TOOLHIVE_URL"]
+                for d in ks}
+        self.assertEqual({"general": "http://vmcp-mcp.llm-shared.svc.cluster.local:4483/mcp",
+                          "private": "http://vmcp-mcp.llm-private.svc.cluster.local:4483/mcp"}, urls)
+        self.assertIn("TOOLHIVE_URL: ${TOOLHIVE_URL}\n",
+                      (ROOT / "kubernetes/apps/main/llm/paseo/common/helmrelease.yaml").read_text())
 
 
 class MeminiStaysOutOfToolHive(unittest.TestCase):
@@ -276,8 +428,11 @@ class HermesIsPrivateOnly(unittest.TestCase):
         reach = {(next(iter(peer["podSelector"]["matchLabels"].values())), port["port"])
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
-                          ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
+                          ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("hermes-browser", 8931)}, reach)
+        [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]
+        self.assertEqual([{**namespace("llm-private"), **pods(**{"app.kubernetes.io/instance": "assistant"})}],
+                         assistant["to"])
         # The one Cilium policy is the browser pod's: Hermes only may reach it, and it may reach
         # DNS and public IPv4 web, never the LAN, the cluster or the node.
         [browser] = [d["spec"] for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]

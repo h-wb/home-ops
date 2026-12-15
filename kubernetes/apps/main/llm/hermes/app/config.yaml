@@ -249,7 +249,7 @@ mcp_servers:
   # private catalogue with real tool names, which Hermes searches itself. This
   # pod's egress (networkpolicy.yaml) pins it there.
   tools:
-    url: http://vmcp-mcp-assistant.llm.svc.cluster.local:4483/mcp
+    url: http://vmcp-assistant.llm-private.svc.cluster.local:4483/mcp
     # Reads are free, writes ask: any call to a tool not annotated read-only waits
     # for approval. A yes "for good" lands in command_allowlist as mcp:tools/<tool>.
     trust: untrusted

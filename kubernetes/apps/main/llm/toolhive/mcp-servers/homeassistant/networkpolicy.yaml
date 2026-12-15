@@ -1,6 +1,5 @@
 ---
-# ha-mcp has no authentication of its own: anything that reaches it controls the
-# house. Only the two private gateways (mcp-private, mcp-assistant) may connect.
+# Only private gateways may reach this unauthenticated backend.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -13,12 +12,14 @@ spec:
     - Ingress
   ingress:
     - from:
-        - podSelector:
+        - namespaceSelector:
             matchLabels:
-              app.kubernetes.io/instance: mcp-private
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: mcp-assistant
+              kubernetes.io/metadata.name: llm-private
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/instance
+                operator: In
+                values: [mcp, assistant]
       ports:
         - port: 8086
           protocol: TCP

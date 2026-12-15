@@ -1,0 +1,75 @@
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: VirtualMCPServer
+metadata:
+  name: mcp
+spec:
+  groupRef:
+    name: tools
+  config:
+    operational:
+      failureHandling:
+        healthCheckInterval: 5m
+      timeouts:
+        perWorkload:
+          video-analyzer: 3m
+    aggregation:
+      conflictResolution: prefix
+      conflictResolutionConfig:
+        prefixFormat: "{workload}_"
+      tools:
+        - workload: opentodo-build
+          filter:
+            - get_task
+            - list_tasks
+            - search_tasks
+            - list_projects
+            - list_workspaces
+        - workload: homeassistant
+          overrides:
+            ha_manage_backup:
+              description: >-
+                Create, list, restore or delete Home Assistant backups. Restoring
+                replaces the current configuration, so ask before doing it.
+    optimizer:
+      embeddingModel: embed
+      embeddingProvider: openai
+      embeddingService: http://litellm.llm.svc.cluster.local:4000/v1
+      embeddingServiceTimeout: 280s
+      maxToolsToReturn: 4
+      hybridSearchSemanticRatio: "0.3"
+  incomingAuth:
+    type: anonymous
+  outgoingAuth:
+    source: inline
+  telemetryConfigRef:
+    name: prometheus
+  sessionStorage:
+    provider: redis
+    address: mcp-dragonfly.llm-private.svc.cluster.local:6379
+    keyPrefix: "toolhive:llm-private:mcp:"
+    passwordRef:
+      name: mcp-redis
+      key: password
+  podTemplateSpec:
+    spec:
+      volumes:
+        - name: vmcp-tmp
+          emptyDir: {}
+      containers:
+        - name: vmcp
+          volumeMounts:
+            - name: vmcp-tmp
+              mountPath: /tmp
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-key-mcp
+                  key: api-key
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              memory: 1Gi

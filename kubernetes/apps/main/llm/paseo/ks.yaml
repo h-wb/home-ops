@@ -25,6 +25,7 @@ spec:
       KOPIUR_CAPACITY: 50Gi
       KOPIUR_SCHEDULE: 38 4 * * *
       PASEO_DATA_SCOPE: general
+      TOOLHIVE_URL: http://vmcp-mcp.llm-shared.svc.cluster.local:4483/mcp
       PASEO_CREDENTIAL_ITEM: paseo-general
       # The last one is the in-cluster name, which the assistant calls.
       PASEO_HOSTNAMES: paseo-general.${SECRET_DOMAIN},paseo.${SECRET_DOMAIN},paseo.llm.svc.cluster.local
@@ -60,6 +61,7 @@ spec:
       KOPIUR_CAPACITY: 10Gi
       KOPIUR_SCHEDULE: 48 4 * * *
       PASEO_DATA_SCOPE: private
+      TOOLHIVE_URL: http://vmcp-mcp.llm-private.svc.cluster.local:4483/mcp
       PASEO_CREDENTIAL_ITEM: paseo-private
       PASEO_HOSTNAMES: paseo-private.${SECRET_DOMAIN},paseo-private.llm.svc.cluster.local
       PASEO_SERVICE_DOMAIN: svc-private

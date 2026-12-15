@@ -1,0 +1,58 @@
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: VirtualMCPServer
+metadata:
+  name: mcp
+spec:
+  groupRef:
+    name: tools
+  config:
+    operational:
+      failureHandling:
+        healthCheckInterval: 5m
+      timeouts:
+        perWorkload:
+          video-analyzer: 3m
+    aggregation:
+      conflictResolution: prefix
+      conflictResolutionConfig:
+        prefixFormat: "{workload}_"
+    optimizer:
+      embeddingModel: embed
+      embeddingProvider: openai
+      embeddingService: http://litellm.llm.svc.cluster.local:4000/v1
+      embeddingServiceTimeout: 280s
+      maxToolsToReturn: 4
+      hybridSearchSemanticRatio: "0.3"
+  incomingAuth:
+    type: anonymous
+  outgoingAuth:
+    source: inline
+  telemetryConfigRef:
+    name: prometheus
+  sessionStorage:
+    provider: redis
+    address: mcp-dragonfly.llm-shared.svc.cluster.local:6379
+    keyPrefix: "toolhive:llm-shared:mcp:"
+  podTemplateSpec:
+    spec:
+      volumes:
+        - name: vmcp-tmp
+          emptyDir: {}
+      containers:
+        - name: vmcp
+          volumeMounts:
+            - name: vmcp-tmp
+              mountPath: /tmp
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-key-mcp
+                  key: api-key
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              memory: 1Gi

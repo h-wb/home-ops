@@ -1,0 +1,161 @@
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: kubectl
+spec:
+  remoteUrl: http://mcp-kubectl-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: flux
+spec:
+  remoteUrl: http://mcp-flux-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: github
+spec:
+  remoteUrl: http://mcp-github-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: kubesearch
+spec:
+  remoteUrl: http://mcp-kubesearch-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: arr
+spec:
+  remoteUrl: http://mcp-arr-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: overseerr
+spec:
+  remoteUrl: http://mcp-overseerr-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: talos
+spec:
+  remoteUrl: http://mcp-talos-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: excel
+spec:
+  remoteUrl: http://mcp-excel-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: video-analyzer
+spec:
+  remoteUrl: http://mcp-video-analyzer-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: grafana
+spec:
+  remoteUrl: http://mcp-grafana.observability.svc.cluster.local:8000/sse
+  transport: sse
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: n8n
+spec:
+  remoteUrl: http://n8n.automation.svc.cluster.local:8080/mcp-server/http
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-n8n
+          key: authorization
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: anki
+spec:
+  remoteUrl: http://neko-ankimcp.default.svc.cluster.local:3141/
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-anki
+          key: authorization
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: opentodo-build
+spec:
+  remoteUrl: http://opentodo.default.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-opentodo-build
+          key: authorization
+  groupRef:
+    name: tools

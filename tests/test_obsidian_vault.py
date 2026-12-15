@@ -1,5 +1,5 @@
 """The Obsidian vault's app (default/obsidian-vault): its Seekstone servers, who may
-reach each one, and how the gateways in llm list them.
+reach each one, and how the gateways in llm-private list them.
 
 Run with python3 -B -m unittest discover -s tests -p test_obsidian_vault.py.
 """
@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = "kubernetes/apps/main/default/obsidian-vault"
-ENTRIES = "kubernetes/apps/main/llm/toolhive/mcp-servers/vault"
+PRIVATE = "kubernetes/apps/main/llm-private/mcp/app"
 
 
 def build(path):
@@ -26,7 +26,7 @@ def yaml_all(path):
 
 
 def gateways(*names):
-    return {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "llm"}},
+    return {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "llm-private"}},
             "podSelector": {"matchExpressions": [{"key": "app.kubernetes.io/instance", "operator": "In",
                                                   "values": list(names)}]}}
 
@@ -45,17 +45,18 @@ class ObsidianVault(unittest.TestCase):
 
     def test_the_gateways_list_the_servers_under_their_old_names(self):
         # Same workload names, so every tool name agents and routines use stays.
-        entries = {d["metadata"]["name"]: d["spec"] for d in yaml_all(f"{ENTRIES}/mcpserverentry.yaml")}
+        private = build(PRIVATE)
+        entries = {d["metadata"]["name"]: d["spec"] for d in private
+                   if d["kind"] == "MCPServerEntry" and d["metadata"]["name"].startswith("vault-")}
         self.assertEqual({"vault-ro", "vault-inbox"}, set(entries))
         for name, spec in entries.items():
             with self.subTest(name=name):
                 self.assertEqual(f"http://mcp-{name}-proxy.default.svc.cluster.local:8080/mcp", spec["remoteUrl"])
                 self.assertEqual(8080, self.servers[name]["proxyPort"])
                 self.assertEqual("streamable-http", spec["transport"])
-                self.assertEqual({"name": "mcp-tools"}, spec["groupRef"])
-        # Only the entries are in llm; the volume, the sync and the servers are the app's.
-        self.assertEqual(["kustomization.yaml", "mcpserverentry.yaml"],
-                         sorted(p.name for p in (ROOT / ENTRIES).iterdir()))
+                self.assertEqual({"name": "tools"}, spec["groupRef"])
+        self.assertFalse({"MCPServer", "PersistentVolumeClaim", "HelmRelease"}
+                         & {d["kind"] for d in private})
 
     def test_every_server_shares_the_vault_volume_and_is_in_no_group(self):
         self.assertEqual({"vault-ro", "vault-inbox", "vault-n8n"}, set(self.servers))
@@ -84,7 +85,7 @@ class ObsidianVault(unittest.TestCase):
         def ingress(policy):
             return self.resource("NetworkPolicy", policy)["spec"]["ingress"]
         port = [{"port": 8080, "protocol": "TCP"}]
-        self.assertEqual([{"from": [gateways("mcp-private", "mcp-assistant")], "ports": port}], ingress("vault-private"))
+        self.assertEqual([{"from": [gateways("mcp", "assistant")], "ports": port}], ingress("vault-private"))
         self.assertEqual(["vault-ro", "vault-inbox"], self.resource("NetworkPolicy", "vault-private")["spec"]
                          ["podSelector"]["matchExpressions"][0]["values"])
         n8n = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "automation"}},

@@ -96,5 +96,3 @@ spec:
           emptyDir: {}
         - name: tmp
           emptyDir: {}
-  groupRef:
-    name: mcp-tools

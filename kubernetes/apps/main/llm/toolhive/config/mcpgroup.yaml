@@ -1,7 +1,0 @@
----
-apiVersion: toolhive.stacklok.dev/v1alpha1
-kind: MCPGroup
-metadata:
-  name: mcp-tools
-spec:
-  description: Tool servers aggregated by the mcp-general, mcp-private and mcp-assistant gateways

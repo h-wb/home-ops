@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-GATEWAY = "http://vmcp-mcp-assistant.llm.svc.cluster.local:4483/mcp"
+GATEWAY = "http://vmcp-assistant.llm-private.svc.cluster.local:4483/mcp"
 ZONE_NAME = "America/Toronto"
 ZONE = ZoneInfo(ZONE_NAME)
 WINDOW = timedelta(minutes=30)

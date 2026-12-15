@@ -41,8 +41,8 @@ spec:
             args: ["fetch-all"]
             env: &env
               PASEO_DATA_SCOPE: ${PASEO_DATA_SCOPE}
-              # The scope's tool gateway; dotfiles renders it into every agent's config.
-              TOOLHIVE_URL: http://vmcp-mcp-${PASEO_DATA_SCOPE}.llm.svc.cluster.local:4483/mcp
+              # The scope's tool gateway (ks.yaml); dotfiles renders it into every agent's config.
+              TOOLHIVE_URL: ${TOOLHIVE_URL}
               HOME: /home/paseo
               # The ~/.dotfiles emptyDir's mount point is root's: without this, git
               # refuses the checkout, and an init retry fails on the existing clone.

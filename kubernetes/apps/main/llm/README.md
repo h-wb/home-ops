@@ -35,15 +35,15 @@ inference; Claude and ChatGPT work on general data only. Moving a model from
 one list to the other is one change, to the model lists on the keys.
 
 Scopes are enforced per client: each LiteLLM virtual key lists the models it may
-use, each Memini has its own client keys, ToolHive has one gateway per scope, and
+use, each Memini has its own client keys, ToolHive has a namespace per scope, and
 each Paseo scope is a separate pod. No private-scope key lists a model outside the trusted set.
 
-| Scope   | Tool endpoint (in-cluster)         | Memory endpoint  | Paseo client key        |
-| ------- | ---------------------------------- | ---------------- | ----------------------- |
-| General | `mcp-general` (`vmcp-mcp-general`) | `memini-general` | `litellm-paseo-general` |
-| Private | `mcp-private` (`vmcp-mcp-private`) | `memini-private` | `litellm-paseo-private` |
+| Scope   | Tool endpoint (in-cluster) | Memory endpoint  | Paseo client key        |
+| ------- | -------------------------- | ---------------- | ----------------------- |
+| General | `vmcp-mcp.llm-shared`      | `memini-general` | `litellm-paseo-general` |
+| Private | `vmcp-mcp.llm-private`     | `memini-private` | `litellm-paseo-private` |
 
-The assistant has a third endpoint on the private side, `vmcp-mcp-assistant`: the
+The assistant has a third endpoint on the private side, `vmcp-assistant.llm-private`: the
 same catalogue without the search optimizer, because Hermes searches tools itself
 and decides per tool name whether to ask first.
 
@@ -54,7 +54,7 @@ OpenTodo signed in as a separate build account that is a member of the board's
 projects only, so it sees nothing of the owner's personal tasks (Bitwarden item
 `toolhive`, field `OPENTODO_BUILD_TOKEN`). The general gateway lists all of its
 tools; the private gateways list its read tools only (`get_task`, `list_tasks`,
-`search_tasks`, `list_projects`, `list_workspaces`, in `toolhive/config/`). The
+`search_tasks`, `list_projects`, `list_workspaces`, in `../llm-private/mcp/app/`). The
 assistant's own OpenTodo token sees every workspace of the owner, Build included,
 so there the rule that it never writes the board is an instruction in its `SOUL.md`,
 not a token. Orbit held the board until 2026-12-09 (HOMEL-199); its app was
@@ -62,16 +62,19 @@ removed after the move.
 
 ToolHive's gateways take callers anonymously, so who reaches each one is the
 boundary. In-cluster clients (Hermes, Paseo) call the service with no
-key, and `toolhive/config/networkpolicy.yaml` admits only that scope's pods.
-Clients outside the cluster go through Envoy (`mcp-<scope>.${SECRET_DOMAIN}`),
-which checks `x-api-key` against that gateway's own list.
+key, and each scope's NetworkPolicies admit its own clients. Clients outside the
+cluster go through Envoy, which checks `x-api-key` against the scope's `mcp-api-keys` Secret.
+
+The `mcp-shared-tools` Component supplies both catalogues. Temporary shared entries
+live in `llm-shared`; private entries and the assistant gateway live in `llm-private`.
+Each scope has its own `mcp-dragonfly` for sessions. The operator and proxies stay in `llm`.
 
 Client keys are per holder (what you'd revoke if it leaked), shared by every
 agent on it, and named `<SCOPE>_<HOLDER>` in Bitwarden:
 
 | Item       | Fields                                                                                                                                                                                            |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `toolhive` | `GENERAL_WORKSTATION`, `PRIVATE_WORKSTATION` (Envoy client `workstation`), `REDIS_PASSWORD` (the gateways' session store)                                                                         |
+| `toolhive` | `GENERAL_WORKSTATION`, `PRIVATE_WORKSTATION` (Envoy client `workstation`), `REDIS_PASSWORD` (the private gateways' session store)                                                                 |
 | `memini`   | `GENERAL_ADMIN`, `GENERAL_WORKSTATION`, `GENERAL_PASEO`, `GENERAL_HERMES` and `GENERAL_PASEO_PRIVATE` (both read-only), `PRIVATE_ADMIN`, `PRIVATE_HERMES`, `PRIVATE_WORKSTATION`, `PRIVATE_PASEO` |
 
 The workstations read their keys from the cluster's Secrets with fnox's
@@ -244,11 +247,9 @@ are scoped. No memory database or client key is recreated for naming consistency
 Memini keys do not restrict readable namespaces: keep the stores separate and use
 namespaces only to organize projects/agents within each.
 
-ToolHive's gateways are named for their scope (`mcp-general`, `mcp-private`,
-`mcp-assistant`); they hold no data, so they were renamed outright. The old
-`mcp-ops` hostname still answers. Existing CreatedOnce key sets
-are intentionally unchanged to prevent rotating every old client; a retired
-Open WebUI key remains inert in the old general key set.
+The shared route answers `mcp-general.${SECRET_DOMAIN}` and `mcp-ops.${SECRET_DOMAIN}`;
+the private route answers `mcp-private.${SECRET_DOMAIN}` and `mcp.${SECRET_DOMAIN}`.
+The aliases use the same workstation key as their scope's primary hostname.
 
 ## Execution boundaries
 

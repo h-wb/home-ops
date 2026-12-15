@@ -38,7 +38,10 @@ explained under [Differs from the design](#differs-from-the-design).
 
 In the pods the tool gateways need no key: a network rule admits only that
 scope's pods, and the tool servers behind them answer the gateways only. From a workstation they are reached through Envoy with a key per
-scope. Memory always needs the client's own key. The agents' tool and memory
+scope. The general gateway lives in `llm-shared`, and the private and assistant
+gateways live in `llm-private`. Both namespaces include `mcp-shared-tools` with
+the same entry names. Every gateway uses inline outgoing auth; the operator
+mounts the keys referenced by its scope's entries. Memory always needs the client's own key. The agents' tool and memory
 servers are defined once, in dotfiles (`conf.d/agents/`), and rendered per scope.
 
 ## The assistant
@@ -112,11 +115,11 @@ flowchart LR
   general. Saving a link runs without asking; edits, tags and deletes ask. A saved
   reel is transcribed and tagged by the same flow as one shared from the phone
   ([Karakeep](../../default/karakeep/README.md)).
-- OpenTodo (`mcp-servers/opentodo`) holds the assistant's tasks, habits, tracked time and
+- OpenTodo (in `llm-private`) holds the assistant's tasks, habits, tracked time and
   calendars, in place of TickTick. It is on the private and assistant gateways, not general.
   Its tools are read-only unless the token in `toolhive-opentodo` has the `agent` scope
   ([OpenTodo](../../default/opentodo/README.md)).
-- AirTrail (`mcp-servers/airtrail`) is on the private and assistant gateways, not general.
+- AirTrail is on the private and assistant gateways in `llm-private`.
   Its key has full access, so logging, editing or deleting a flight asks like any write.
 - The video analyzer (`mcp-servers/video-analyzer`) is on every gateway, general included:
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.
@@ -285,14 +288,16 @@ Not agents, but they hold a model gateway key too.
 1. **The private workshop has open internet.** With a shell and private data,
    a tricked agent could send data out. Kept as it is for now; whether it gets
    an allowlist is HOMEL-61 on the board.
-2. **The general gateway reports itself Degraded** (22 of 23 backends on
-   2026-11-24). It health-checks every server in the shared catalogue, the Home
-   Assistant one included, which it is rightly not allowed to reach. ToolHive has
-   no setting to skip one. Harmless.
-3. **Workstation agents call their vendors directly.** The gateway is
+2. **Workstation agents call their vendors directly.** The gateway is
    in-cluster only. Accepted: tool use is meant to happen in the workshops.
-4. **The general workshop holds a key for OpenCode's hosted models.** A second
+3. **The general workshop holds a key for OpenCode's hosted models.** A second
    path next to the gateway. Accepted for the general workshop only.
+
+Closed on 2026-12-15:
+
+- The general gateway shared the private catalogue. It held every private tool's
+  key, could read every Secret in `llm`, and reported itself Degraded on the
+  servers it was rightly kept from. It now has its own namespace and catalogue.
 
 Closed on 2026-11-09:
 

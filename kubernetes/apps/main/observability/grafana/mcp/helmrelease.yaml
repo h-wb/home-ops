@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 # Grafana's MCP server (dashboards, Prometheus/Loki queries, alerts), registered in
-# ToolHive as llm/toolhive/mcp-servers/grafana. Viewer role: read-only.
+# ToolHive through the shared catalogue. Viewer role: read-only.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
