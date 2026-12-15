@@ -1,0 +1,33 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app memini-unified
+  namespace: llm
+spec:
+  targetNamespace: llm
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../../components/kopiur/backup
+  dependsOn:
+    - name: litellm
+      namespace: llm
+    - name: embed
+      namespace: llm
+  interval: 30m
+  path: ./kubernetes/apps/main/llm/memini-unified/app
+  postBuild:
+    substitute:
+      APP: *app
+      KOPIUR_CAPACITY: 5Gi
+      KOPIUR_PUID: "65532"
+      KOPIUR_PGID: "65532"
+  prune: true
+  retryInterval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
