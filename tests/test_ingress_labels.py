@@ -89,9 +89,14 @@ class IngressLabels(unittest.TestCase):
             release = next(d for d in docs if d["kind"] == "HelmRelease")
             for controller in release["spec"]["values"]["controllers"]:
                 self.assertEqual("allow", pod_labels(release, controller).get(f"ingress.home.arpa/{gateway}"), app)
-            # No policy of its own admits anyone else.
+            # No policy of its own admits anyone else. A policy for another pod built with the
+            # app (Hermes's browser, which only Hermes may reach) is not this lock.
+            name = release["metadata"]["name"]
             for doc in docs:
                 if doc["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy"):
+                    selector = doc["spec"].get("podSelector") or doc["spec"].get("endpointSelector") or {}
+                    if selector.get("matchLabels", {}).get("app.kubernetes.io/name", name) != name:
+                        continue
                     self.assertNotIn("ingress", doc["spec"], app)
                     self.assertNotIn("Ingress", doc["spec"].get("policyTypes", []), app)
 

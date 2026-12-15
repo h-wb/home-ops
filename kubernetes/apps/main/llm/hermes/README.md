@@ -23,6 +23,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/helmrelease.yaml`    | The pod, its environment and the dashboard                     |
 | `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                    |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)       |
+| `app/browser.yaml`        | The Playwright browser pod, its Service and its Cilium policy  |
 | `app/init.sh`             | The init container: skills settings and the scripts            |
 | `app/scripts/`            | The reminders script and the wake-up route's gate              |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
@@ -141,6 +142,29 @@ Voice notes are transcribed by Voxtral through the internal LiteLLM proxy, in En
 with no silence trim. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
 through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
+
+## Browser
+
+The `playwright` MCP entry connects to the internal `hermes-browser` Service over
+HTTP. Playwright and headless Chromium run in a separate pod with an in-memory
+profile, no Hermes mounts or credentials, and no public route. The network
+policies allow MCP ingress from private Hermes only and give the browser cluster DNS
+and public IPv4 HTTP(S); Hermes itself still has no direct internet egress.
+
+Hermes can send data to a website through the browser, so this is not a data-loss
+boundary; approvals are. Only the tools in `tools.include` are registered (no
+JavaScript, uploads, cookies or storage). Every call asks, since the server is
+untrusted. Navigating, clicking, typing, choosing, key presses, dialogs and new tabs
+cost more than the chat's limit, so they ask every time with Allow Once only and no
+"always", and a scheduled run cannot use them. Paseo sessions, the Location chat
+among them, do not get the browser at all (`platform_toolsets.acp` lists every other
+server; add a new one there too).
+
+There is one browser for every chat: Hermes keeps one MCP session per server, so
+tabs, cookies and logins are shared by all chats and sub-agents until the pod restarts
+or a chat calls `browser_close`. Do not sign in to anything there. After the pod
+restarts, Hermes's next call finds its session gone and opens a new one; a call that
+could have changed something is not replayed but reported as uncertain.
 
 ## Skills
 

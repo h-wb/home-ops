@@ -1,7 +1,8 @@
 # Private tier: every model call goes through LiteLLM, whose key for this tier lists trusted
 # models only (virtualkey.yaml). Text is GLM 5.3 on OpenCode Go (zero retention); if it fails
 # or refuses, Kimi K3.1 Pro on Go takes over. Images are Kimi K3.1 Pro, voice is Voxtral on
-# Mistral's API. No outbound tools.
+# Mistral's API. The only outbound tool is the `playwright` browser, which asks before every
+# call that can send something to a site; Paseo sessions do not get it.
 # Mounted read-only at /etc/hermes (Hermes managed scope), so it wins over anything the agent
 # writes to $HERMES_HOME. The doubled dollar is Flux's escape; Hermes expands the reference from
 # the pod env (the tier's LiteLLM virtual key).
@@ -156,8 +157,8 @@ agent:
     - catalog
     - connections
     - kanban
-    # Vault and budget data plus clipped web text: no outbound path (web, search) and no
-    # shell, code, file or browser tools.
+    # Vault and budget data plus clipped web text: no built-in outbound path (web, search) and
+    # no shell, code, file or browser tools. The one way out is the `playwright` MCP server.
     - web
     - search
     - x_search
@@ -191,7 +192,59 @@ delegation:
   max_spawn_depth: 1
   max_concurrent_children: 3
   orchestrator_enabled: false
+# Paseo (ACP) sessions get every MCP server but the browser: their chats, location-review
+# among them, keep no path out (README, "Browser"). A new server must be added here too.
+platform_toolsets:
+  acp:
+    - hermes-acp
+    - tools
+    - general_memory
+    - general_workshop_status
+    - general_workshop
+    - private_workshop_status
+    - private_workshop
 mcp_servers:
+  # Headless Chromium in its own pod (browser.yaml), shared by every chat. Not named
+  # `browser`: that name aliases the built-in toolset disabled above, which would drop it.
+  # Every call asks (untrusted). The ones that can carry data to a site ask every time
+  # with no "always", like the workshop handoffs: each costs more than the chat's limit.
+  # Cron runs cannot answer, so they cannot use them.
+  playwright:
+    url: http://hermes-browser.llm.svc.cluster.local:8931/mcp
+    trust: untrusted
+    supports_parallel_tool_calls: false
+    tool_costs:
+      browser_navigate: &browser-out
+        credits: 2
+        note: what it sends goes to a public website, read it first
+      browser_click: *browser-out
+      browser_type: *browser-out
+      browser_fill_form: *browser-out
+      browser_select_option: *browser-out
+      browser_press_key: *browser-out
+      browser_handle_dialog: *browser-out
+      browser_tabs: *browser-out
+    spend_limit: 1
+    tools:
+      include:
+        [
+          browser_navigate,
+          browser_navigate_back,
+          browser_snapshot,
+          browser_take_screenshot,
+          browser_click,
+          browser_type,
+          browser_fill_form,
+          browser_select_option,
+          browser_press_key,
+          browser_hover,
+          browser_handle_dialog,
+          browser_wait_for,
+          browser_tabs,
+          browser_close,
+        ]
+      resources: false
+      prompts: false
   # The assistant's own gateway (llm/toolhive/config/assistant-gateway.yaml): the
   # private catalogue with real tool names, which Hermes searches itself. This
   # pod's egress (networkpolicy.yaml) pins it there.
