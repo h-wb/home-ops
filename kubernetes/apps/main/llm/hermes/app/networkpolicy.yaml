@@ -18,7 +18,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: hermes-browser
+              app.kubernetes.io/name: playwright
       ports:
         - port: 8931
           protocol: TCP
