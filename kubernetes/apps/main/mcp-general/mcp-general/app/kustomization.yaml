@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./externalsecret.yaml
+  - ./gateway.yaml
+  - ./httproute.yaml
+  - ./mcpgroup.yaml
+  - ./networkpolicy.yaml
+  - ./podmonitor.yaml
+  - ./securitypolicy.yaml
+  - ./telemetry.yaml
+  - ./temporary.yaml
+  - ./tools.yaml
+  - ./virtualkey.yaml

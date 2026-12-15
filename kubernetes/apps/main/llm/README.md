@@ -35,13 +35,14 @@ inference; Claude and ChatGPT work on general data only. Moving a model from
 one list to the other is one change, to the model lists on the keys.
 
 Scopes are enforced per client: each LiteLLM virtual key lists the models it may
-use, each Memini has its own client keys, ToolHive has one gateway per scope, and
+use, each Memini has its own client keys, ToolHive has one gateway per scope (general's
+in its own namespace, `mcp-general`, with only the general catalogue), and
 each Paseo scope is a separate pod. No private-scope key lists a model outside the trusted set.
 
-| Scope   | Tool endpoint (in-cluster)         | Memory endpoint  | Paseo client key        |
-| ------- | ---------------------------------- | ---------------- | ----------------------- |
-| General | `mcp-general` (`vmcp-mcp-general`) | `memini-general` | `litellm-paseo-general` |
-| Private | `mcp-private` (`vmcp-mcp-private`) | `memini-private` | `litellm-paseo-private` |
+| Scope   | Tool endpoint (in-cluster)                     | Memory endpoint  | Paseo client key        |
+| ------- | ---------------------------------------------- | ---------------- | ----------------------- |
+| General | `mcp-general` (`vmcp-mcp-general.mcp-general`) | `memini-general` | `litellm-paseo-general` |
+| Private | `mcp-private` (`vmcp-mcp-private`)             | `memini-private` | `litellm-paseo-private` |
 
 The assistant has a third endpoint on the private side, `vmcp-mcp-assistant`: the
 same catalogue without the search optimizer, because Hermes searches tools itself

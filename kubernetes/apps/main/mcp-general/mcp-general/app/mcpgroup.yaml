@@ -1,0 +1,7 @@
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPGroup
+metadata:
+  name: mcp-tools
+spec:
+  description: The general catalogue, safe for cloud models; aggregated by mcp-general only

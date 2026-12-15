@@ -1,0 +1,169 @@
+---
+# The general catalogue: every entry here is on mcp-general, and nothing private is.
+# Each one points at a server that already runs for the private gateways (llm's
+# proxies, or the app itself), under the same name, so tool names are unchanged.
+# llm's proxies admit this gateway by name (llm/toolhive/config/networkpolicy.yaml).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: kubectl
+spec:
+  remoteUrl: http://mcp-kubectl-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: flux
+spec:
+  remoteUrl: http://mcp-flux-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: github
+spec:
+  remoteUrl: http://mcp-github-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: kubesearch
+spec:
+  remoteUrl: http://mcp-kubesearch-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: arr
+spec:
+  remoteUrl: http://mcp-arr-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: overseerr
+spec:
+  remoteUrl: http://mcp-overseerr-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: talos
+spec:
+  remoteUrl: http://mcp-talos-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: excel
+spec:
+  remoteUrl: http://mcp-excel-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+# Public videos by link; reads no private data.
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: video-analyzer
+spec:
+  remoteUrl: http://mcp-video-analyzer-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: grafana
+spec:
+  remoteUrl: http://mcp-grafana.observability.svc.cluster.local:8000/sse
+  transport: sse
+  allowPrivateEndpoint: true
+  groupRef:
+    name: mcp-tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: n8n
+spec:
+  remoteUrl: http://n8n.automation.svc.cluster.local:8080/mcp-server/http
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-n8n
+          key: authorization
+  groupRef:
+    name: mcp-tools
+---
+# The Anki add-on in the neko desktop; delete_notes is on (it asks for confirmDeletion).
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: anki
+spec:
+  remoteUrl: http://neko-ankimcp.default.svc.cluster.local:3141/
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-anki
+          key: authorization
+  groupRef:
+    name: mcp-tools
+---
+# The build board, as the build account (Build workspace only): every tool here,
+# the read tools only on the private gateways.
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: opentodo-build
+spec:
+  remoteUrl: http://opentodo.default.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-opentodo-build
+          key: authorization
+  groupRef:
+    name: mcp-tools

@@ -1,0 +1,73 @@
+---
+# The general gateway: the curated catalogue for cloud models (mcp-general.${SECRET_DOMAIN}
+# and the general Paseo). Its group holds only that catalogue, so the gateway checks,
+# mounts and reaches nothing else. Authentication happens at the Envoy route
+# (securitypolicy.yaml), so in-cluster callers come in anonymously.
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: VirtualMCPServer
+metadata:
+  name: mcp-general
+spec:
+  groupRef:
+    name: mcp-tools
+  config:
+    # Same reason as on mcp-private: hosted servers count every health check.
+    operational:
+      failureHandling:
+        healthCheckInterval: 5m
+      # A backend call is cut off after 30s by default; the video analyzer downloads
+      # and reads a whole video, which takes a minute or two.
+      timeouts:
+        perWorkload:
+          video-analyzer: 3m
+    aggregation:
+      conflictResolution: prefix
+      conflictResolutionConfig:
+        prefixFormat: "{workload}_"
+    optimizer:
+      embeddingModel: embed
+      embeddingProvider: openai
+      embeddingService: http://litellm.llm.svc.cluster.local:4000/v1
+      # The first session embeds every tool in one request: about a minute for
+      # 690 tools on the CPU embedder. Stays under LiteLLM's own 300s.
+      embeddingServiceTimeout: 280s
+      # Each hit carries its full input schema (~3k chars), so the default 8 floods
+      # a small model's context; 4 is enough to pick from.
+      maxToolsToReturn: 4
+      hybridSearchSemanticRatio: "0.3"
+  incomingAuth:
+    type: anonymous
+  outgoingAuth:
+    source: discovered
+  # Prometheus metrics on the diagnostics port (9464), off the anonymous MCP port.
+  telemetryConfigRef:
+    name: prometheus
+  # Sessions survive a gateway restart. The Dragonfly is this namespace's own and
+  # only this namespace's pods may reach it, so it needs no password.
+  sessionStorage:
+    provider: redis
+    address: mcp-general-dragonfly.mcp-general.svc.cluster.local:6379
+    keyPrefix: "toolhive:mcp-general:"
+  podTemplateSpec:
+    spec:
+      volumes:
+        - name: vmcp-tmp
+          emptyDir: {}
+      containers:
+        - name: vmcp
+          volumeMounts:
+            - name: vmcp-tmp
+              mountPath: /tmp
+          env:
+            # This namespace's own LiteLLM key (virtualkey.yaml), embeddings only.
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-key-mcp-general
+                  key: api-key
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              memory: 1Gi

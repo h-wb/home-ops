@@ -1,0 +1,15 @@
+---
+# Embeddings for the gateway's tool search. The cluster-scoped litellm-operator
+# writes the Secret here and binds it to the proxy in llm.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMVirtualKey
+metadata:
+  name: mcp-general
+spec:
+  proxyRef: litellm
+  proxyNamespace: llm
+  keyAlias: ToolHive General
+  secretName: litellm-key-mcp-general
+  secretKey: api-key
+  models:
+    - embed

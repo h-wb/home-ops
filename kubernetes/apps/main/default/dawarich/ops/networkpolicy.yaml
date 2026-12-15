@@ -1,7 +1,8 @@
 ---
 # dawarich-ops takes the user's API key and writes to Dawarich, so who may reach
-# its MCP port is the boundary: the three ToolHive gateways (general only
-# health-checks it, it lists none of its tools) and the Prefect local-pool worker.
+# its MCP port is the boundary: the ToolHive gateways that list it and the
+# Prefect local-pool worker. mcp-general (its own namespace) only while its
+# temporary entry is there (mcp-general/app/temporary.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -23,7 +24,13 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/instance
                 operator: In
-                values: [mcp-private, mcp-assistant, mcp-general]
+                values: [mcp-private, mcp-assistant]
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: mcp-general
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: mcp-general
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: automation

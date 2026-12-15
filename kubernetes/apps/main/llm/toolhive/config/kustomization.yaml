@@ -6,7 +6,6 @@ resources:
   - ./assistant-gateway.yaml
   - ./dashboard
   - ./externalsecret.yaml
-  - ./general-gateway.yaml
   - ./grafanadashboard.yaml
   - ./httproute.yaml
   - ./mcpgroup.yaml
