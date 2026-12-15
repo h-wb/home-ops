@@ -10,7 +10,9 @@ spec:
           tools:
             env:
               # The bootstrap renders the agents' servers, so it needs the address too.
-              MEMINI_GENERAL_URL: &general-memory http://memini.llm.svc.cluster.local:8080
+              # Port 8081 also serves /mcp. Claude drops a plugin server whose URL another
+              # server has, so this must differ from the memini plugin's 8080.
+              MEMINI_GENERAL_URL: &general-memory http://memini.llm.svc.cluster.local:8081
         containers:
           app:
             env:
