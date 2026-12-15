@@ -58,8 +58,9 @@ spec:
                 ha_set_entity; read state with ha_get_state.
   incomingAuth:
     type: anonymous
+  # inline: backends written into the config, so the gateway reads no Secrets.
   outgoingAuth:
-    source: discovered
+    source: inline
   telemetryConfigRef:
     name: prometheus
   sessionStorage:
