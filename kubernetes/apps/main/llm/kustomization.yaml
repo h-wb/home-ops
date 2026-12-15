@@ -11,6 +11,7 @@ resources:
   - ./litellm/ks.yaml
   - ./memini-private/ks.yaml
   - ./memini-general/ks.yaml
+  - ./memini-unified/ks.yaml
   - ./toolhive/ks.yaml
   - ./playwright/ks.yaml
   - ./hermes/ks.yaml
