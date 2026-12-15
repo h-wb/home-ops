@@ -1,25 +1,21 @@
 ---
-# Playwright MCP for Hermes's `playwright` server (config.yaml). One browser serves every
-# chat that uses it: Hermes keeps one MCP session per server, and --isolated only keeps the
-# profile off disk, so tabs and logins are shared until the pod restarts or a chat calls
-# browser_close. Sessions live in memory; after a restart Hermes's next call gets "session
-# not found" and Hermes opens a new one (a write-capable call reports an uncertain outcome
-# instead of being replayed).
+# Sessions are in memory. Recreate keeps one backend behind the Service so calls
+# for a session in progress cannot be sent to a different pod during a rollout.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: hermes-browser
+  name: playwright-mcp
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: hermes-browser
+      app.kubernetes.io/name: playwright-mcp
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: hermes-browser
+        app.kubernetes.io/name: playwright-mcp
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -35,7 +31,7 @@ spec:
           args:
             - --host=0.0.0.0
             - --port=8931
-            - --allowed-hosts=hermes-browser.llm.svc.cluster.local:8931
+            - --allowed-hosts=playwright-mcp.llm.svc.cluster.local:8931
             - --isolated
           ports:
             - name: mcp
@@ -80,10 +76,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: hermes-browser
+  name: playwright-mcp
 spec:
   selector:
-    app.kubernetes.io/name: hermes-browser
+    app.kubernetes.io/name: playwright-mcp
   ports:
     - name: mcp
       port: 8931
@@ -92,12 +88,13 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: hermes-browser
+  name: playwright-mcp
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: hermes-browser
+      app.kubernetes.io/name: playwright-mcp
   ingress:
+    # This instance serves only Hermes. Give a new scope its own instance.
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: hermes-private

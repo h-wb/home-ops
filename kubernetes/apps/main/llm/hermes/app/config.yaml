@@ -204,13 +204,13 @@ platform_toolsets:
     - private_workshop_status
     - private_workshop
 mcp_servers:
-  # Headless Chromium in its own pod (browser.yaml), shared by every chat. Not named
+  # Standalone Playwright MCP app, shared by every Hermes chat. Not named
   # `browser`: that name aliases the built-in toolset disabled above, which would drop it.
   # Every call asks (untrusted). The ones that can carry data to a site ask every time
   # with no "always", like the workshop handoffs: each costs more than the chat's limit.
   # Cron runs cannot answer, so they cannot use them.
   playwright:
-    url: http://hermes-browser.llm.svc.cluster.local:8931/mcp
+    url: http://playwright-mcp.llm.svc.cluster.local:8931/mcp
     trust: untrusted
     supports_parallel_tool_calls: false
     tool_costs:

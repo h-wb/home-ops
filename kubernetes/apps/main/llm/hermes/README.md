@@ -23,7 +23,6 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/helmrelease.yaml`    | The pod, its environment and the dashboard                     |
 | `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                    |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)       |
-| `app/browser.yaml`        | The Playwright browser pod, its Service and its Cilium policy  |
 | `app/init.sh`             | The init container: skills settings and the scripts            |
 | `app/scripts/`            | The reminders script and the wake-up route's gate              |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
@@ -145,11 +144,13 @@ Answers are text. Audio goes to Mistral's API and images to OpenCode Go to proce
 
 ## Browser
 
-The `playwright` MCP entry connects to the internal `hermes-browser` Service over
-HTTP. Playwright and headless Chromium run in a separate pod with an in-memory
-profile, no Hermes mounts or credentials, and no public route. The network
-policies allow MCP ingress from private Hermes only and give the browser cluster DNS
-and public IPv4 HTTP(S); Hermes itself still has no direct internet egress.
+The `playwright` MCP entry connects directly to the internal `playwright-mcp`
+Service, separate from the ToolHive catalogue so Hermes can apply its browser
+approvals. Flux waits for the [standalone browser app](../playwright-mcp/) before
+updating Hermes. Playwright and headless Chromium run with an in-memory profile,
+no Hermes mounts or credentials, and no public route. The network policies allow
+MCP ingress from private Hermes only and give the browser cluster DNS and public
+IPv4 HTTP(S); Hermes itself has no direct internet egress.
 
 Hermes can send data to a website through the browser, so this is not a data-loss
 boundary; approvals are. Only the tools in `tools.include` are registered (no

@@ -16,6 +16,7 @@ APPS = "kubernetes/apps/main"
 SHARED = f"{APPS}/llm-shared/mcp/app"
 PRIVATE = f"{APPS}/llm-private/mcp/app"
 SERVERS = f"{APPS}/llm/toolhive/mcp-servers"
+PLAYWRIGHT = f"{APPS}/llm/playwright-mcp"
 SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
 SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
@@ -383,11 +384,8 @@ class MeminiStaysOutOfToolHive(unittest.TestCase):
 class HermesIsPrivateOnly(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        built = subprocess.run(["kustomize", "build", "kubernetes/apps/main/llm/hermes/app"], cwd=ROOT,
-                               capture_output=True, text=True, timeout=60, check=True).stdout
-        cls.docs = json.loads(subprocess.run(["yq", "eval-all", "-o=json", "-I=0", "[.]", "-"],
-                                             input=built, capture_output=True, text=True,
-                                             timeout=60, check=True).stdout)
+        cls.docs = build(f"{APPS}/llm/hermes/app")
+        cls.browser_docs = build(f"{PLAYWRIGHT}/app")
 
     def docs_config(self):
         config = next(d for d in self.docs if d["kind"] == "ConfigMap"
@@ -429,14 +427,14 @@ class HermesIsPrivateOnly(unittest.TestCase):
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
                           ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
-                          ("hermes-browser", 8931)}, reach)
+                          ("playwright-mcp", 8931)}, reach)
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]
         self.assertEqual([{**namespace("llm-private"), **pods(**{"app.kubernetes.io/instance": "assistant"})}],
                          assistant["to"])
-        # The one Cilium policy is the browser pod's: Hermes only may reach it, and it may reach
-        # DNS and public IPv4 web, never the LAN, the cluster or the node.
-        [browser] = [d["spec"] for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]
-        self.assertEqual({"matchLabels": {"app.kubernetes.io/name": "hermes-browser"}}, browser["endpointSelector"])
+
+    def test_browser_allows_only_hermes_and_public_web(self):
+        [browser] = [d["spec"] for d in self.browser_docs if d["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual({"matchLabels": {"app.kubernetes.io/name": "playwright-mcp"}}, browser["endpointSelector"])
         self.assertEqual([{"fromEndpoints": [{"matchLabels": {"app.kubernetes.io/name": "hermes-private",
                                                               "assistant.scope": "private"}}],
                            "toPorts": [{"ports": [{"port": "8931", "protocol": "TCP"}]}]}], browser["ingress"])
@@ -457,7 +455,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         # A server named like a disabled built-in toolset ("browser") would be dropped with it.
         self.assertFalse(set(servers) & set(config["agent"]["disabled_toolsets"]))
         browser = servers["playwright"]
-        self.assertEqual("http://hermes-browser.llm.svc.cluster.local:8931/mcp", browser["url"])
+        self.assertEqual("http://playwright-mcp.llm.svc.cluster.local:8931/mcp", browser["url"])
         self.assertEqual("untrusted", browser["trust"])
         include = set(browser["tools"]["include"])
         self.assertFalse(include & {"browser_evaluate", "browser_run_code_unsafe", "browser_file_upload"})
@@ -475,8 +473,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual(set(servers) - {"playwright"}, set(acp[1:]))
 
     def test_the_browser_pod_has_room_and_is_watched(self):
-        deployment = next(d for d in self.docs if d["kind"] == "Deployment"
-                          and d["metadata"]["name"] == "hermes-browser")["spec"]["template"]["spec"]
+        [deployment] = [d for d in self.browser_docs if d["kind"] == "Deployment"]
+        deployment = deployment["spec"]["template"]["spec"]
         [container] = deployment["containers"]
         # Chromium crashes on the runtime's 64Mi /dev/shm; the memory volume counts in the limit.
         [shm] = [v for v in deployment["volumes"] if v["name"] == "shm"]
@@ -486,7 +484,18 @@ class HermesIsPrivateOnly(unittest.TestCase):
         # Every argument a string: an unquoted ": " turns one into a map the API rejects.
         self.assertTrue(all(isinstance(arg, str) for arg in container["livenessProbe"]["exec"]["command"]))
         self.assertIn("--isolated", container["args"])
+        self.assertIn("--allowed-hosts=playwright-mcp.llm.svc.cluster.local:8931", container["args"])
         self.assertFalse(deployment["automountServiceAccountToken"])
+
+    def test_flux_waits_for_the_standalone_browser(self):
+        [ks] = [d for d in build(f"{APPS}/llm") if d["metadata"]["name"] == "playwright-mcp"]
+        self.assertEqual("llm", ks["metadata"]["namespace"])
+        self.assertEqual(f"./{PLAYWRIGHT}/app", ks["spec"]["path"])
+        self.assertEqual([{"apiVersion": "apps/v1", "kind": "Deployment", "name": "playwright-mcp",
+                           "namespace": "llm"}], ks["spec"]["healthChecks"])
+        hermes = yaml_of(ROOT / APPS / "llm/hermes/ks.yaml")
+        self.assertIn({"name": "playwright-mcp", "namespace": "llm"}, hermes["spec"]["dependsOn"])
+        self.assertFalse([d for d in self.docs if d["kind"] == "Deployment"])
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
