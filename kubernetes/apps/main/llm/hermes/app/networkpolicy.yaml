@@ -60,7 +60,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/instance: memini-unified
+              app.kubernetes.io/instance: memini
       ports:
         - port: 8080
           protocol: TCP

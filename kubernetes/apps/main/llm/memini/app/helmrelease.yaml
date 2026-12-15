@@ -1,0 +1,112 @@
+---
+# yaml-language-server: $schema=https://kube-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# Agent memory for both scopes: private memories under private/, general ones
+# under shared/. Each client key is limited to its scope's root.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app memini
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: *app
+  interval: 1h
+  values:
+    fullnameOverride: *app
+    controllers:
+      main:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          automountServiceAccountToken: false
+        # Until the restore from memini-unified is verified (HOMEL-222 cleanup).
+        initContainers:
+          check-database:
+            image:
+              repository: mirror.gcr.io/library/busybox
+              tag: "1.38"
+            command:
+              - sh
+              - -ec
+              - test -s /data/memini.db && test -f /data/.migration-ready
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+        containers:
+          main:
+            env:
+              TZ: Europe/Paris
+              MEMINI_API_KEYS_FILE: /etc/memini/api-keys.yaml
+              # Limited keys read no parents or links outside their allowlist.
+              MEMINI_KEY_NAMESPACES_STRICT: "true"
+              MEMINI_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: memini-secret
+                    key: MEMINI_API_KEY
+              # Embeddings stay on the in-cluster model: memories are private data.
+              MEMINI_EMBED_BASE_URL: http://litellm.llm.svc.cluster.local:4000/v1
+              MEMINI_EMBED_MODEL: embed
+              # Must match the model: a wrong value corrupts the store instead of failing.
+              MEMINI_EMBED_DIMS: "768"
+              MEMINI_EMBED_MAX_ITEM_CHARS: "5000"
+              MEMINI_EMBED_MAX_BATCH: "8"
+              MEMINI_EMBED_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-key-memini
+                    key: api-key
+              # The CPU embedder queues under bursts; give recall and writes room to wait.
+              MEMINI_RECALL_EMBED_TIMEOUT: "15s"
+              MEMINI_WRITE_EMBED_TIMEOUT: "20s"
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    persistence:
+      data:
+        existingClaim: *app
+      api-keys:
+        enabled: true
+        name: memini-secret
+        globalMounts: []
+        advancedMounts:
+          main:
+            main:
+              - path: /etc/memini/api-keys.yaml
+                subPath: api-keys.yaml
+                readOnly: true
+    # The UI port also serves /v1 and /mcp, so one hostname carries all three.
+    # memini-general and memini-private stay until every client has moved.
+    route:
+      ui:
+        enabled: true
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/app: memini
+          gethomepage.dev/group: Tools
+          gethomepage.dev/name: Memini
+          gethomepage.dev/icon: mdi-brain
+          gethomepage.dev/description: Agent Memory
+        hostnames:
+          - memini.${SECRET_DOMAIN}
+          - memini-private.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+      main:
+        enabled: true
+        hostnames:
+          - memini-general.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    serviceMonitor:
+      main:
+        enabled: true
+    # Rendered as ConfigMap memini-memini; grafanadashboard.yaml imports it.
+    grafanaDashboards:
+      enabled: true

@@ -9,8 +9,7 @@ resources:
   - ./litellm-operator/ks.yaml
   - ./embed/ks.yaml
   - ./litellm/ks.yaml
-  - ./memini-private/ks.yaml
-  - ./memini-general/ks.yaml
+  - ./memini/ks.yaml
   - ./memini-unified/ks.yaml
   - ./toolhive/ks.yaml
   - ./playwright/ks.yaml

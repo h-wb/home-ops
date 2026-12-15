@@ -35,13 +35,13 @@ inference; Claude and ChatGPT work on general data only. Moving a model from
 one list to the other is one change, to the model lists on the keys.
 
 Scopes are enforced per client: each LiteLLM virtual key lists the models it may
-use, each Memini has its own client keys, ToolHive has a namespace per scope, and
+use, each Memini key is limited to its scope's root, ToolHive has a namespace per scope, and
 each Paseo scope is a separate pod. No private-scope key lists a model outside the trusted set.
 
-| Scope   | Tool endpoint (in-cluster) | Memory endpoint  | Paseo client key        |
-| ------- | -------------------------- | ---------------- | ----------------------- |
-| General | `vmcp-mcp.llm-shared`      | `memini-general` | `litellm-paseo-general` |
-| Private | `vmcp-mcp.llm-private`     | `memini-private` | `litellm-paseo-private` |
+| Scope   | Tool endpoint (in-cluster) | Memory endpoint (root) | Paseo client key        |
+| ------- | -------------------------- | ---------------------- | ----------------------- |
+| General | `vmcp-mcp.llm-shared`      | `memini` (`shared/`)   | `litellm-paseo-general` |
+| Private | `vmcp-mcp.llm-private`     | `memini` (`private/`)  | `litellm-paseo-private` |
 
 The assistant has a third endpoint on the private side, `vmcp-assistant.llm-private`: the
 same catalogue without the search optimizer, because Hermes searches tools itself
@@ -240,13 +240,12 @@ See [ChatGPT subscription](https://docs.litellm.ai/docs/tutorials/openai_codex_b
 
 ## Preserved identities
 
-Since HOMEL-222 one store, `memini-unified`, holds both scopes: private memories
-under `private/`, general ones under `shared/`. Each client key is limited to its
-scope's root (`MEMINI_KEY_NAMESPACES_STRICT`), and the scoped Service aliases
-`memini-general` and `memini-private` and both hostnames point at it, so clients
-kept their URLs and keys. The legacy releases `memini-code` (general) and `memini`
-(private) are held at zero replicas with their PVCs and backups as the rollback
-source; see [the migration runbook](./memini-private/README.md).
+One Memini store, `memini`, holds both scopes since HOMEL-222 merged the two:
+private memories under `private/`, general ones under `shared/`. Each client key is
+limited to its scope's root, and `MEMINI_KEY_NAMESPACES_STRICT` keeps it from reading
+parents or links outside it. Keys with a `namespace_prefix` derive project namespaces
+inside their root; the others (Hermes, the read-only `shared-*-reader` keys) must name
+their namespace, because a derived one falls outside the root and is refused.
 
 The shared route answers `mcp-general.${SECRET_DOMAIN}` and `mcp-ops.${SECRET_DOMAIN}`;
 the private route answers `mcp-private.${SECRET_DOMAIN}` and `mcp.${SECRET_DOMAIN}`.

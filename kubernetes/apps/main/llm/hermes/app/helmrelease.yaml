@@ -89,14 +89,14 @@ spec:
                   secretKeyRef:
                     name: memini-secret
                     key: hermes
-              MEMINI_BASE_URL: http://memini-private.llm.svc.cluster.local:8080
-              # Read-only key on the general store (config.yaml, general_memory).
+              MEMINI_BASE_URL: http://memini.llm.svc.cluster.local:8080
+              # Read-only key limited to shared/ (config.yaml, general_memory).
               MEMINI_GENERAL_API_KEY:
                 valueFrom:
                   secretKeyRef:
-                    name: memini-code-secret
-                    key: hermes
-              # The private key is limited to private/; the merge moved `hugo` there.
+                    name: memini-secret
+                    key: shared-hermes-reader
+              # The private key is limited to private/, and has no namespace prefix.
               MEMINI_NAMESPACE: private/hugo
               # Web search/extraction backends (config.yaml, the `web` section): in-cluster
               # only, so the NO_PROXY above keeps them off the fail-fast proxy.

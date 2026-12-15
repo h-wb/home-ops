@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./externalsecret.yaml
+  - ./grafanadashboard.yaml
+  - ./helmrelease.yaml
+  - ./networkpolicy.yaml
+  - ./ocirepository.yaml
+  - ./prometheusrule.yaml
+  - ./service-alias.yaml
+patches:
+  # One-time restore of the data the rename moves: the latest memini-unified
+  # backup (HOMEL-222 cleanup reverts this). None found must stop, not start empty.
+  - target:
+      kind: Restore
+    patch: |-
+      - op: replace
+        path: /spec/source
+        value:
+          fromPolicy:
+            name: memini-unified
+      - op: replace
+        path: /spec/policy/onMissingSnapshot
+        value: Fail

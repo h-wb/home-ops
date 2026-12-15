@@ -8,10 +8,9 @@ spec:
   groups:
     - name: memini.rules
       rules:
-        # The legacy releases are held at zero replicas; only the unified one serves.
         - alert: MeminiAbsent
           expr: |-
-            absent(up{service="memini-unified"} == 1)
+            absent(up{service="memini"} == 1)
           for: 15m
           annotations:
             summary: >-
