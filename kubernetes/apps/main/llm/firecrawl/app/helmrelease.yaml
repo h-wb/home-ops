@@ -57,7 +57,9 @@ spec:
               IS_KUBERNETES: "true"
             envFrom:
               - secretRef:
-                  name: firecrawl-secret
+                  name: firecrawl-bull-auth
+              - secretRef:
+                  name: firecrawl-nuq
             ports:
               - name: http
                 containerPort: *apiPort
@@ -117,7 +119,9 @@ spec:
               IS_KUBERNETES: "true"
             envFrom:
               - secretRef:
-                  name: firecrawl-secret
+                  name: firecrawl-bull-auth
+              - secretRef:
+                  name: firecrawl-nuq
             ports:
               - name: http
                 containerPort: *workerPort
@@ -165,7 +169,9 @@ spec:
               IS_KUBERNETES: "true"
             envFrom:
               - secretRef:
-                  name: firecrawl-secret
+                  name: firecrawl-bull-auth
+              - secretRef:
+                  name: firecrawl-nuq
             ports:
               - name: http
                 containerPort: *nuqPort
@@ -263,7 +269,7 @@ spec:
               POSTGRES_PASSWORD:
                 valueFrom:
                   secretKeyRef:
-                    name: firecrawl-secret
+                    name: firecrawl-nuq
                     key: POSTGRES_PASSWORD
             ports:
               - name: postgres
