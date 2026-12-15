@@ -240,8 +240,7 @@ See [ChatGPT subscription](https://docs.litellm.ai/docs/tutorials/openai_codex_b
 
 ## Preserved identities
 
-One Memini store, `memini`, holds both scopes since HOMEL-222 merged the two:
-private memories under `private/`, general ones under `shared/`. Each client key is
+One Memini store, `memini`, holds both scopes: private memories under `private/`, general ones under `shared/`. Each client key is
 limited to its scope's root, and `MEMINI_KEY_NAMESPACES_STRICT` keeps it from reading
 parents or links outside it. Keys with a `namespace_prefix` derive project namespaces
 inside their root; the others (Hermes, the read-only `shared-*-reader` keys) must name
