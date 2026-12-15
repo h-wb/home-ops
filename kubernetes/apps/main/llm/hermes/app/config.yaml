@@ -1,8 +1,7 @@
 # Private tier: every model call goes through LiteLLM, whose key for this tier lists trusted
 # models only (virtualkey.yaml). Text is GLM 5.3 on OpenCode Go (zero retention); if it fails
 # or refuses, Kimi K3.1 Pro on Go takes over. Images are Kimi K3.1 Pro, voice is Voxtral on
-# Mistral's API. The only outbound tool is the `playwright` browser, which asks before every
-# call that can send something to a site; Paseo sessions do not get it.
+# Mistral's API.
 # Mounted read-only at /etc/hermes (Hermes managed scope), so it wins over anything the agent
 # writes to $HERMES_HOME. The doubled dollar is Flux's escape; Hermes expands the reference from
 # the pod env (the tier's LiteLLM virtual key).
