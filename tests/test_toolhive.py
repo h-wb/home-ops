@@ -75,20 +75,13 @@ class ToolHiveScopes(unittest.TestCase):
     def test_general_gateway_never_lists_private_data(self):
         # Cloud models sit behind general; private's gateway serves everything.
         private = {"vault-ro", "vault-inbox", "vault-review", "dawarich", "dawarich-ops", "metabase", "airtrail",
-                   "homeassistant", "ticktick", "opentodo"}
+                   "homeassistant", "opentodo"}
         aggregation = self.resource("VirtualMCPServer", "mcp-general")["spec"]["config"]["aggregation"]
         self.assertEqual("deny", aggregation["defaultToolVisibility"])
         # TEMPORARY (2026-12): Dawarich day fixes and the usage report (HOMEL-208);
         # remove each with its gateway entry.
         temporary = {"dawarich-ops", "metabase"}
         self.assertFalse({t["workload"] for t in aggregation["tools"]} & (private - temporary))
-        # TickTick is listed under its entry's name, with a token from Bitwarden.
-        server = ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/ticktick"
-        entry = (server / "mcpserverentry.yaml").read_text()
-        self.assertIn("\n  name: ticktick\n", entry)
-        self.assertIn("\n  remoteUrl: https://mcp.ticktick.com\n", entry)
-        self.assertIn('authorization: "Bearer {{ .TICKTICK_API_TOKEN }}"', (server / "externalsecret.yaml").read_text())
-        self.assertIn("mcp-servers/ticktick\n", (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text())
 
     def test_the_private_side_reads_the_board_and_cannot_write_it(self):
         # The build board is OpenTodo's Build workspace, reached as the build account.
@@ -124,9 +117,11 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertNotIn("mcp-servers/tasks", (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text())
 
     def test_the_assistant_works_in_opentodo(self):
-        # TickTick's entry stays for a rollback week; nothing of the assistant calls it.
+        # TickTick is gone from the gateways; nothing of the assistant calls it.
         hermes = ROOT / "kubernetes/apps/main/llm/hermes/app"
         self.assertNotIn("ticktick_", (hermes / "scripts/task-reminders.py").read_text())
+        self.assertFalse((ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/ticktick").exists())
+        self.assertNotIn("mcp-ticktick", (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text())
         allowed = [t for t in yaml_of(hermes / "config.yaml")["command_allowlist"] if "opentodo" in t or "ticktick" in t]
         writes = ["create_tasks", "update_tasks", "schedule_tasks", "move_tasks", "complete_tasks",
                   "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders", "run_routine",
