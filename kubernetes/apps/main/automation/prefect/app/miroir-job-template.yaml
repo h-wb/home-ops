@@ -68,6 +68,10 @@ data:
                         "value": "INFO"
                       },
                       {
+                        "name": "RUNTIME__REQUEST_MAX_ATTEMPTS",
+                        "value": "8"
+                      },
+                      {
                         "name": "PREFECT_LOGGING_EXTRA_LOGGERS",
                         "value": "dlt"
                       },
