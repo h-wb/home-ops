@@ -425,7 +425,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertNotIn("ingress", policy)
         reach = {(next(iter(peer["podSelector"]["matchLabels"].values())), port["port"])
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
-        self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
+        self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini-unified", 8080),
                           ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002)}, reach)
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]

@@ -4,7 +4,7 @@ metadata:
   name: memini-private
 spec:
   type: ExternalName
-  externalName: memini.llm.svc.cluster.local
+  externalName: memini-unified.llm.svc.cluster.local
   ports:
     - name: http
       port: 8080

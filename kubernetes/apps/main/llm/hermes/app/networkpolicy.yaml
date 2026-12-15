@@ -60,11 +60,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/instance: memini
-        # General memory too, with a read-only key.
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: memini-code
+              app.kubernetes.io/instance: memini-unified
       ports:
         - port: 8080
           protocol: TCP
