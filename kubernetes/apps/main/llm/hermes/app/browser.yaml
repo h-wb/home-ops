@@ -50,7 +50,7 @@ spec:
               command:
                 - node
                 - -e
-                - fetch('http://127.0.0.1:8931/mcp', {signal: AbortSignal.timeout(4000)}).then(() => process.exit(0), () => process.exit(1))
+                - "fetch('http://127.0.0.1:8931/mcp', {signal: AbortSignal.timeout(4000)}).then(() => process.exit(0), () => process.exit(1))"
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5

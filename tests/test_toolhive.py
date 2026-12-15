@@ -483,6 +483,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual("Memory", shm["emptyDir"]["medium"])
         self.assertIn({"name": "shm", "mountPath": "/dev/shm"}, container["volumeMounts"])
         self.assertIn("exec", container["livenessProbe"])
+        # Every argument a string: an unquoted ": " turns one into a map the API rejects.
+        self.assertTrue(all(isinstance(arg, str) for arg in container["livenessProbe"]["exec"]["command"]))
         self.assertIn("--isolated", container["args"])
         self.assertFalse(deployment["automountServiceAccountToken"])
 
