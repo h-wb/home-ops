@@ -13,5 +13,7 @@ resources:
   - ./memini-general/ks.yaml
   - ./toolhive/ks.yaml
   - ./playwright/ks.yaml
+  - ./searxng/ks.yaml
+  - ./firecrawl/ks.yaml
   - ./hermes/ks.yaml
   - ./paseo/ks.yaml

@@ -142,6 +142,18 @@ with no silence trim. Images are analyzed to text by Kimi K3.1 Pro on OpenCode G
 through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
 
+## Web search
+
+The `web`/`search` toolsets are on: `web_search` goes to the in-cluster [SearXNG](../searxng/)
+(`web.search_backend: searxng`, `SEARXNG_URL` in `app/helmrelease.yaml`), `web_extract` to the
+self-hosted [Firecrawl](../firecrawl/) (`web.extract_backend: firecrawl`, `FIRECRAWL_API_URL`,
+no API key: `USE_DB_AUTHENTICATION=false`, reachable only by this pod). `web.keyless_fallback:
+false`, so nothing ever falls back to the anonymous SaaS tiers. The pod itself still has no
+internet egress (`app/networkpolicy.yaml` admits only the two services); a query still leaves
+to SearXNG's upstream engines, so Paseo (ACP) sessions keep the web toolsets off —
+`platform_toolsets.acp` in `app/config.yaml` lists no web toolset, which is what keeps the
+Location chat's lookups off.
+
 ## Browser
 
 The `playwright` MCP entry connects directly to the internal `playwright`

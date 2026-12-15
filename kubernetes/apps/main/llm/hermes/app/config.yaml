@@ -6,6 +6,11 @@
 # Mounted read-only at /etc/hermes (Hermes managed scope), so it wins over anything the agent
 # writes to $HERMES_HOME. The doubled dollar is Flux's escape; Hermes expands the reference from
 # the pod env (the tier's LiteLLM virtual key).
+#
+# Outbound: web search/extraction go to the in-cluster SearXNG and self-hosted Firecrawl (the
+# `web` section below, env in helmrelease.yaml); the pod itself has no internet egress. The
+# `playwright` MCP browser is the only tool that reaches the public web directly, and it asks
+# before every call that can send something to a site.
 model:
   default: opencode-go/glm-5.3
   provider: litellm
@@ -53,6 +58,16 @@ auxiliary:
     api_key: $${LITELLM_API_KEY}
 voice:
   auto_tts: false
+# Web tools (`web`/`search` toolsets, enabled below): search through the in-cluster SearXNG
+# (SEARXNG_URL), page extraction through the self-hosted Firecrawl (FIRECRAWL_API_URL, no
+# key: USE_DB_AUTHENTICATION=false on the server, reachable only by this pod). keyless_fallback
+# off so nothing ever rotates to the anonymous SaaS tiers. A query still leaves to SearXNG's
+# upstream engines, so Paseo sessions (the Location chat among them) keep these off:
+# platform_toolsets.acp lists no web toolset.
+web:
+  search_backend: searxng
+  extract_backend: firecrawl
+  keyless_fallback: false
 memory:
   provider: memini
   memory_enabled: false
@@ -157,10 +172,10 @@ agent:
     - catalog
     - connections
     - kanban
-    # Vault and budget data plus clipped web text: no built-in outbound path (web, search) and
-    # no shell, code, file or browser tools. The one way out is the `playwright` MCP server.
-    - web
-    - search
+    # Vault and budget data plus clipped web text: no shell, code, file or browser tools. The
+    # web/search toolsets stay ON (the `web` section above): their backends are the
+    # in-cluster SearXNG/Firecrawl, and the pod has no direct internet egress; the `playwright`
+    # MCP server remains the only tool that reaches the public web directly.
     - x_search
     - terminal
     - code_execution
@@ -192,11 +207,18 @@ delegation:
   max_spawn_depth: 1
   max_concurrent_children: 3
   orchestrator_enabled: false
-# Paseo (ACP) sessions get every MCP server but the browser: their chats, location-review
-# among them, keep no path out (README, "Browser"). A new server must be added here too.
+# Paseo (ACP) sessions get every MCP server but the browser, and no web toolset: their
+# chats, location-review among them, keep no path out (README, "Browser"). The list is
+# explicit instead of the `hermes-acp` bundle so that enabling `web`/`search` above
+# cannot leak them in — the bundle would include them. A new server must be added here too.
 platform_toolsets:
   acp:
-    - hermes-acp
+    - vision
+    - skills
+    - todo
+    - memory
+    - session_search
+    - delegation
     - tools
     - general_memory
     - general_workshop_status

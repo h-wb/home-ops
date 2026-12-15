@@ -1,0 +1,329 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Self-hosted Firecrawl v2, no cloud account: USE_DB_AUTHENTICATION=false because the
+# API is reachable only by the assistant (networkpolicy.yaml). The stack mirrors the
+# home-operations reference (tyriis/home-ops firecrawl-system): api + bullmq worker +
+# NuQ worker + Playwright service + NuQ postgres, on the app's own Dragonfly (the
+# `dragonfly` component in ../ks.yaml). Sizes are for one assistant; raise api and
+# playwright first under load.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app firecrawl
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  dependsOn: []
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      api:
+        pod:
+          labels:
+            # Fetches pages on the public web; DNS + internet come from the
+            # cluster-wide egress-internet policy.
+            policy.home.arpa/egress: internet
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/firecrawl/firecrawl
+              tag: 2.11.952@sha256:2c267242bf05dbdaed58f8daac537c9da136c0650e6df4121082dd776d2f5fba
+            command: ["node", "--max-old-space-size=2048", "dist/src/index.js"]
+            env:
+              FLY_PROCESS_GROUP: app
+              PORT: &apiPort 3002
+              HOST: 0.0.0.0
+              REDIS_URL: redis://firecrawl-dragonfly.llm.svc.cluster.local:6379
+              REDIS_RATE_LIMIT_URL: redis://firecrawl-dragonfly.llm.svc.cluster.local:6379
+              PLAYWRIGHT_MICROSERVICE_URL: http://firecrawl-playwright.llm.svc.cluster.local:3000/scrape
+              USE_DB_AUTHENTICATION: "false"
+              ENV: production
+              LOGGING_LEVEL: INFO
+              NUM_WORKERS_PER_QUEUE: "2"
+              IS_KUBERNETES: "true"
+            envFrom:
+              - secretRef:
+                  name: firecrawl-secret
+            ports:
+              - name: http
+                containerPort: *apiPort
+            probes:
+              liveness: &apiProbes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health/liveness
+                    port: *apiPort
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health/readiness
+                    port: *apiPort
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            resources:
+              requests:
+                cpu: 250m
+                memory: 1Gi
+              limits:
+                memory: 2Gi
+      worker:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/firecrawl/firecrawl
+              tag: 2.11.952@sha256:2c267242bf05dbdaed58f8daac537c9da136c0650e6df4121082dd776d2f5fba
+            command: ["node", "--max-old-space-size=1024", "dist/src/services/queue-worker.js"]
+            env:
+              FLY_PROCESS_GROUP: worker
+              PORT: &workerPort 3005
+              HOST: 0.0.0.0
+              REDIS_URL: redis://firecrawl-dragonfly.llm.svc.cluster.local:6379
+              REDIS_RATE_LIMIT_URL: redis://firecrawl-dragonfly.llm.svc.cluster.local:6379
+              PLAYWRIGHT_MICROSERVICE_URL: http://firecrawl-playwright.llm.svc.cluster.local:3000/scrape
+              USE_DB_AUTHENTICATION: "false"
+              ENV: production
+              LOGGING_LEVEL: INFO
+              NUM_WORKERS_PER_QUEUE: "2"
+              IS_KUBERNETES: "true"
+            envFrom:
+              - secretRef:
+                  name: firecrawl-secret
+            ports:
+              - name: http
+                containerPort: *workerPort
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /liveness
+                    port: *workerPort
+                  initialDelaySeconds: 5
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            resources:
+              requests:
+                cpu: 250m
+                memory: 512Mi
+              limits:
+                memory: 1Gi
+      nuq-worker:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/firecrawl/firecrawl
+              tag: 2.11.952@sha256:2c267242bf05dbdaed58f8daac537c9da136c0650e6df4121082dd776d2f5fba
+            command: ["node", "--max-old-space-size=1024", "dist/src/services/worker/nuq-worker.js"]
+            env:
+              FLY_PROCESS_GROUP: nuq
+              NUQ_WORKER_PORT: &nuqPort 3006
+              HOST: 0.0.0.0
+              REDIS_URL: redis://firecrawl-dragonfly.llm.svc.cluster.local:6379
+              REDIS_RATE_LIMIT_URL: redis://firecrawl-dragonfly.llm.svc.cluster.local:6379
+              USE_DB_AUTHENTICATION: "false"
+              ENV: production
+              LOGGING_LEVEL: INFO
+              NUM_WORKERS_PER_QUEUE: "2"
+              IS_KUBERNETES: "true"
+            envFrom:
+              - secretRef:
+                  name: firecrawl-secret
+            ports:
+              - name: http
+                containerPort: *nuqPort
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *nuqPort
+                  initialDelaySeconds: 5
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 512Mi
+      playwright-service:
+        pod:
+          labels:
+            # Renders pages on the public web.
+            policy.home.arpa/egress: internet
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/firecrawl/playwright-service
+              tag: latest@sha256:227ce3d8059173925a5a0697c63a1e947662cca934a609151651f578774edd5d
+            env:
+              TZ: Europe/Paris
+              PORT: &pwPort 3000
+              BLOCK_MEDIA: "true"
+              MAX_CONCURRENT_PAGES: "4"
+              COREPACK_HOME: /tmp/corepack
+            ports:
+              - name: http
+                containerPort: *pwPort
+            probes:
+              liveness: &pwProbes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *pwPort
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *pwProbes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1Gi
+              limits:
+                # Chromium plus the memory-backed /dev/shm.
+                memory: 2Gi
+      nuq-postgres:
+        pod:
+          securityContext:
+            fsGroup: 999
+        initContainers:
+          init-permissions:
+            image:
+              repository: ghcr.io/firecrawl/nuq-postgres
+              tag: latest@sha256:49ec6829172d8ec2c63140815d04a56a7e75fe87637d72375221845c03c07ddb
+            securityContext:
+              runAsUser: 0
+            command:
+              - chown
+              - -R
+              - "999:999"
+              - /var/lib/postgresql/data
+        containers:
+          app:
+            image:
+              repository: ghcr.io/firecrawl/nuq-postgres
+              tag: latest@sha256:49ec6829172d8ec2c63140815d04a56a7e75fe87637d72375221845c03c07ddb
+            env:
+              POSTGRES_USER: postgres
+              POSTGRES_DB: postgres
+              POSTGRES_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: firecrawl-secret
+                    key: POSTGRES_PASSWORD
+            ports:
+              - name: postgres
+                containerPort: 5432
+            probes:
+              liveness: &pgProbes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 5432
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness: *pgProbes
+            securityContext:
+              runAsUser: 999
+              runAsGroup: 999
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: [ALL] }
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 512Mi
+    service:
+      api:
+        controller: api
+        ports:
+          http:
+            port: *apiPort
+      playwright:
+        controller: playwright-service
+        ports:
+          http:
+            port: *pwPort
+      nuq-postgres:
+        controller: nuq-postgres
+        ports:
+          postgres:
+            port: 5432
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 512Mi
+        globalMounts:
+          - path: /dev/shm
+      pg-data:
+        type: emptyDir
+        advancedMounts:
+          nuq-postgres:
+            init-permissions:
+              - path: /var/lib/postgresql/data
+            app:
+              - path: /var/lib/postgresql/data
