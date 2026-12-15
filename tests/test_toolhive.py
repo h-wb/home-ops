@@ -278,11 +278,58 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
                           ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("hermes-browser", 8931)}, reach)
-        # Only the separate browser pod may receive Cilium egress allowances.
-        for doc in self.docs:
-            if doc["kind"] == "CiliumNetworkPolicy":
-                self.assertEqual(doc["spec"]["endpointSelector"],
-                                 {"matchLabels": {"app.kubernetes.io/name": "hermes-browser"}})
+        # The one Cilium policy is the browser pod's: Hermes only may reach it, and it may reach
+        # DNS and public IPv4 web, never the LAN, the cluster or the node.
+        [browser] = [d["spec"] for d in self.docs if d["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual({"matchLabels": {"app.kubernetes.io/name": "hermes-browser"}}, browser["endpointSelector"])
+        self.assertEqual([{"fromEndpoints": [{"matchLabels": {"app.kubernetes.io/name": "hermes-private",
+                                                              "assistant.scope": "private"}}],
+                           "toPorts": [{"ports": [{"port": "8931", "protocol": "TCP"}]}]}], browser["ingress"])
+        dns, web = browser["egress"]
+        self.assertEqual([{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "kube-system", "k8s-app": "kube-dns"}}],
+                         dns["toEndpoints"])
+        [cidr] = web["toCIDRSet"]
+        self.assertEqual("0.0.0.0/0", cidr["cidr"])
+        self.assertLessEqual({"10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
+                              "192.168.0.0/16"}, set(cidr["except"]))
+        self.assertEqual([{"ports": [{"port": "80", "protocol": "TCP"}, {"port": "443", "protocol": "TCP"}]}],
+                         web["toPorts"])
+        self.assertEqual([{"toEntities": ["host", "remote-node"]}], browser["egressDeny"])
+
+    def test_the_browser_asks_before_anything_leaves_and_paseo_has_none(self):
+        config = self.docs_config()
+        servers = config["mcp_servers"]
+        # A server named like a disabled built-in toolset ("browser") would be dropped with it.
+        self.assertFalse(set(servers) & set(config["agent"]["disabled_toolsets"]))
+        browser = servers["playwright"]
+        self.assertEqual("http://hermes-browser.llm.svc.cluster.local:8931/mcp", browser["url"])
+        self.assertEqual("untrusted", browser["trust"])
+        include = set(browser["tools"]["include"])
+        self.assertFalse(include & {"browser_evaluate", "browser_run_code_unsafe", "browser_file_upload"})
+        # What can carry data to a site costs more than the limit: Allow Once, every call.
+        outbound = {"browser_navigate", "browser_click", "browser_type", "browser_fill_form",
+                    "browser_select_option", "browser_press_key", "browser_handle_dialog", "browser_tabs"}
+        self.assertEqual(outbound, set(browser["tool_costs"]))
+        self.assertLessEqual(outbound, include)
+        self.assertGreater(browser["spend_limit"], 0)
+        for cost in browser["tool_costs"].values():
+            self.assertGreater(cost["credits"], browser["spend_limit"])
+        # Paseo (ACP) sessions, the Location chat among them, get every server but the browser.
+        acp = config["platform_toolsets"]["acp"]
+        self.assertEqual("hermes-acp", acp[0])
+        self.assertEqual(set(servers) - {"playwright"}, set(acp[1:]))
+
+    def test_the_browser_pod_has_room_and_is_watched(self):
+        deployment = next(d for d in self.docs if d["kind"] == "Deployment"
+                          and d["metadata"]["name"] == "hermes-browser")["spec"]["template"]["spec"]
+        [container] = deployment["containers"]
+        # Chromium crashes on the runtime's 64Mi /dev/shm; the memory volume counts in the limit.
+        [shm] = [v for v in deployment["volumes"] if v["name"] == "shm"]
+        self.assertEqual("Memory", shm["emptyDir"]["medium"])
+        self.assertIn({"name": "shm", "mountPath": "/dev/shm"}, container["volumeMounts"])
+        self.assertIn("exec", container["livenessProbe"])
+        self.assertIn("--isolated", container["args"])
+        self.assertFalse(deployment["automountServiceAccountToken"])
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
