@@ -505,7 +505,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         [settings] = [d for d in searxng if d["kind"] == "ExternalSecret"]
         rendered = settings["spec"]["target"]["template"]["data"]["settings.yml"]
         self.assertIn("- json", rendered)
-        self.assertIn('secret_key: "{{ .secret_key }}"', rendered)
+        self.assertIn('secret_key: "{{ .password }}"', rendered)
         self.assertIn("limiter: false", rendered)
         self.assertTrue(any(d["kind"] == "Password" for d in searxng))
 
