@@ -192,6 +192,9 @@ delegation:
   max_concurrent_children: 3
   orchestrator_enabled: false
 mcp_servers:
+  browser:
+    url: http://hermes-browser.llm.svc.cluster.local:8931/mcp
+    trust: untrusted
   # The assistant's own gateway (llm/toolhive/config/assistant-gateway.yaml): the
   # private catalogue with real tool names, which Hermes searches itself. This
   # pod's egress (networkpolicy.yaml) pins it there.

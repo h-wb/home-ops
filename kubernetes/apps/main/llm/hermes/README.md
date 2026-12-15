@@ -142,6 +142,16 @@ with no silence trim. Images are analyzed to text by Kimi K3.1 Pro on OpenCode G
 through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
 
+## Browser
+
+The `browser` MCP entry connects to the internal `hermes-browser` Service over
+HTTP. Playwright and headless Chromium run in a separate pod with ephemeral
+profiles, no Hermes mounts or credentials, and no public route. The network
+policies allow MCP ingress from private Hermes and give the browser cluster DNS
+and public IPv4 HTTP(S); Hermes itself still has no direct internet egress.
+Hermes can send data to a website via browser tools, so this is not a data-loss
+boundary.
+
 ## Skills
 
 Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat, Vory or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The two scripts its jobs run, `task-reminders.py` and `moment-gate.py`, stay versioned in `app/scripts/`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config.
