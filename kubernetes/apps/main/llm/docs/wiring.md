@@ -40,8 +40,8 @@ In the pods the tool gateways need no key: a network rule admits only that
 scope's pods, and the tool servers behind them answer the gateways only. From a workstation they are reached through Envoy with a key per
 scope. The general gateway has a namespace of its own (`mcp-general`) and a
 catalogue of its own: entries for the shareable servers, under the same names.
-A gateway can read every Secret in its namespace, so this one sees the keys of
-its own tools and nothing private. Memory always needs the client's own key. The agents' tool and memory
+Every gateway runs in `inline` mode: it reads no Secrets, and the operator
+mounts only its own tools' keys into it, so this one holds nothing private. Memory always needs the client's own key. The agents' tool and memory
 servers are defined once, in dotfiles (`conf.d/agents/`), and rendered per scope.
 
 ## The assistant

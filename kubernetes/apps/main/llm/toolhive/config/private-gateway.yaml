@@ -59,8 +59,9 @@ spec:
       hybridSearchSemanticRatio: "0.3"
   incomingAuth:
     type: anonymous
+  # inline: backends written into the config, so the gateway reads no Secrets.
   outgoingAuth:
-    source: discovered
+    source: inline
   # Prometheus metrics on the diagnostics port (9464), off the MCP port: the MCP
   # port is anonymous, so metrics get their own port and NetworkPolicy rule.
   telemetryConfigRef:
