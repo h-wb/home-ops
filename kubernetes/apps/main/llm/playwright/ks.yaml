@@ -8,8 +8,8 @@ metadata:
 spec:
   targetNamespace: *namespace
   healthChecks:
-    - apiVersion: apps/v1
-      kind: Deployment
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
       name: *app
       namespace: *namespace
   interval: 30m

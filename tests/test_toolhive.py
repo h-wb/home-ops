@@ -473,29 +473,34 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual(set(servers) - {"playwright"}, set(acp[1:]))
 
     def test_the_browser_pod_has_room_and_is_watched(self):
-        [deployment] = [d for d in self.browser_docs if d["kind"] == "Deployment"]
-        deployment = deployment["spec"]["template"]["spec"]
-        [container] = deployment["containers"]
+        [release] = [d for d in self.browser_docs if d["kind"] == "HelmRelease"]
+        values = release["spec"]["values"]
+        controller = values["controllers"]["playwright"]
+        container = controller["containers"]["app"]
+        self.assertEqual("Recreate", controller["strategy"])
         # Chromium crashes on the runtime's 64Mi /dev/shm; the memory volume counts in the limit.
-        [shm] = [v for v in deployment["volumes"] if v["name"] == "shm"]
-        self.assertEqual("Memory", shm["emptyDir"]["medium"])
-        self.assertIn({"name": "shm", "mountPath": "/dev/shm"}, container["volumeMounts"])
-        self.assertIn("exec", container["livenessProbe"])
+        shm = values["persistence"]["shm"]
+        self.assertEqual("emptyDir", shm["type"])
+        self.assertEqual("Memory", shm["medium"])
+        self.assertIn({"path": "/dev/shm"}, shm["globalMounts"])
+        probe = container["probes"]["liveness"]
+        self.assertTrue(probe["enabled"])
+        self.assertTrue(probe["custom"])
         # Every argument a string: an unquoted ": " turns one into a map the API rejects.
-        self.assertTrue(all(isinstance(arg, str) for arg in container["livenessProbe"]["exec"]["command"]))
+        self.assertTrue(all(isinstance(arg, str) for arg in probe["spec"]["exec"]["command"]))
         self.assertIn("--isolated", container["args"])
         self.assertIn("--allowed-hosts=playwright.llm.svc.cluster.local:8931", container["args"])
-        self.assertFalse(deployment["automountServiceAccountToken"])
+        self.assertFalse(values["defaultPodOptions"]["automountServiceAccountToken"])
 
     def test_flux_waits_for_the_standalone_browser(self):
         [ks] = [d for d in build(f"{APPS}/llm") if d["metadata"]["name"] == "playwright"]
         self.assertEqual("llm", ks["metadata"]["namespace"])
         self.assertEqual(f"./{PLAYWRIGHT}/app", ks["spec"]["path"])
-        self.assertEqual([{"apiVersion": "apps/v1", "kind": "Deployment", "name": "playwright",
+        self.assertEqual([{"apiVersion": "helm.toolkit.fluxcd.io/v2", "kind": "HelmRelease", "name": "playwright",
                            "namespace": "llm"}], ks["spec"]["healthChecks"])
         hermes = yaml_of(ROOT / APPS / "llm/hermes/ks.yaml")
         self.assertIn({"name": "playwright", "namespace": "llm"}, hermes["spec"]["dependsOn"])
-        self.assertFalse([d for d in self.docs if d["kind"] == "Deployment"])
+        self.assertFalse([d for d in self.docs if d["metadata"]["name"] in {"hermes-browser", "playwright"}])
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
