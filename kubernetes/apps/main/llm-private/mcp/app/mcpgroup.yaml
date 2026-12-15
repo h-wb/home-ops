@@ -1,0 +1,7 @@
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPGroup
+metadata:
+  name: tools
+spec:
+  description: The private ToolHive catalogue

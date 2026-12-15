@@ -36,7 +36,7 @@ flowchart LR
     journal and place-note workflows.
 - Who may call each one is `app/networkpolicy.yaml`. The private and
   assistant gateways list `vault-ro` and `vault-inbox` through MCPServerEntries
-  of the same names in `llm/toolhive/mcp-servers/vault`, so tool names never
+  of the same names in `llm-private/mcp/app`, so tool names never
   changed with the move. n8n calls `vault-n8n` directly; no gateway lists it.
 - The servers mount the same block volume, so they run on the sync pod's node.
 - Kopiur snapshots the volume hourly. The volume holds the vault, `ob`'s state

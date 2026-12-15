@@ -1,0 +1,129 @@
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: airtrail
+spec:
+  remoteUrl: http://airtrail.default.svc.cluster.local:3000/api/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-airtrail
+          key: authorization
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: dawarich
+spec:
+  remoteUrl: http://dawarich.default.svc.cluster.local:3000/api/v1/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-dawarich
+          key: authorization
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: dawarich-ops
+spec:
+  remoteUrl: http://dawarich-ops.default.svc.cluster.local:3100/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-dawarich
+          key: authorization
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: homeassistant
+spec:
+  remoteUrl: http://mcp-homeassistant.llm.svc.cluster.local:8086/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: metabase
+spec:
+  remoteUrl: http://metabase.automation.svc.cluster.local:3000/api/metabase-mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-metabase
+          key: authorization
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: opentodo
+spec:
+  remoteUrl: http://opentodo.default.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-opentodo
+          key: authorization
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: vault-ro
+spec:
+  remoteUrl: http://mcp-vault-ro-proxy.default.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: vault-inbox
+spec:
+  remoteUrl: http://mcp-vault-inbox-proxy.default.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: karakeep
+spec:
+  remoteUrl: http://mcp-karakeep-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools

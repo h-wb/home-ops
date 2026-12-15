@@ -38,10 +38,10 @@ explained under [Differs from the design](#differs-from-the-design).
 
 In the pods the tool gateways need no key: a network rule admits only that
 scope's pods, and the tool servers behind them answer the gateways only. From a workstation they are reached through Envoy with a key per
-scope. The general gateway has a namespace of its own (`mcp-general`) and a
-catalogue of its own: entries for the shareable servers, under the same names.
-Every gateway runs in `inline` mode: it reads no Secrets, and the operator
-mounts only its own tools' keys into it, so this one holds nothing private. Memory always needs the client's own key. The agents' tool and memory
+scope. The general gateway lives in `llm-shared`, and the private and assistant
+gateways live in `llm-private`. Both namespaces include `mcp-shared-tools` with
+the same entry names. Every gateway uses inline outgoing auth; the operator
+mounts the keys referenced by its scope's entries. Memory always needs the client's own key. The agents' tool and memory
 servers are defined once, in dotfiles (`conf.d/agents/`), and rendered per scope.
 
 ## The assistant
@@ -115,11 +115,11 @@ flowchart LR
   general. Saving a link runs without asking; edits, tags and deletes ask. A saved
   reel is transcribed and tagged by the same flow as one shared from the phone
   ([Karakeep](../../default/karakeep/README.md)).
-- OpenTodo (`mcp-servers/opentodo`) holds the assistant's tasks, habits, tracked time and
+- OpenTodo (in `llm-private`) holds the assistant's tasks, habits, tracked time and
   calendars, in place of TickTick. It is on the private and assistant gateways, not general.
   Its tools are read-only unless the token in `toolhive-opentodo` has the `agent` scope
   ([OpenTodo](../../default/opentodo/README.md)).
-- AirTrail (`mcp-servers/airtrail`) is on the private and assistant gateways, not general.
+- AirTrail is on the private and assistant gateways in `llm-private`.
   Its key has full access, so logging, editing or deleting a flight asks like any write.
 - The video analyzer (`mcp-servers/video-analyzer`) is on every gateway, general included:
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.

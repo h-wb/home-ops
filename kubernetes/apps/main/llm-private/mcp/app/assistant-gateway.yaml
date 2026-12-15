@@ -1,0 +1,71 @@
+---
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: VirtualMCPServer
+metadata:
+  name: assistant
+spec:
+  groupRef:
+    name: tools
+  config:
+    operational:
+      failureHandling:
+        healthCheckInterval: 5m
+      timeouts:
+        perWorkload:
+          video-analyzer: 3m
+    aggregation:
+      conflictResolution: prefix
+      conflictResolutionConfig:
+        prefixFormat: "{workload}_"
+      tools:
+        - workload: opentodo-build
+          filter:
+            - get_task
+            - list_tasks
+            - search_tasks
+            - list_projects
+            - list_workspaces
+        - workload: github
+          filter:
+            - get_file_contents
+            - search_code
+        - workload: homeassistant
+          overrides:
+            ha_manage_backup:
+              description: >-
+                Create, list, restore or delete Home Assistant backups. Restoring
+                replaces the current configuration, so ask before doing it.
+            ha_get_entity:
+              description: >-
+                Get entity registry entries (area, name, aliases, labels, icon,
+                disabled/hidden, device, config entry, unique_id, options) for one
+                entity_id or a list, or resolve a unique_id (narrow with domain or
+                platform). Without entity_id and unique_id: the registry settings
+                and the entities exposed to voice assistants, or only those exposed
+                to exposed_to ('conversation', 'cloud.alexa',
+                'cloud.google_assistant'). An entry's exposure is under
+                options.ASSISTANT_ID.should_expose. Change entries with
+                ha_set_entity; read state with ha_get_state.
+  incomingAuth:
+    type: anonymous
+  outgoingAuth:
+    source: inline
+  telemetryConfigRef:
+    name: prometheus
+  sessionStorage:
+    provider: redis
+    address: mcp-dragonfly.llm-private.svc.cluster.local:6379
+    keyPrefix: "toolhive:llm-private:assistant:"
+    passwordRef:
+      name: mcp-redis
+      key: password
+  podTemplateSpec:
+    spec:
+      containers:
+        - name: vmcp
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              memory: 1Gi

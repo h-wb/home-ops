@@ -44,5 +44,3 @@ spec:
             # 2.0 defaults to core+helm; the gateways search tools (find_tool/call_tool), so expose everything
             - name: MCP_TOOLSETS
               value: all
-  groupRef:
-    name: mcp-tools

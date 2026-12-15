@@ -53,10 +53,12 @@ spec:
         - port: 8080
           protocol: TCP
     - to:
-        # The gateway is also netpol-gated on its side (llm/toolhive/config).
-        - podSelector:
+        - namespaceSelector:
             matchLabels:
-              app.kubernetes.io/instance: mcp-assistant
+              kubernetes.io/metadata.name: llm-private
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: assistant
       ports:
         - port: 4483
           protocol: TCP

@@ -20,8 +20,8 @@ spec:
       namespace: llm
     - name: memini
       namespace: llm
-    - name: toolhive-config
-      namespace: llm
+    - name: mcp
+      namespace: llm-private
   interval: 30m
   path: ./kubernetes/apps/main/llm/hermes/app
   postBuild:

@@ -1,0 +1,13 @@
+---
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMVirtualKey
+metadata:
+  name: mcp
+spec:
+  proxyRef: litellm
+  proxyNamespace: llm
+  keyAlias: ToolHive Private
+  secretName: litellm-key-mcp
+  secretKey: api-key
+  models:
+    - embed

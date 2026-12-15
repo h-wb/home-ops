@@ -54,5 +54,3 @@ spec:
             path: /mnt/tank/hwe/Documents/Agents
         - name: tmp
           emptyDir: {}
-  groupRef:
-    name: mcp-tools

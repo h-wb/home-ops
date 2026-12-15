@@ -1,83 +1,4 @@
 ---
-# The private gateways take callers anonymously, so who may reach each one's MCP
-# port is the scope boundary in-cluster. Clients outside the cluster come through
-# Envoy (envoy-internal), which checks their x-api-key against the gateway's own
-# key list (securitypolicy.yaml). In-cluster clients have no key: these policies
-# name them. Prometheus may only reach the diagnostics port (9464), never the MCP
-# port. The general gateway lives in its own namespace (apps/main/mcp-general).
-#
-# mcp-private aggregates private data (the Obsidian vault, personal
-# tasks): only Envoy and the private workshop. The assistant has its own below.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: mcp-private
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/instance: mcp-private
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: network
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/managed-by: envoy-gateway
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: paseo-private
-      ports:
-        - port: 4483
-          protocol: TCP
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: observability
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - port: 9464
-          protocol: TCP
----
-# mcp-assistant: the same private catalogue with real tool names, for the
-# assistant alone.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: mcp-assistant
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/instance: mcp-assistant
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: hermes-private
-              assistant.scope: private
-      ports:
-        - port: 4483
-          protocol: TCP
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: observability
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - port: 9464
-          protocol: TCP
----
-# The tool servers (each one's proxy and backend pod) answer ToolHive's own pods
-# only: the gateways and the proxies. Any other pod has to come through its
-# scope's gateway, which is the one that is admitted by scope above.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -87,7 +8,6 @@ spec:
     matchLabels:
       toolhive: "true"
     matchExpressions:
-      # The gateways carry the label too; their own policies above decide for them.
       - key: app.kubernetes.io/name
         operator: NotIn
         values: [virtualmcpserver]
@@ -99,8 +19,6 @@ spec:
             matchLabels:
               toolhive: "true"
 ---
-# The general gateway (namespace mcp-general) reaches the proxies of the servers in
-# its catalogue, and no other: its entries point here (mcp-general/app/tools.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -119,10 +37,34 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: mcp-general
+              kubernetes.io/metadata.name: llm-shared
           podSelector:
             matchLabels:
-              app.kubernetes.io/instance: mcp-general
+              app.kubernetes.io/instance: mcp
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tool-servers-private
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcpserver
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: llm-private
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/instance
+                operator: In
+                values: [mcp, assistant]
       ports:
         - port: 8080
           protocol: TCP

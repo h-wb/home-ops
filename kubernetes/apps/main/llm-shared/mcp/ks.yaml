@@ -1,0 +1,50 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app mcp
+  namespace: &namespace llm-shared
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../../components/dragonfly
+  dependsOn:
+    - name: toolhive
+      namespace: llm
+    - name: litellm
+      namespace: llm
+    - name: toolhive-config
+      namespace: llm
+    - name: metabase
+      namespace: automation
+    - name: n8n
+      namespace: automation
+    - name: dawarich-ops
+      namespace: default
+    - name: neko
+      namespace: default
+    - name: opentodo
+      namespace: default
+    - name: mcp-grafana
+      namespace: observability
+  healthCheckExprs:
+    - apiVersion: dragonflydb.io/v1alpha1
+      kind: Dragonfly
+      failed: status.phase != 'ready'
+      current: status.phase == 'ready'
+  interval: 30m
+  path: ./kubernetes/apps/main/llm-shared/mcp/app
+  postBuild:
+    substitute:
+      APP: *app
+  prune: true
+  retryInterval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m

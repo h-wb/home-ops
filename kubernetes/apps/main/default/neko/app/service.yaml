@@ -17,7 +17,7 @@ spec:
       port: 8765
       targetPort: 8765
 ---
-# The AnkiMCP add-on in the same Anki, for ToolHive (llm/toolhive mcp-servers/anki).
+# The AnkiMCP add-on in the same Anki, for both ToolHive scopes.
 # The add-on only accepts this Service's name as Host (dotfiles conf.d/anki), so
 # rename both together. Requests need the bearer key.
 apiVersion: v1

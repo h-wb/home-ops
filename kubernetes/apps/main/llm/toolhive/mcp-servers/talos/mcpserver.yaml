@@ -35,5 +35,3 @@ spec:
       memory: 64Mi
     limits:
       memory: 256Mi
-  groupRef:
-    name: mcp-tools

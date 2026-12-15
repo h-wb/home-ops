@@ -54,5 +54,3 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
-  groupRef:
-    name: mcp-tools

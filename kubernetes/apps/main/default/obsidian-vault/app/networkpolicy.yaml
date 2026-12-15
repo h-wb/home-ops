@@ -74,12 +74,12 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: llm
+              kubernetes.io/metadata.name: llm-private
           podSelector:
             matchExpressions:
               - key: app.kubernetes.io/instance
                 operator: In
-                values: [mcp-private, mcp-assistant]
+                values: [mcp, assistant]
       ports:
         - port: 8080
           protocol: TCP
