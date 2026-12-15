@@ -19,20 +19,6 @@ spec:
           reloader.stakater.com/auto: "true"
         pod:
           automountServiceAccountToken: false
-        # Until the restore from memini-unified is verified (HOMEL-222 cleanup).
-        initContainers:
-          check-database:
-            image:
-              repository: mirror.gcr.io/library/busybox
-              tag: "1.38"
-            command:
-              - sh
-              - -ec
-              - test -s /data/memini.db && test -f /data/.migration-ready
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: [ALL] }
         containers:
           main:
             env:
@@ -80,7 +66,6 @@ spec:
                 subPath: api-keys.yaml
                 readOnly: true
     # The UI port also serves /v1 and /mcp, so one hostname carries all three.
-    # memini-general and memini-private stay until every client has moved.
     route:
       ui:
         enabled: true
@@ -93,14 +78,6 @@ spec:
           gethomepage.dev/description: Agent Memory
         hostnames:
           - memini.${SECRET_DOMAIN}
-          - memini-private.${SECRET_DOMAIN}
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
-      main:
-        enabled: true
-        hostnames:
-          - memini-general.${SECRET_DOMAIN}
         parentRefs:
           - name: envoy-internal
             namespace: network
