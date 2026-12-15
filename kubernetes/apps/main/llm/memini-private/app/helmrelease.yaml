@@ -13,6 +13,9 @@ spec:
     fullnameOverride: memini
     controllers:
       main:
+        # Frozen at the HOMEL-222 cutover: memini-unified serves this data now.
+        # Kept with its claim and backups as the rollback source.
+        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -66,24 +69,6 @@ spec:
       api-keys:
         enabled: true
         name: memini-secret
-    route:
-      # The admin UI (it serves /v1 for itself), internal only. Sign in with
-      # MEMINI_API_KEY. The API/MCP port gets no route: clients reach it through
-      # the ToolHive gateway.
-      ui:
-        enabled: true
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/app: memini
-          gethomepage.dev/group: Tools
-          gethomepage.dev/name: Memini (private)
-          gethomepage.dev/icon: mdi-brain
-          gethomepage.dev/description: Agent Memory
-        hostnames:
-          - memini-private.${SECRET_DOMAIN}
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
     serviceMonitor:
       main:
         enabled: true

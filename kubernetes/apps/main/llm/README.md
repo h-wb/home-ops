@@ -240,12 +240,13 @@ See [ChatGPT subscription](https://docs.litellm.ai/docs/tutorials/openai_codex_b
 
 ## Preserved identities
 
-Memini app directories use the new names. The releases, PVCs, backup identities
-and generated credentials remain `memini-code` (general) and `memini` (private).
-Scoped Service aliases point at these existing instances and their UI hostnames
-are scoped. No memory database or client key is recreated for naming consistency.
-Memini keys do not restrict readable namespaces: keep the stores separate and use
-namespaces only to organize projects/agents within each.
+Since HOMEL-222 one store, `memini-unified`, holds both scopes: private memories
+under `private/`, general ones under `shared/`. Each client key is limited to its
+scope's root (`MEMINI_KEY_NAMESPACES_STRICT`), and the scoped Service aliases
+`memini-general` and `memini-private` and both hostnames point at it, so clients
+kept their URLs and keys. The legacy releases `memini-code` (general) and `memini`
+(private) are held at zero replicas with their PVCs and backups as the rollback
+source; see [the migration runbook](./memini-private/README.md).
 
 The shared route answers `mcp-general.${SECRET_DOMAIN}` and `mcp-ops.${SECRET_DOMAIN}`;
 the private route answers `mcp-private.${SECRET_DOMAIN}` and `mcp.${SECRET_DOMAIN}`.

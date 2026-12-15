@@ -96,7 +96,8 @@ spec:
                   secretKeyRef:
                     name: memini-code-secret
                     key: hermes
-              MEMINI_NAMESPACE: hugo
+              # The private key is limited to private/; the merge moved `hugo` there.
+              MEMINI_NAMESPACE: private/hugo
               # Web search/extraction backends (config.yaml, the `web` section): in-cluster
               # only, so the NO_PROXY above keeps them off the fail-fast proxy.
               SEARXNG_URL: http://searxng.llm.svc.cluster.local:8080

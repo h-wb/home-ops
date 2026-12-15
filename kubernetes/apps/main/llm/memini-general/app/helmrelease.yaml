@@ -15,6 +15,9 @@ spec:
     fullnameOverride: memini-code
     controllers:
       main:
+        # Frozen at the HOMEL-222 cutover: memini-unified serves this data now.
+        # Kept with its claim and backups as the rollback source.
+        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -62,21 +65,6 @@ spec:
       api-keys:
         enabled: true
         name: memini-code-secret
-    route:
-      main:
-        enabled: true
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/app: memini-code
-          gethomepage.dev/group: Tools
-          gethomepage.dev/name: Memini (general)
-          gethomepage.dev/icon: mdi-brain
-          gethomepage.dev/description: Coding Agent Memory
-        hostnames:
-          - memini-general.${SECRET_DOMAIN}
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
     serviceMonitor:
       main:
         enabled: true
