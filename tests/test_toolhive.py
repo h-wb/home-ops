@@ -276,9 +276,13 @@ class HermesIsPrivateOnly(unittest.TestCase):
         reach = {(next(iter(peer["podSelector"]["matchLabels"].values())), port["port"])
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
-                          ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767)}, reach)
-        # Nothing of the internet.
-        self.assertFalse([d for d in self.docs if d["kind"] == "CiliumNetworkPolicy"])
+                          ("mcp-assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
+                          ("hermes-browser", 8931)}, reach)
+        # Only the separate browser pod may receive Cilium egress allowances.
+        for doc in self.docs:
+            if doc["kind"] == "CiliumNetworkPolicy":
+                self.assertEqual(doc["spec"]["endpointSelector"],
+                                 {"matchLabels": {"app.kubernetes.io/name": "hermes-browser"}})
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
         # The daemons serve terminals, a browser and schedules too. The assistant registers
