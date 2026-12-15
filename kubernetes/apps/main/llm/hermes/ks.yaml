@@ -24,6 +24,10 @@ spec:
       namespace: llm-private
     - name: playwright
       namespace: llm
+    - name: searxng
+      namespace: llm
+    - name: firecrawl
+      namespace: llm
   interval: 30m
   path: ./kubernetes/apps/main/llm/hermes/app
   postBuild:

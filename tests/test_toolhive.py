@@ -427,7 +427,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080), ("memini-code", 8080),
                           ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
-                          ("playwright", 8931)}, reach)
+                          ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002)}, reach)
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]
         self.assertEqual([{**namespace("llm-private"), **pods(**{"app.kubernetes.io/instance": "assistant"})}],
                          assistant["to"])
@@ -467,10 +467,75 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertGreater(browser["spend_limit"], 0)
         for cost in browser["tool_costs"].values():
             self.assertGreater(cost["credits"], browser["spend_limit"])
-        # Paseo (ACP) sessions, the Location chat among them, get every server but the browser.
+        # Paseo (ACP) sessions, the Location chat among them, get every server but the browser,
+        # and no web toolset: the list is explicit (not the `hermes-acp` bundle, which includes
+        # web/search now that the chat has them through the in-cluster backends).
         acp = config["platform_toolsets"]["acp"]
-        self.assertEqual("hermes-acp", acp[0])
-        self.assertEqual(set(servers) - {"playwright"}, set(acp[1:]))
+        self.assertEqual(set(servers) - {"playwright"}, set(acp) & set(servers))
+        self.assertNotIn("hermes-acp", acp)
+        self.assertFalse({"web", "search", "browser", "x_search"} & set(acp))
+
+    def test_web_search_and_extract_go_through_the_in_cluster_backends(self):
+        # The pod has no internet egress; search/extraction leave through SearXNG and
+        # Firecrawl only, and never through the anonymous SaaS tiers.
+        config = self.docs_config()
+        web = config["web"]
+        self.assertEqual("searxng", web["search_backend"])
+        self.assertEqual("firecrawl", web["extract_backend"])
+        self.assertFalse(web["keyless_fallback"])
+        release = next(d for d in self.docs if d["kind"] == "HelmRelease")
+        env = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]["env"]
+        self.assertEqual("http://searxng.llm.svc.cluster.local:8080", env["SEARXNG_URL"])
+        self.assertEqual("http://firecrawl-api.llm.svc.cluster.local:3002", env["FIRECRAWL_API_URL"])
+
+    def test_web_backends_admit_only_hermes_and_only_the_fetchers_leave(self):
+        searxng = build(f"{APPS}/llm/searxng/app")
+        [release] = [d for d in searxng if d["kind"] == "HelmRelease"]
+        values = release["spec"]["values"]
+        # Internet egress comes from the cluster-wide egress-internet label on the pod;
+        # the pod reaches nothing else in the cluster.
+        self.assertEqual({"policy.home.arpa/egress": "internet"}, values["defaultPodOptions"]["labels"])
+        [policy] = [d["spec"] for d in searxng if d["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual({"matchLabels": {"app.kubernetes.io/name": "searxng"}}, policy["endpointSelector"])
+        [ingress] = policy["ingress"]
+        self.assertEqual([{"matchLabels": {"app.kubernetes.io/name": "hermes-private",
+                                           "assistant.scope": "private"}}], ingress["fromEndpoints"])
+        self.assertEqual([{"ports": [{"port": "8080", "protocol": "TCP"}]}], ingress["toPorts"])
+        # settings.yml renders from a generated secret; JSON format is on for the API.
+        [settings] = [d for d in searxng if d["kind"] == "ExternalSecret"]
+        rendered = settings["spec"]["target"]["template"]["data"]["settings.yml"]
+        self.assertIn("- json", rendered)
+        self.assertIn('secret_key: "{{ .secret_key }}"', rendered)
+        self.assertIn("limiter: false", rendered)
+        self.assertTrue(any(d["kind"] == "Password" for d in searxng))
+
+        firecrawl = build(f"{APPS}/llm/firecrawl/app")
+        [frelease] = [d for d in firecrawl if d["kind"] == "HelmRelease"]
+        fvalues = frelease["spec"]["values"]
+        for controller in ("api", "playwright-service"):
+            self.assertEqual({"policy.home.arpa/egress": "internet"},
+                             fvalues["controllers"][controller]["pod"]["labels"])
+        for controller in ("worker", "nuq-worker", "nuq-postgres"):
+            self.assertNotIn("labels", fvalues["controllers"][controller].get("pod", {}))
+        api_env = fvalues["controllers"]["api"]["containers"]["app"]["env"]
+        self.assertEqual("false", api_env["USE_DB_AUTHENTICATION"])
+        self.assertEqual("http://firecrawl-playwright.llm.svc.cluster.local:3000/scrape",
+                         api_env["PLAYWRIGHT_MICROSERVICE_URL"])
+        [fpolicy] = [d["spec"] for d in firecrawl if d["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual({"matchLabels": {"app.kubernetes.io/name": "firecrawl"}}, fpolicy["endpointSelector"])
+        hermes, intra = fpolicy["ingress"]
+        self.assertEqual([{"matchLabels": {"app.kubernetes.io/name": "hermes-private",
+                                           "assistant.scope": "private"}}], hermes["fromEndpoints"])
+        self.assertEqual([{"ports": [{"port": "3002", "protocol": "TCP"}]}], hermes["toPorts"])
+        self.assertEqual([{"matchLabels": {"app.kubernetes.io/name": "firecrawl"}}], intra["fromEndpoints"])
+
+    def test_flux_waits_for_the_web_backends(self):
+        hermes = yaml_of(ROOT / APPS / "llm/hermes/ks.yaml")
+        for name in ("searxng", "firecrawl"):
+            self.assertIn({"name": name, "namespace": "llm"}, hermes["spec"]["dependsOn"])
+        llm = yaml_of(ROOT / APPS / "llm/kustomization.yaml")
+        self.assertIn(f"./searxng/ks.yaml", llm["resources"])
+        self.assertIn(f"./firecrawl/ks.yaml", llm["resources"])
 
     def test_the_browser_pod_has_room_and_is_watched(self):
         [release] = [d for d in self.browser_docs if d["kind"] == "HelmRelease"]
@@ -553,8 +618,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
         # Skills, sub-agents and schedules are on: Hermes owns its routines and their jobs.
         # Everything that is a shell or a way out stays off.
         off = set(config["agent"]["disabled_toolsets"])
-        self.assertLessEqual({"terminal", "code_execution", "file", "browser", "computer_use", "web",
-                              "search", "x_search"}, off)
+        self.assertLessEqual({"terminal", "code_execution", "file", "browser", "computer_use", "x_search"}, off)
+        # Web search/extraction stay on, but only through the in-cluster backends (next test).
+        self.assertFalse({"web", "search"} & off)
         self.assertFalse({"skills", "delegation", "cronjob"} & off)
         # Nobody answers a scheduled run, so it must not be able to approve itself.
         self.assertEqual({"mode": "manual", "cron_mode": "deny"}, config["approvals"])

@@ -97,6 +97,10 @@ spec:
                     name: memini-code-secret
                     key: hermes
               MEMINI_NAMESPACE: hugo
+              # Web search/extraction backends (config.yaml, the `web` section): in-cluster
+              # only, so the NO_PROXY above keeps them off the fail-fast proxy.
+              SEARXNG_URL: http://searxng.llm.svc.cluster.local:8080
+              FIRECRAWL_API_URL: http://firecrawl-api.llm.svc.cluster.local:3002
               # The workshop daemons (config.yaml, the four workshop servers).
               PASEO_GENERAL_PASSWORD:
                 valueFrom:
