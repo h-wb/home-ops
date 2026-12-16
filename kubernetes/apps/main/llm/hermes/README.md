@@ -158,6 +158,20 @@ to SearXNG's upstream engines, so Paseo (ACP) sessions keep the web toolsets off
 `platform_toolsets.acp` in `app/config.yaml` lists no web toolset, which is what keeps the
 Location chat's lookups off.
 
+`web_extract` fails against the current self-hosted Firecrawl: every firecrawl-py version
+sends `storeInCache` and `maxAge`, which the server's strict request schema rejects
+([firecrawl#6133](https://github.com/firecrawl/firecrawl/issues/6133)). Until that is
+fixed, the browser reads pages.
+
+## Approvals
+
+Each server's `trust` decides what asks. An `untrusted` server asks before every call,
+reads included (Hermes ignores read-only hints there). The assistant's tool gateway is
+two entries: `tools` (trusted) has the reads and the writes that only add or log, listed
+in `app/config.yaml`, and they run without asking; `tools_ask` (untrusted) has every
+other tool, new ones included. The managed config sets no `command_allowlist`, so an
+"Always" answered in chat is kept in Hermes's own config; a managed list would replace it.
+
 ## Browser
 
 The `playwright` MCP entry connects directly to the internal `playwright`
@@ -170,10 +184,11 @@ IPv4 HTTP(S); Hermes itself has no direct internet egress.
 
 Hermes can send data to a website through the browser, so this is not a data-loss
 boundary; approvals are. Only the tools in `tools.include` are registered (no
-JavaScript, uploads, cookies or storage). Every call asks, since the server is
-untrusted. Navigating, clicking, typing, choosing, key presses, dialogs and new tabs
-cost more than the chat's limit, so they ask every time with Allow Once only and no
-"always", and a scheduled run cannot use them. Paseo sessions, the Location chat
+JavaScript, uploads, cookies or storage). Opening and reading pages (navigate, back,
+snapshot, screenshot, hover, wait, tabs, close) runs without asking, as `web_extract`
+does. Clicking, typing, choosing, key presses and dialogs cost more than the chat's
+limit, so they ask every time with Allow Once only and no "always", and a scheduled run
+cannot use them. Paseo sessions, the Location chat
 among them, do not get the browser at all (`platform_toolsets.acp` lists every other
 server; add a new one there too).
 

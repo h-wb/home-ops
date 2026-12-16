@@ -2,6 +2,7 @@
 
 Run with python3 -B -m unittest discover -s tests -p test_toolhive.py.
 """
+import fnmatch
 import json
 import re
 from pathlib import Path
@@ -84,12 +85,18 @@ class ToolHiveScopes(unittest.TestCase):
                 ], spec["ingress"])
 
     def test_the_assistant_sees_real_tool_names(self):
-        # "Writes ask" is decided per tool name; the optimizer would leave only find_tool/call_tool.
+        # What asks is decided per tool name; the optimizer would leave only find_tool/call_tool.
         config = self.gateway("assistant", self.private)["spec"]["config"]
         self.assertNotIn("optimizer", config)
-        hermes = (ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml").read_text()
-        self.assertIn("url: http://vmcp-assistant.llm-private.svc.cluster.local:4483/mcp\n", hermes)
-        self.assertIn("    trust: untrusted\n", hermes)
+        servers = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]
+        free, ask = servers["tools"], servers["tools_ask"]
+        for server in (free, ask):
+            self.assertEqual("http://vmcp-assistant.llm-private.svc.cluster.local:4483/mcp", server["url"])
+        # The trusted entry lists what runs freely; every other tool, a new one too, asks.
+        self.assertEqual("full", free["trust"])
+        self.assertEqual("untrusted", ask["trust"])
+        self.assertEqual(free["tools"]["include"], ask["tools"]["exclude"])
+        self.assertNotIn("include", ask["tools"])
 
     def test_tool_servers_answer_toolhive_only(self):
         # Otherwise any pod in the cluster reaches a tool server around the gateways.
@@ -245,11 +252,19 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertNotIn("ticktick_", (hermes / "scripts/task-reminders.py").read_text())
         self.assertFalse((ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/ticktick").exists())
         self.assertNotIn("mcp-ticktick", (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text())
-        allowed = [t for t in yaml_of(hermes / "config.yaml")["command_allowlist"] if "opentodo" in t or "ticktick" in t]
-        writes = ["create_tasks", "update_tasks", "schedule_tasks", "move_tasks", "complete_tasks",
-                  "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders", "run_routine",
-                  "start_timer"]
-        self.assertEqual([f"mcp:tools/opentodo_{w}" for w in writes], allowed)
+        config = yaml_of(hermes / "config.yaml")
+        # A managed list would replace the "Always" answers Hermes keeps in its own config.
+        self.assertNotIn("command_allowlist", config)
+        free = config["mcp_servers"]["tools"]["tools"]["include"]
+        self.assertFalse([t for t in free if "ticktick" in t])
+        for write in ["create_tasks", "update_tasks", "schedule_tasks", "move_tasks", "complete_tasks",
+                      "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders",
+                      "run_routine", "start_timer", "create_note", "append_to_note"]:
+            self.assertIn(f"opentodo_{write}", free)
+        # Losing or overwriting something still asks.
+        for risky in ["trash_tasks", "trash_note", "note_to_task", "update_note", "archive_projects",
+                      "update_calendar_event", "update_time_entries"]:
+            self.assertFalse([p for p in free if fnmatch.fnmatchcase(f"opentodo_{risky}", p)], risky)
 
     def test_dawarich_ops_entry_reuses_the_dawarich_header(self):
         # One user API key: the ops entry mounts the secret mcp-dawarich owns.
@@ -457,13 +472,15 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse(set(servers) & set(config["agent"]["disabled_toolsets"]))
         browser = servers["playwright"]
         self.assertEqual("http://playwright.llm.svc.cluster.local:8931/mcp", browser["url"])
-        self.assertEqual("untrusted", browser["trust"])
+        self.assertEqual("full", browser["trust"])
         include = set(browser["tools"]["include"])
         self.assertFalse(include & {"browser_evaluate", "browser_run_code_unsafe", "browser_file_upload"})
-        # What can carry data to a site costs more than the limit: Allow Once, every call.
-        outbound = {"browser_navigate", "browser_click", "browser_type", "browser_fill_form",
-                    "browser_select_option", "browser_press_key", "browser_handle_dialog", "browser_tabs"}
+        # Acting on a page costs more than the limit: Allow Once, every call. Opening and
+        # reading pages runs freely, as web_extract does.
+        outbound = {"browser_click", "browser_type", "browser_fill_form",
+                    "browser_select_option", "browser_press_key", "browser_handle_dialog"}
         self.assertEqual(outbound, set(browser["tool_costs"]))
+        self.assertIn("browser_navigate", include)
         self.assertLessEqual(outbound, include)
         self.assertGreater(browser["spend_limit"], 0)
         for cost in browser["tool_costs"].values():

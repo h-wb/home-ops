@@ -85,47 +85,8 @@ approvals:
   mode: manual
   # A scheduled run has nobody to ask, so a call that needs a yes is refused.
   cron_mode: deny
-# "Always" answers from chat, per server/tool: mcp:<server>/<tool>. The tools
-# gateway is untrusted (below), so these OpenTodo task, focus and habit writes run
-# without asking, and so does running a routine the user saved (its steps are theirs);
-# trashing, projects, labels, notes, making or changing a routine, events and every
-# other server still ask.
-command_allowlist:
-  - "mcp:tools/opentodo_create_tasks"
-  - "mcp:tools/opentodo_update_tasks"
-  - "mcp:tools/opentodo_schedule_tasks"
-  - "mcp:tools/opentodo_move_tasks"
-  - "mcp:tools/opentodo_complete_tasks"
-  - "mcp:tools/opentodo_reopen_tasks"
-  - "mcp:tools/opentodo_add_comment"
-  - "mcp:tools/opentodo_set_today_focus"
-  - "mcp:tools/opentodo_log_habit"
-  - "mcp:tools/opentodo_add_reminders"
-  - "mcp:tools/opentodo_run_routine"
-  # A yes to a moment's offer starts the timer on that task. A running timer is
-  # taken over only with `stop_running`, after asking (the moment skill).
-  - "mcp:tools/opentodo_start_timer"
-  # The location-review routine's morning pass. It decides for itself what is
-  # safe to write (no question open, routine places, walking legs) and changes
-  # nothing otherwise, so it may run with nobody there to say yes. Both
-  # spellings: the gateway's name has a hyphen, the tool's name here does not.
-  - "mcp:tools/dawarich-ops_day_auto"
-  - "mcp:tools/dawarich_ops_day_auto"
-  # Saving the user's answers about today for that pass: a file beside the
-  # backups, nothing written to Dawarich.
-  - "mcp:tools/dawarich-ops_day_save"
-  - "mcp:tools/dawarich_ops_day_save"
-  # Read the day's plan, or apply a fix or correction with its matching plan token.
-  - "mcp:tools/dawarich-ops_day_plan"
-  - "mcp:tools/dawarich_ops_day_plan"
-  - "mcp:tools/dawarich-ops_day_apply"
-  - "mcp:tools/dawarich_ops_day_apply"
-  - "mcp:tools/dawarich-ops_day_change"
-  - "mcp:tools/dawarich_ops_day_change"
-  # Saving a link to Karakeep: adds a bookmark, changes nothing that exists.
-  # Edits, tags and deletes still ask. Both spellings, as above.
-  - "mcp:tools/karakeep_create-bookmark"
-  - "mcp:tools/karakeep_create_bookmark"
+# No command_allowlist here: a list is one value in the managed overlay, so one here would
+# replace the "Always" answers Hermes saves in its own config and they would last one chat.
 # Anyone not on a platform's allow list gets no answer, not even a pairing code.
 unauthorized_dm_behavior: ignore
 # Explicitly disable even if old credentials remain on the data volume.
@@ -220,6 +181,7 @@ platform_toolsets:
     - session_search
     - delegation
     - tools
+    - tools_ask
     - general_memory
     - general_workshop_status
     - general_workshop
@@ -228,24 +190,22 @@ platform_toolsets:
 mcp_servers:
   # Standalone Playwright MCP app, shared by every Hermes chat. Not named
   # `browser`: that name aliases the built-in toolset disabled above, which would drop it.
-  # Every call asks (untrusted). The ones that can carry data to a site ask every time
-  # with no "always", like the workshop handoffs: each costs more than the chat's limit.
-  # Cron runs cannot answer, so they cannot use them.
+  # Opening and reading pages runs freely, as web_extract does. Clicking, typing, choosing,
+  # key presses and dialogs ask every time with no "always", like the workshop handoffs:
+  # each costs more than the chat's limit. Cron runs cannot answer, so they cannot use them.
   playwright:
     url: http://playwright.llm.svc.cluster.local:8931/mcp
-    trust: untrusted
+    trust: full
     supports_parallel_tool_calls: false
     tool_costs:
-      browser_navigate: &browser-out
+      browser_click: &browser-out
         credits: 2
         note: what it sends goes to a public website, read it first
-      browser_click: *browser-out
       browser_type: *browser-out
       browser_fill_form: *browser-out
       browser_select_option: *browser-out
       browser_press_key: *browser-out
       browser_handle_dialog: *browser-out
-      browser_tabs: *browser-out
     spend_limit: 1
     tools:
       include:
@@ -270,11 +230,70 @@ mcp_servers:
   # The assistant's own gateway (llm/toolhive/config/assistant-gateway.yaml): the
   # private catalogue with real tool names, which Hermes searches itself. This
   # pod's egress (networkpolicy.yaml) pins it there.
+  # Two entries, one gateway: `tools` runs reads and additive writes freely; `tools_ask`
+  # has every other tool and asks (an untrusted server asks for every call, reads too).
+  # A tool not named here, new ones included, lands in `tools_ask`.
   tools:
-    url: http://vmcp-assistant.llm-private.svc.cluster.local:4483/mcp
-    # Reads are free, writes ask: any call to a tool not annotated read-only waits
-    # for approval. A yes "for good" lands in command_allowlist as mcp:tools/<tool>.
+    url: &assistant-gateway http://vmcp-assistant.llm-private.svc.cluster.local:4483/mcp
+    trust: full
+    tools:
+      include: &free-tools
+        - "*_list_*"
+        - "*_list-*"
+        - "*_get_*"
+        - "*_get-*"
+        - "*_search_*"
+        - "*_search-*"
+        - "vault-ro_*"
+        - "vault_ro_*"
+        # Adds or logs; nothing existing is lost. Trashing, editing notes, projects,
+        # labels, sections, events and time entries still ask.
+        - opentodo_create_tasks
+        - opentodo_update_tasks
+        - opentodo_schedule_tasks
+        - opentodo_move_tasks
+        - opentodo_complete_tasks
+        - opentodo_reopen_tasks
+        - opentodo_add_comment
+        - opentodo_add_reminders
+        - opentodo_create_note
+        - opentodo_append_to_note
+        - opentodo_set_today_focus
+        - opentodo_log_habit
+        - opentodo_log_time
+        - opentodo_start_timer
+        - opentodo_stop_timer
+        - opentodo_run_routine
+        - vault-inbox_create_note
+        - vault_inbox_create_note
+        - karakeep_create-bookmark
+        - karakeep_create_bookmark
+        # The location-review pass and its plan-token fixes. Merging, editing places,
+        # linking points and undoing a regeneration still ask. The gateway spells the
+        # server dawarich-ops; Hermes may spell it dawarich_ops, so both are listed.
+        - dawarich-ops_days_scan
+        - dawarich-ops_day_summary
+        - dawarich-ops_day_points
+        - "dawarich-ops_*_check"
+        - dawarich-ops_day_auto
+        - dawarich-ops_day_save
+        - dawarich-ops_day_plan
+        - dawarich-ops_day_apply
+        - dawarich-ops_day_change
+        - dawarich_ops_days_scan
+        - dawarich_ops_day_summary
+        - dawarich_ops_day_points
+        - "dawarich_ops_*_check"
+        - dawarich_ops_day_auto
+        - dawarich_ops_day_save
+        - dawarich_ops_day_plan
+        - dawarich_ops_day_apply
+        - dawarich_ops_day_change
+  tools_ask:
+    url: *assistant-gateway
     trust: untrusted
+    tools:
+      exclude: *free-tools
   # General memory, to read only: the key is read-only on the server, and only the
   # lookup tools are registered. A question asked here is logged by the general
   # store, so it should not carry private detail.
