@@ -206,6 +206,10 @@ mcp_servers:
       browser_select_option: *browser-out
       browser_press_key: *browser-out
       browser_handle_dialog: *browser-out
+      # Free, but named: Hermes's own config still holds the old entries for these two
+      # without credits, which fails the whole server unless a managed value replaces them.
+      browser_navigate: 0
+      browser_tabs: 0
     spend_limit: 1
     tools:
       include:
