@@ -57,7 +57,8 @@ empty defaults for the missing fields. Adding credentials later updates it.
    Keep all credentials out of command arguments, captured terminal output, Git
    and chat.
 3. In the CLI, run `updates autoupdates disable` so Git controls the Bridge
-   version, then run `exit`. Only after login and setup succeed and the CLI has
+   version, then run `exit`. The network policy also blocks Bridge update checks.
+   Only after login and setup succeed and the CLI has
    returned to the shell, run `touch /data/.configured` and leave the shell.
    The waiting container starts Bridge in noninteractive mode.
 4. Put the IMAP username and generated password directly in the trusted
@@ -88,6 +89,14 @@ account; if switching accounts, use `list` and `logout` by index to disconnect
 the old one. Follow the first-login steps from `info` onward. Keep the PVC and
 keyring in place. If setup is interrupted, leave the service paused and resume
 in the CLI before creating the marker again.
+
+If the pod log reports `Bridge exited`, the Bridge container will stay available
+for recovery. In a private operator terminal, open a shell as in step 1 and
+inspect Bridge's logs in `/data/.local/share/protonmail/bridge/logs`; treat them as
+sensitive. For a transient failure, restart the deployment with the marker in
+place. To reconnect the account, move the marker as above, wait for the enrollment
+message, then use the CLI in the same container. Replace the marker only after
+exiting the CLI.
 
 ## Smoke test
 
