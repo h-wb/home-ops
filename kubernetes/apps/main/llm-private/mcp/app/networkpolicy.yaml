@@ -103,6 +103,7 @@ spec:
                     talos,
                     video-analyzer,
                     karakeep,
+                    firecrawl,
                   ]
       ports:
         - port: 8080
