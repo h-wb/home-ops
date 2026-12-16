@@ -304,6 +304,16 @@
       addLabels: ["renovate/github-release"],
     },
 
+    {
+      description: "Proton Mail images get the mailbox session; a person reviews every bump",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "ghcr.io/lanjelin/proton-bridge-rootless",
+        "ghcr.io/edmundlimboen/imap-mcp",
+      ],
+      automerge: false,
+    },
+
     // Digest pinning rules
     {
       description: "Pin digests for mutable/rolling tags — these silently re-point at new bits, so pin + review every change",

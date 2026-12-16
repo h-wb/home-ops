@@ -1,0 +1,75 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: proton-mail
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 99
+        runAsGroup: 99
+        fsGroup: 99
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      proton-mail:
+        strategy: Recreate
+        replicas: 1
+        containers:
+          bridge:
+            image:
+              repository: ghcr.io/lanjelin/proton-bridge-rootless
+              tag: 3.27.2@sha256:3c6fe3e2388df92e1d901d2f1edc260e328091c08f759f8c9f046c3f9a6f7f9b
+            # The image's entrypoint creates the keyring on first start and runs the
+            # Bridge CLI; sign in with `kubectl attach` (README).
+            stdin: true
+            tty: true
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            # Bridge serves IMAP on loopback from startup, signed in or not.
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: [nc, -z, 127.0.0.1, "1143"]
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 6
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                # The first sync of a large mailbox needs far more than steady state.
+                memory: 2Gi
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        storageClass: local-hostpath
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        globalMounts:
+          - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
