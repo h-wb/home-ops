@@ -127,3 +127,14 @@ spec:
   allowPrivateEndpoint: true
   groupRef:
     name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: firecrawl
+spec:
+  remoteUrl: http://mcp-firecrawl-proxy.llm.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools

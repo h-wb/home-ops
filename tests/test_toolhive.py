@@ -22,7 +22,7 @@ SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
 SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
 TEMPORARY_TOOLS = {"dawarich-ops", "metabase"}
-PRIVATE_ONLY = {"airtrail", "dawarich", "homeassistant", "karakeep", "opentodo", "vault-inbox", "vault-ro"}
+PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "vault-inbox", "vault-ro"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -179,7 +179,7 @@ class ToolHiveScopes(unittest.TestCase):
         for name in ("vault-inbox", "vault-ro"):
             server = self.resource("MCPServer", name, vault)
             endpoints[name] = (f"mcp-{name}-proxy.default", server["spec"]["proxyPort"], "/mcp")
-        for name in SHARED_PROXIES | {"karakeep"}:
+        for name in SHARED_PROXIES | {"firecrawl", "karakeep"}:
             server = yaml_of(ROOT / SERVERS / name / "mcpserver.yaml")
             self.assertEqual(name, server["metadata"]["name"])
             self.assertNotIn("groupRef", server["spec"])
@@ -541,10 +541,14 @@ class HermesIsPrivateOnly(unittest.TestCase):
                          api_env["PLAYWRIGHT_MICROSERVICE_URL"])
         [fpolicy] = [d["spec"] for d in firecrawl if d["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual({"matchLabels": {"app.kubernetes.io/name": "firecrawl"}}, fpolicy["endpointSelector"])
-        hermes, intra = fpolicy["ingress"]
+        hermes, mcp, intra = fpolicy["ingress"]
         self.assertEqual([{"matchLabels": {"app.kubernetes.io/name": "hermes-private",
                                            "assistant.scope": "private"}}], hermes["fromEndpoints"])
-        self.assertEqual([{"ports": [{"port": "3002", "protocol": "TCP"}]}], hermes["toPorts"])
+        # The Firecrawl MCP server's stdio pod, which reaches only the private gateways.
+        self.assertEqual([{"matchLabels": {"toolhive-name": "firecrawl", "toolhive": "true"}}],
+                         mcp["fromEndpoints"])
+        for rule in (hermes, mcp):
+            self.assertEqual([{"ports": [{"port": "3002", "protocol": "TCP"}]}], rule["toPorts"])
         self.assertEqual([{"matchLabels": {"app.kubernetes.io/name": "firecrawl"}}], intra["fromEndpoints"])
 
     def test_flux_waits_for_the_web_backends(self):

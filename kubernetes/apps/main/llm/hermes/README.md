@@ -161,7 +161,9 @@ Location chat's lookups off.
 `web_extract` fails against the current self-hosted Firecrawl: every firecrawl-py version
 sends `storeInCache` and `maxAge`, which the server's strict request schema rejects
 ([firecrawl#6133](https://github.com/firecrawl/firecrawl/issues/6133)). Until that is
-fixed, the browser reads pages.
+fixed, pages come through the Firecrawl MCP server in the tool gateway
+(`firecrawl_firecrawl_scrape`, `_map`, `_search`, [mcp-servers/firecrawl](../toolhive/mcp-servers/firecrawl/)),
+which uses the JS SDK and runs without asking, or through the browser.
 
 ## Approvals
 

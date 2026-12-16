@@ -1,6 +1,7 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
-# Only the API is reachable from outside the app, and only by the assistant. The api and
+# Only the API is reachable from outside the app, and only by the assistant and its
+# Firecrawl MCP server. The api and
 # playwright-service pods additionally carry `policy.home.arpa/egress: internet`, which
 # opts them into the cluster-wide egress-internet policy (public web + DNS); this policy
 # adds what every Firecrawl pod needs inside the cluster: the other Firecrawl pods
@@ -19,6 +20,15 @@ spec:
         - matchLabels:
             app.kubernetes.io/name: hermes-private
             assistant.scope: private
+      toPorts:
+        - ports:
+            - port: "3002"
+              protocol: TCP
+    # The Firecrawl MCP server (llm/toolhive/mcp-servers/firecrawl), ToolHive's stdio pod.
+    - fromEndpoints:
+        - matchLabels:
+            toolhive-name: firecrawl
+            toolhive: "true"
       toPorts:
         - ports:
             - port: "3002"
