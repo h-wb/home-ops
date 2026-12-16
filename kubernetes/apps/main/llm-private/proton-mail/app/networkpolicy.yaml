@@ -1,4 +1,6 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# Bridge reaches Proton's API only; nothing reaches the pod.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -7,16 +9,9 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: proton-mail
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: llm
-            app.kubernetes.io/name: hermes-private
-            assistant.scope: private
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
+  enableDefaultDeny:
+    ingress: true
+    egress: true
   egress:
     - toEndpoints:
         - matchLabels:

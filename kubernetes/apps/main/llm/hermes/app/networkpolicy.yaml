@@ -1,7 +1,7 @@
 ---
 # Hermes may reach DNS, LiteLLM (its key picks the models), both Memini stores (the
-# general one read-only), its own ToolHive gateway, browser and Proton Mail MCP, the web
-# search/extraction backends (SearXNG, Firecrawl API) and the workshop daemons.
+# general one read-only), its own ToolHive gateway, browser MCP, the web search/extraction
+# backends (SearXNG, Firecrawl API) and the workshop daemons.
 # Its only internet is PyPI, for the init container (below). Who may connect is its
 # `ingress.home.arpa/envoy-internal` label (Paseo uses the API server's exec).
 apiVersion: networking.k8s.io/v1
@@ -22,16 +22,6 @@ spec:
               app.kubernetes.io/name: playwright
       ports:
         - port: 8931
-          protocol: TCP
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: llm-private
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: proton-mail
-      ports:
-        - port: 8080
           protocol: TCP
     # Web search and page extraction (config.yaml, the `web` section; helmrelease env).
     - to:

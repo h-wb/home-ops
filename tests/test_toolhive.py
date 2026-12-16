@@ -455,8 +455,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080),
                           ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
-                          ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002),
-                          ("proton-mail", 8080)}, reach)
+                          ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002)}, reach)
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]
         self.assertEqual([{**namespace("llm-private"), **pods(**{"app.kubernetes.io/instance": "assistant"})}],
                          assistant["to"])
@@ -502,30 +501,13 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertGreater(browser["spend_limit"], 0)
         for tool in outbound:
             self.assertGreater(costs[tool]["credits"], browser["spend_limit"])
-        # Paseo (ACP) sessions omit the browser, Proton Mail and the web toolset.
+        # Paseo (ACP) sessions, the Location chat among them, get every server but the browser,
+        # and no web toolset: the list is explicit (not the `hermes-acp` bundle, which includes
+        # web/search now that the chat has them through the in-cluster backends).
         acp = config["platform_toolsets"]["acp"]
-        self.assertEqual(set(servers) - {"playwright", "proton-mail"}, set(acp) & set(servers))
+        self.assertEqual(set(servers) - {"playwright"}, set(acp) & set(servers))
         self.assertNotIn("hermes-acp", acp)
         self.assertFalse({"web", "search", "browser", "x_search"} & set(acp))
-
-    def test_proton_mail_allows_only_private_hermes_read_tools(self):
-        server = self.docs_config()["mcp_servers"]["proton-mail"]
-        self.assertEqual("http://proton-mail.llm-private.svc.cluster.local:8080/mcp", server["url"])
-        self.assertEqual({"list_accounts", "list_folders", "list_messages", "search", "read_message"}, set(server["tools"]["include"]))
-        self.assertEqual("Bearer $${PROTON_MAIL_MCP_TOKEN}", server["headers"]["Authorization"])
-        docs = build(f"{APPS}/llm-private/proton-mail/app")
-        [release] = [d["spec"] for d in docs if d["kind"] == "HelmRelease"]
-        controller = release["values"]["controllers"]["proton-mail"]
-        self.assertNotIn("initContainers", controller)
-        env = controller["containers"]["mcp"]["env"]
-        self.assertEqual("true", env["IMAP_READ_ONLY"])
-        self.assertEqual("false", env["SMTP_ENABLED"])
-        self.assertEqual("127.0.0.1", env["IMAP_PROTON_HOST"])
-        [policy] = [d["spec"] for d in docs if d["kind"] == "CiliumNetworkPolicy"]
-        self.assertEqual([{"fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "llm",
-                                                             "app.kubernetes.io/name": "hermes-private",
-                                                             "assistant.scope": "private"}}],
-                           "toPorts": [{"ports": [{"port": "8080", "protocol": "TCP"}]}]}], policy["ingress"])
 
     def test_web_search_and_extract_go_through_the_in_cluster_backends(self):
         # The pod has no internet egress; search/extraction leave through SearXNG and

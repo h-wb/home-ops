@@ -168,9 +168,10 @@ delegation:
   max_spawn_depth: 1
   max_concurrent_children: 3
   orchestrator_enabled: false
-# Paseo (ACP) sessions omit the browser, Proton Mail and the web toolset. The list is
-# explicit instead of using the `hermes-acp` bundle, which would include `web`/`search`.
-# Proton Mail is for private Hermes Bot Chat; keep it off this list.
+# Paseo (ACP) sessions get every MCP server but the browser, and no web toolset: their
+# chats, location-review among them, keep no path out (README, "Browser"). The list is
+# explicit instead of the `hermes-acp` bundle so that enabling `web`/`search` above
+# cannot leak them in — the bundle would include them. A new server must be added here too.
 platform_toolsets:
   acp:
     - vision
@@ -187,15 +188,6 @@ platform_toolsets:
     - private_workshop_status
     - private_workshop
 mcp_servers:
-  proton-mail:
-    url: http://proton-mail.llm-private.svc.cluster.local:8080/mcp
-    headers:
-      Authorization: Bearer $${PROTON_MAIL_MCP_TOKEN}
-    trust: full
-    tools:
-      include: [list_accounts, list_folders, list_messages, search, read_message]
-      resources: false
-      prompts: false
   # Standalone Playwright MCP app, shared by every Hermes chat. Not named
   # `browser`: that name aliases the built-in toolset disabled above, which would drop it.
   # Opening and reading pages runs freely, as web_extract does. Clicking, typing, choosing,

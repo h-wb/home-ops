@@ -21,8 +21,8 @@ spec:
             value: "1"
       securityContext:
         runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
+        runAsUser: 99
+        runAsGroup: 99
         fsGroup: 99
         seccompProfile:
           type: RuntimeDefault
@@ -30,43 +30,27 @@ spec:
       proton-mail:
         strategy: Recreate
         replicas: 1
-        annotations:
-          secret.reloader.stakater.com/reload: proton-mail-bridge
         containers:
           bridge:
             image:
               repository: ghcr.io/lanjelin/proton-bridge-rootless
               tag: 3.27.2@sha256:3c6fe3e2388df92e1d901d2f1edc260e328091c08f759f8c9f046c3f9a6f7f9b
-            env:
-              HOME: /data
-            command:
-              - /bin/sh
-              - -ec
-              - |
-                umask 077
-                trap 'exit 0' TERM INT
-                if [ ! -f /data/.configured ]; then
-                  echo 'Bridge startup paused for operator enrollment.'
-                  until [ -f /data/.configured ]; do
-                    sleep 2
-                  done
-                fi
-                # Keep Bridge diagnostics on the sensitive volume rather than in pod logs.
-                exec /usr/bin/bridge --noninteractive >/dev/null 2>&1
+            # The image's entrypoint creates the keyring on first start and runs the
+            # Bridge CLI; sign in with `kubectl attach` (README).
+            stdin: true
+            tty: true
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities: { drop: [ALL] }
-              runAsUser: 99
-              runAsGroup: 99
-            # Passes while enrollment waits; afterwards Bridge must serve IMAP.
+            # Bridge serves IMAP on loopback from startup, signed in or not.
             probes:
               liveness:
                 enabled: true
                 custom: true
                 spec:
                   exec:
-                    command: [/bin/sh, -c, "[ ! -f /data/.configured ] || nc -z 127.0.0.1 1143"]
+                    command: [nc, -z, 127.0.0.1, "1143"]
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 6
@@ -77,70 +61,15 @@ spec:
               limits:
                 # The first sync of a large mailbox needs far more than steady state.
                 memory: 2Gi
-          mcp:
-            image:
-              repository: ghcr.io/edmundlimboen/imap-mcp
-              # This revision requires STARTTLS before authenticating; 0.2.0 only tries it opportunistically.
-              tag: 6c3878efbfd9f298b83f07f7a3fe9d24124a326a@sha256:3215f049447f50b2e0ab5dc7aa75c7330c7c721c2427c693bd006da7780c658a
-            command:
-              - /bin/sh
-              - -ec
-              - |
-                if [ -z "$IMAP_PROTON_USER" ] || [ -z "$IMAP_PROTON_PASS" ] || [ -z "$MCP_BEARER_TOKEN" ]; then
-                  echo 'Mail MCP waiting for enrollment credentials.'
-                  exec tail -f /dev/null
-                fi
-                exec node /app/dist/index.js
-            env:
-              PORT: &port 8080
-              IMAP_ACCOUNTS: proton
-              IMAP_PROTON_HOST: "127.0.0.1"
-              IMAP_PROTON_PORT: "1143"
-              # Traffic stays on pod loopback; Bridge presents a self-signed STARTTLS certificate.
-              IMAP_PROTON_TLS: "false"
-              IMAP_TLS_INSECURE: "true"
-              IMAP_READ_ONLY: "true"
-              SMTP_ENABLED: "false"
-            envFrom:
-              - secretRef:
-                  name: proton-mail-bridge
-                  optional: true
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: [ALL] }
-            resources:
-              requests:
-                cpu: 50m
-                memory: 64Mi
-              limits:
-                memory: 256Mi
-    service:
-      app:
-        controller: proton-mail
-        ports:
-          mcp:
-            port: *port
     persistence:
       data:
         type: persistentVolumeClaim
         storageClass: local-hostpath
         accessMode: ReadWriteOnce
         size: 10Gi
-        advancedMounts:
-          proton-mail:
-            bridge:
-              - path: /data
-      bridge-tmp:
+        globalMounts:
+          - path: /data
+      tmp:
         type: emptyDir
-        advancedMounts:
-          proton-mail:
-            bridge:
-              - path: /tmp
-      mcp-tmp:
-        type: emptyDir
-        sizeLimit: 64Mi
-        advancedMounts:
-          proton-mail:
-            mcp:
-              - path: /tmp
+        globalMounts:
+          - path: /tmp
