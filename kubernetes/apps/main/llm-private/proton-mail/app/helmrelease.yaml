@@ -45,21 +45,14 @@ spec:
               - |
                 umask 077
                 trap 'exit 0' TERM INT
-                while :; do
-                  if [ ! -f /data/.configured ]; then
-                    echo 'Bridge startup paused for operator enrollment.'
-                    until [ -f /data/.configured ]; do sleep 2; done
-                  fi
-                  # Keep Bridge diagnostics on the sensitive volume rather than in pod logs.
-                  /usr/bin/bridge --noninteractive >/dev/null 2>&1 &
-                  pid=$!
-                  trap 'kill -TERM "$pid" 2>/dev/null || :; wait "$pid" || :; exit 0' TERM INT
-                  status=0
-                  wait "$pid" || status=$?
-                  trap 'exit 0' TERM INT
-                  printf 'Bridge exited (status %s); remove /data/.configured before recovery.\n' "$status"
-                  while [ -f /data/.configured ]; do sleep 2; done
-                done
+                if [ ! -f /data/.configured ]; then
+                  echo 'Bridge startup paused for operator enrollment.'
+                  until [ -f /data/.configured ]; do
+                    sleep 2
+                  done
+                fi
+                # Keep Bridge diagnostics on the sensitive volume rather than in pod logs.
+                exec /usr/bin/bridge --noninteractive >/dev/null 2>&1
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true

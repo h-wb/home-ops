@@ -92,13 +92,12 @@ the old one. Follow the first-login steps from `info` onward. Keep the PVC and
 keyring in place. If setup is interrupted, leave the service paused and resume
 in the CLI before creating the marker again.
 
-If the pod log reports `Bridge exited`, the Bridge container will stay available
-for recovery. In a private operator terminal, open a shell as in step 1 and
-inspect Bridge's logs in `/data/.local/share/protonmail/bridge/logs`; treat them as
-sensitive. For a transient failure, restart the deployment with the marker in
-place. To reconnect the account, move the marker as above, wait for the enrollment
-message, then use the CLI in the same container. Replace the marker only after
-exiting the CLI.
+Kubernetes restarts the container if Bridge exits. If it repeatedly exits before
+you can open a shell, stop the deployment before mounting its PVC in a temporary
+maintenance pod on the same node. Inspect the sensitive logs under
+`/data/.local/share/protonmail/bridge/logs` there. To re-enter enrollment, move the
+marker on the PVC as above, then remove the maintenance pod before resuming the
+deployment.
 
 ## Smoke test
 
