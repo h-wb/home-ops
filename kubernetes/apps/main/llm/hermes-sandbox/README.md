@@ -5,6 +5,12 @@ The pod Hermes's terminal and file tools run in, over SSH (`terminal.backend: ss
 scratch disk and no internet egress. If a crafted email tricks Hermes into running a
 command, the command lands here, not in the assistant's pod.
 
+- A `Sandbox` CR (`app/sandbox.yaml`) reconciled by the [agent-sandbox
+  controller](../../operators/agent-sandbox/), running under the `gvisor` RuntimeClass
+  (`siderolabs/gvisor` Talos extension), so untrusted commands execute against gVisor's
+  user-space kernel, not the host kernel. The controller owns the pod and a Service named
+  after the Sandbox, so `hermes-sandbox.llm.svc.cluster.local` is stable across pod
+  replacement, suspend/resume and node moves.
 - Image: `linuxserver/openssh-server` (pinned by digest), user `abc` (uid 1000), port
   2222, password auth off. The only accepted key is the assistant's public key.
 - Host key: pre-seeded into `/config/ssh_host_keys` by the initContainer from the Bitwarden
@@ -12,6 +18,10 @@ command, the command lands here, not in the assistant's pod.
 - Network: ingress only from the private assistant pod on 2222; egress DNS only. Tool
   calls made from scripts inside the sandbox ride the SSH channel back to Hermes, which
   still asks for approval on them, so the network policy needs no extra holes.
+
+The gVisor RuntimeClass needs nodes running the `siderolabs/gvisor` extension
+(`talos/main/schematic.yaml.j2`); until the nodes are re-imaged, the Sandbox pod stays
+pending and Hermes's terminal/file tools are unavailable (the assistant itself is fine).
 
 ## Credentials
 

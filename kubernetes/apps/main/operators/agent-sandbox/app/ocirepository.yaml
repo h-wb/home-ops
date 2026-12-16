@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: agent-sandbox
+spec:
+  interval: 1h
+  url: oci://ghcr.io/home-operations/charts-mirror/agent-sandbox
+  ref:
+    tag: 1.0.14
+    digest: sha256:3cf3dd74c297e4301afa50f83eab02b63fdb2e9af065f6991888bf01d9b4c81b

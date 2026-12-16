@@ -1,0 +1,13 @@
+---
+# The scratch workspace (/config): Hermes's terminal cwd, plus sshd's own state.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-sandbox
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-hostpath
+  resources:
+    requests:
+      storage: 5Gi

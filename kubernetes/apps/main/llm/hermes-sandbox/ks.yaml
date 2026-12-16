@@ -1,6 +1,7 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-# The assistant's sandbox (../hermes/README.md, "Sandbox"): one sshd pod with a scratch
+# The assistant's sandbox (../hermes/README.md, "Sandbox"): one gVisor-backed Sandbox pod
+# (agent-sandbox controller, ../../operators/agent-sandbox/) running sshd, with a scratch
 # disk and no keys. Hermes's terminal and file tools run in it over SSH.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -12,6 +13,10 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
+  dependsOn:
+    # The Sandbox CRD must exist before app/sandbox.yaml applies.
+    - name: agent-sandbox
+      namespace: operators
   interval: 30m
   path: ./kubernetes/apps/main/llm/hermes-sandbox/app
   prune: true

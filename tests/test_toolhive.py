@@ -857,21 +857,44 @@ class HermesSandboxIsLockedDown(unittest.TestCase):
                          {(p["port"], p["protocol"]) for p in rule["ports"]})
 
     def test_host_key_reaches_only_the_init_container(self):
-        release = next(d for d in self.docs if d["kind"] == "HelmRelease")
-        main = release["spec"]["values"]["controllers"]["main"]
-        app = main["containers"]["app"]
+        sandbox = next(d for d in self.docs if d["kind"] == "Sandbox")
+        pod = sandbox["spec"]["podTemplate"]["spec"]
+        # gVisor, not the host kernel, executes whatever lands in the sandbox.
+        self.assertEqual("gvisor", pod["runtimeClassName"])
+        self.assertFalse(pod["automountServiceAccountToken"])
+        [app] = pod["containers"]
+        env = {e["name"]: e for e in app["env"]}
         # Key auth only, no password, no sudo, and the one key is the assistant's public key.
-        self.assertEqual("false", app["env"]["PASSWORD_ACCESS"])
-        self.assertEqual("false", app["env"]["SUDO_ACCESS"])
+        self.assertEqual("false", env["PASSWORD_ACCESS"]["value"])
+        self.assertEqual("false", env["SUDO_ACCESS"]["value"])
         self.assertEqual({"name": "hermes-sandbox-ssh", "key": "PUBLIC_KEY"},
-                         app["env"]["PUBLIC_KEY"]["valueFrom"]["secretKeyRef"])
+                         env["PUBLIC_KEY"]["valueFrom"]["secretKeyRef"])
+        self.assertEqual([{"name": "ssh", "containerPort": 2222}], app["ports"])
         # The sandbox shell itself must not read sshd's private host key: the keys volume is
         # mounted into the initContainer only, which seeds it into the persistent /config.
-        keys = release["spec"]["values"]["persistence"]["keys"]
-        self.assertEqual("secret", keys["type"])
-        self.assertEqual(["seed-host-key"], list(keys["advancedMounts"]["main"]))
-        self.assertNotIn("keys", release["spec"]["values"]["persistence"].get("config", {}).get("advancedMounts", {}).get("main", {}))
-        self.assertIn("/config/ssh_host_keys/ssh_host_ed25519_key", main["initContainers"]["seed-host-key"]["args"][0])
+        [seed] = pod["initContainers"]
+        self.assertEqual("seed-host-key", seed["name"])
+        self.assertEqual({"config", "keys"}, {m["name"] for m in seed["volumeMounts"]})
+        self.assertEqual([{"name": "config", "mountPath": "/config"}], app["volumeMounts"])
+        self.assertIn("/config/ssh_host_keys/ssh_host_ed25519_key", seed["args"][0])
+        [keys] = [v for v in pod["volumes"] if v["name"] == "keys"]
+        self.assertEqual({"secretName": "hermes-sandbox-ssh"}, keys["secret"])
+        [config] = [v for v in pod["volumes"] if v["name"] == "config"]
+        self.assertEqual("hermes-sandbox", config["persistentVolumeClaim"]["claimName"])
+
+    def test_the_sandbox_runs_under_the_agent_sandbox_controller(self):
+        operators = build(f"{APPS}/operators/agent-sandbox/app")
+        [rc] = [d for d in operators if d["kind"] == "RuntimeClass"]
+        self.assertEqual("gvisor", rc["metadata"]["name"])
+        self.assertEqual("runsc", rc["handler"])
+        [release] = [d for d in operators if d["kind"] == "HelmRelease"]
+        self.assertEqual("agent-sandbox", release["spec"]["chartRef"]["name"])
+        # The Sandbox CRD must exist before the hermes-sandbox Sandbox applies.
+        ks = build_file(f"{APPS}/llm/hermes-sandbox/ks.yaml")[0]
+        self.assertIn({"name": "agent-sandbox", "namespace": "operators"}, ks["spec"]["dependsOn"])
+        # And the nodes must carry the gVisor extension for the RuntimeClass to resolve.
+        schematic = (ROOT / "talos/main/schematic.yaml.j2").read_text()
+        self.assertIn("siderolabs/gvisor", schematic)
 
     def test_the_credential_is_one_bitwarden_item(self):
         [secret] = [d for d in self.docs if d["kind"] == "ExternalSecret"]

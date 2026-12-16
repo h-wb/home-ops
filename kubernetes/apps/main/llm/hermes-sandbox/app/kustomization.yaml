@@ -5,5 +5,7 @@ kind: Kustomization
 namespace: llm
 resources:
   - ./externalsecret.yaml
-  - ./helmrelease.yaml
   - ./networkpolicy.yaml
+  - ./serviceaccount.yaml
+  - ./pvc.yaml
+  - ./sandbox.yaml

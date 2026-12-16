@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# The upstream chart mirrored by home-operations. Core Sandbox CRD controller only
+# (controller.extensions off): SandboxTemplate/WarmPool/Claim stay unused for now.
+# The controller creates one Pod + one Service per Sandbox; the Service name is the
+# Sandbox name, so hermes-sandbox.llm.svc.cluster.local keeps resolving.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app agent-sandbox
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: agent-sandbox
+  values:
+    namespace:
+      create: false
+      name: operators
+    image:
+      repository: registry.k8s.io/agent-sandbox/agent-sandbox-controller
+      tag: v1.0.14
+    controller:
+      cacheLabelSelectors: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi

@@ -203,9 +203,10 @@ could have changed something is not replayed but reported as uncertain.
 ## Sandbox
 
 The `terminal` and `file` toolsets run over SSH in the [hermes-sandbox](../hermes-sandbox/)
-pod (`terminal.backend: ssh` in `app/config.yaml`): a separate sshd pod with a scratch disk,
-no keys and no internet egress, so a command a crafted email tricks Hermes into running lands
-there, not in this pod. The assistant's client key and the pinned sshd host key come from
+pod (`terminal.backend: ssh` in `app/config.yaml`): a separate sshd pod — a `Sandbox` CR
+under the agent-sandbox controller, running in gVisor — with a scratch disk, no keys and no
+internet egress, so a command a crafted email tricks Hermes into running lands there, not
+in this pod. The assistant's client key and the pinned sshd host key come from
 the Bitwarden item `hermes-sandbox` (see [Credentials](#credentials)); `init.sh` writes
 them to `~/.ssh`. `terminal.env_passthrough` is empty, so no environment variable from this
 pod reaches a sandbox command. Tool calls made from scripts inside the sandbox go back

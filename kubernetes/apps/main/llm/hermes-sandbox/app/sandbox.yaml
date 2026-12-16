@@ -1,0 +1,107 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kubernetes-sigs/agent-sandbox/main/helm/crds/agents.x-k8s.io_sandboxes.yaml
+# The assistant's sandbox (../hermes/README.md, "Sandbox"): one stateful pod, managed by the
+# agent-sandbox controller (../../operators/agent-sandbox/), running under gVisor. The controller
+# gives it a stable Service named after the Sandbox, so hermes-sandbox.llm.svc.cluster.local
+# resolves no matter how often the pod is recreated or suspended. sshd and nothing else; the
+# host key is seeded into /config by the initContainer and is mounted there only.
+apiVersion: agents.x-k8s.io/v1beta1
+kind: Sandbox
+metadata:
+  name: &app hermes-sandbox
+  labels:
+    app.kubernetes.io/name: *app
+spec:
+  # Keep the pod and PVC when the Sandbox is deleted: the workspace is scratch, but losing
+  # it on a typo is not worth it.
+  whenDeleted: Retain
+  podTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: *app
+        assistant.scope: sandbox
+    spec:
+      runtimeClassName: gvisor
+      serviceAccountName: *app
+      automountServiceAccountToken: false
+      # The linuxserver image's s6 starts as root and drops each login to `abc` (uid 1000);
+      # sshd needs its default caps (setuid/setgid/chown) but never a setuid binary.
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      restartPolicy: OnFailure
+      initContainers:
+        # /config is persistent: seed the host key only once, and only if absent, so a
+        # rotated item field cannot replace the key Hermes already pinned.
+        - name: seed-host-key
+          image: &image
+            repository: docker.io/linuxserver/openssh-server
+            tag: latest@sha256:8cdd15198d23b44b2d5f2c229927f02f02a4cdce2e11cb430d0ef406160fb210
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              mkdir -p /config/ssh_host_keys
+              if [ ! -f /config/ssh_host_keys/ssh_host_ed25519_key ] && [ -s /keys/HOST_KEY ]; then
+                install -m 600 /keys/HOST_KEY /config/ssh_host_keys/ssh_host_ed25519_key
+                install -m 644 /keys/HOST_KEY_PUB /config/ssh_host_keys/ssh_host_ed25519_key.pub
+              fi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      containers:
+        - name: app
+          image: *image
+          ports:
+            - name: ssh
+              containerPort: 2222
+          env:
+            - name: TZ
+              value: America/New_York
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: PASSWORD_ACCESS
+              value: "false"
+            - name: SUDO_ACCESS
+              value: "false"
+            # Sandbox files stay private to the login user.
+            - name: UMASK
+              value: "077"
+            - name: PUBLIC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-sandbox-ssh
+                  key: PUBLIC_KEY
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: config
+              mountPath: /config
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: *app
+        # The host key only, and only into the initContainer: a script running in the
+        # sandbox must not be able to read sshd's private host key.
+        - name: keys
+          secret:
+            secretName: hermes-sandbox-ssh

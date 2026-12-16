@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://kubernetes.io/docs/reference/kubernetes-api/extend-resources/runtime-class-v1/
+# gVisor (runsc) via the siderolabs/gvisor Talos system extension (talos/main/schematic.yaml.j2):
+# untrusted code runs against gVisor's user-space kernel, not the host kernel. Sandboxes that
+# name this class cannot schedule until the nodes run the extension.
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: gvisor
+  labels:
+    app.kubernetes.io/name: agent-sandbox
+handler: runsc
