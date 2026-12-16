@@ -77,13 +77,9 @@ spec:
         storageClass: local-hostpath
         accessMode: ReadWriteOnce
         size: 10Gi
-        advancedMounts:
-          proton-mail:
-            bridge:
-              - path: /data
-      bridge-tmp:
+        globalMounts:
+          - path: /data
+      tmp:
         type: emptyDir
-        advancedMounts:
-          proton-mail:
-            bridge:
-              - path: /tmp
+        globalMounts:
+          - path: /tmp

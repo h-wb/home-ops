@@ -46,6 +46,7 @@ each Paseo scope is a separate pod. No private-scope key lists a model outside t
 The assistant has a third endpoint on the private side, `vmcp-assistant.llm-private`: the
 same catalogue without the search optimizer, because Hermes searches tools itself
 and decides per tool name whether to ask first.
+The private and assistant catalogues include the read-only Paperless MCP server.
 
 The private gateways serve the whole catalogue but one part: the build board,
 OpenTodo's `Build` workspace. It is general, so information may flow from it to

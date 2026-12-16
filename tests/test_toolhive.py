@@ -22,8 +22,8 @@ SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
 SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
 TEMPORARY_TOOLS = {"dawarich-ops", "metabase"}
-PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "proton-mail",
-                "vault-inbox", "vault-ro"}
+PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless",
+                "proton-mail", "vault-inbox", "vault-ro"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -194,7 +194,7 @@ class ToolHiveScopes(unittest.TestCase):
             endpoints[name] = (f"mcp-{name}-proxy.default", server["spec"]["proxyPort"], "/mcp")
         mail = yaml_of(ROOT / APPS / "llm-private/proton-mail/app/mcpserver.yaml")
         endpoints["proton-mail"] = (f"mcp-{mail['metadata']['name']}-proxy.llm-private", mail["spec"]["proxyPort"], "/mcp")
-        for name in SHARED_PROXIES | {"firecrawl", "karakeep"}:
+        for name in SHARED_PROXIES | {"firecrawl", "karakeep", "paperless"}:
             server = yaml_of(ROOT / SERVERS / name / "mcpserver.yaml")
             self.assertEqual(name, server["metadata"]["name"])
             self.assertNotIn("groupRef", server["spec"])
@@ -262,8 +262,7 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertEqual({"IMAP_HOST": "proton-mail.llm-private.svc.cluster.local", "IMAP_PORT": str(imap["port"]),
                           "IMAP_TLS": "starttls", "IMAP_INSECURE_TLS": "true", "IMAP_READ_ONLY": "true",
                           "IMAP_SEEN_KEYWORD": ""}, env)
-        self.assertEqual({"proton-mail": {"bridge": [{"path": "/data"}]}},
-                         release["persistence"]["data"]["advancedMounts"])
+        self.assertEqual([{"path": "/data"}], release["persistence"]["data"]["globalMounts"])
         [policy] = [d["spec"] for d in docs if d["kind"] == "CiliumNetworkPolicy"]
         server_pod = self.resource("NetworkPolicy", "imap-mcp", docs)["spec"]
         self.assertEqual([{"fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "llm-private",

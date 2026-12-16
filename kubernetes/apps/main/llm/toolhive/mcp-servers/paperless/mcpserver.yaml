@@ -1,0 +1,34 @@
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServer
+metadata:
+  name: paperless
+spec:
+  image: ghcr.io/gardenbaum/mcp-server-paperless:0.6.0@sha256:7f049c978bb143057b772e1ba3e5f7ee2b97a79eb0960bd2a1b513d5a1727d5b
+  transport: stdio
+  proxyMode: streamable-http
+  proxyPort: 8080
+  env:
+    - name: PAPERLESS_URL
+      value: http://paperless.default.svc.cluster.local:8000
+    - name: PAPERLESS_MCP_READ_ONLY
+      value: "true"
+    - name: PAPERLESS_PUBLIC_URL
+      value: https://paperless.${SECRET_DOMAIN}
+  secrets:
+    - name: toolhive-paperless
+      key: PAPERLESS_TOKEN
+      targetEnvName: PAPERLESS_TOKEN
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  podTemplateSpec:
+    spec:
+      containers:
+        - name: mcp
+          # The published image defaults to the HTTP entrypoint.
+          command:
+            - /app/.venv/bin/mcp-server-paperless

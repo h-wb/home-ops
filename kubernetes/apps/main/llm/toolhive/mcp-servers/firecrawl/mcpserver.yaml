@@ -9,7 +9,7 @@ kind: MCPServer
 metadata:
   name: firecrawl
 spec:
-  image: ghcr.io/firecrawl/firecrawl-mcp-server:v3.43.1@sha256:c94e6dace987d8f8787c528a40c7025d6af796d5679d532fb4ad1059dac61a0c
+  image: ghcr.io/firecrawl/firecrawl-mcp-server:v3.43.1@sha256:263d3bde0c58126a7119c01cda2b738b597a80ad39a909041e99b420075b6a78
   transport: stdio
   proxyMode: streamable-http
   proxyPort: 8080

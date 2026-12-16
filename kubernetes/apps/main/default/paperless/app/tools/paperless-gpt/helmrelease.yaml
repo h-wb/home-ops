@@ -29,10 +29,10 @@ spec:
               LLM_LANGUAGE: English
               LLM_PROVIDER: openai
               OPENAI_BASE_URL: http://litellm.llm.svc.cluster.local:4000/v1
-              LLM_MODEL: local
+              LLM_MODEL: paperless/kimi-k3.1-pro
               OCR_PROVIDER: llm
               VISION_LLM_PROVIDER: openai
-              VISION_LLM_MODEL: local
+              VISION_LLM_MODEL: paperless/kimi-k3.1-pro
               # Document Processing Settings
               # Metadata suggestions are paperless-ngx's own AI now; paperless-gpt is
               # kept solely for LLM OCR, which paperless only supports via Azure AI.
@@ -53,11 +53,7 @@ spec:
               # OCR Settings
               OCR_LIMIT_PAGES: 50
               OCR_PROCESS_MODE: image
-              # Pages are rasterised concurrently, so peak memory is a whole batch of
-              # them at once. At the 600 DPI default a Letter page is 5100x6600 (~134MB
-              # of RGBA) and a six-page document peaked at 1149Mi, over the old limit.
-              # 300 DPI quarters that to 271Mi measured, and costs nothing: qwen3-vl
-              # downsamples to ~1M pixels, so 33.7Mpx was 33x more than it can read.
+              # 300 DPI uses a quarter of the raster memory per page during concurrent OCR.
               IMAGE_MAX_RENDER_DPI: 300
             envFrom:
               - secretRef:
