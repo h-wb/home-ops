@@ -202,9 +202,10 @@ could have changed something is not replayed but reported as uncertain.
 
 ## Proton Mail
 
-Hermes reads mail through its tool gateway: the `proton-mail_*` tools list folders and
-messages, search and read, and run without asking. There is no send, delete or flag tool.
-Mail is untrusted input next to tools that run freely and reach the web; see
+Hermes reads Proton Mail through the assistant gateway and ToolHive's `imap-mcp` proxy.
+The `proton-mail_*` tools run without asking, and imap-mcp registers no write tools.
+Message bodies are fenced as untrusted, and Hermes can extract text from supported PDF
+and Office attachments up to 10 MiB. Scanned PDFs have no text to extract. See
 [Proton Mail for Hermes](../../llm-private/proton-mail/README.md#risks-and-limits).
 
 ## Skills

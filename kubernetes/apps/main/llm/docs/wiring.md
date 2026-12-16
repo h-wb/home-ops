@@ -121,6 +121,11 @@ flowchart LR
   ([OpenTodo](../../default/opentodo/README.md)).
 - AirTrail is on the private and assistant gateways in `llm-private`.
   Its key has full access, so logging, editing or deleting a flight asks like any write.
+- Proton Mail is exposed only by the assistant gateway. ToolHive proxies `imap-mcp` in
+  `llm-private`, which connects to Proton Mail Bridge over STARTTLS and registers no
+  write tools. Message bodies are fenced as untrusted; supported PDF and Office attachments
+  can be parsed for text up to 10 MiB, without OCR for scans
+  ([Proton Mail](../../llm-private/proton-mail/README.md)).
 - The video analyzer (`mcp-servers/video-analyzer`) is on every gateway, general included:
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.
 - Its memory plugin recalls before a turn and records after it, like the

@@ -145,14 +145,8 @@ kind: MCPServerEntry
 metadata:
   name: proton-mail
 spec:
-  remoteUrl: http://proton-mail.llm-private.svc.cluster.local:8080/mcp
+  remoteUrl: http://mcp-imap-mcp-proxy.llm-private.svc.cluster.local:8080/mcp
   transport: streamable-http
   allowPrivateEndpoint: true
-  headerForward:
-    addHeadersFromSecret:
-      - headerName: Authorization
-        valueSecretRef:
-          name: toolhive-proton-mail
-          key: authorization
   groupRef:
     name: tools

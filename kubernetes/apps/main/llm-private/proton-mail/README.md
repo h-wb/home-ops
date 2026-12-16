@@ -10,15 +10,16 @@ created: 2026-12-16T15:59
 
 # Proton Mail for Hermes
 
-Proton Mail Bridge runs in `llm-private` and serves IMAP on pod loopback (`127.0.0.1:1143`,
-STARTTLS). It needs a Proton plan that includes Bridge. Its only network path is Proton's API.
+Proton Mail Bridge runs in `llm-private` and serves STARTTLS IMAP on pod loopback
+(`127.0.0.1:1143`). Its bundled forwarder listens on pod port `1144`, behind the
+`proton-mail` Service on port `1143`. Only the mail MCP pod can connect. Bridge needs
+a Proton plan that includes Bridge and can reach Proton's API.
 
-The pod's second container, [imap-mcp](https://github.com/edmundlimboen/imap-mcp), reads
-that IMAP in read-only mode (folders opened read-only, nothing marked read, no SMTP) and
-serves MCP on `:8080` behind a bearer token. It is the `proton-mail` entry of the private
-tool gateway (`../mcp/app/tools.yaml`). The assistant gateway lists its five read tools
-(`list_accounts`, `list_folders`, `list_messages`, `search`, `read_message`); the
-private workshop gateway hides it (`excludeAll`). Only those gateways can connect.
+ToolHive runs [imap-mcp](https://github.com/ni-c/imap-mcp) as a stdio `MCPServer` in
+`llm-private`. It connects to Bridge over required STARTTLS, accepting Bridge's self-signed
+certificate. Only the private gateways can reach the ToolHive HTTP proxy on `8080`.
+The assistant gateway exposes five `proton-mail` tools (`get_message`, `get_attachments`,
+`list_mailboxes`, `list_messages`, `get_server_info`); the workshop gateway hides them.
 
 The `local-hostpath` PVC holds the Bridge login, its GPG and `pass` keyring, the mail cache
 and Bridge's own logs. Treat it as sensitive; it is not backed up. If it is lost, sign in again.
@@ -42,10 +43,7 @@ kubectl -n llm-private attach -it deploy/proton-mail -c bridge
 5. Leave with `exit`. Bridge stops, Kubernetes restarts it, and it comes back signed in.
 
 Then put them in the Bitwarden item `proton-mail` as `BRIDGE_USERNAME` and
-`BRIDGE_PASSWORD`, with `MCP_TOKEN` (32 random characters) for the gateway. The mail
-server and the gateway both read that item, and both fail to start without it: a
-missing gateway secret stops the whole private gateway. Reloader restarts the pod
-when the item changes.
+`BRIDGE_PASSWORD`. The ExternalSecret supplies them to the ToolHive mail server.
 
 To change account later, attach again and use `list`, `logout` and `login`.
 
@@ -59,22 +57,22 @@ To change account later, attach again and use `list`, `logout` and `login`.
 - **Mail reaches the chat model**, OpenCode Go's zero-retention models, which the
   [trusted list](../../llm/README.md) admits for private data. Hermes's Paseo sessions
   see the mail tools too: the gateway is one server to Hermes.
-- **Read-only lives in imap-mcp.** The Bridge login could delete mail or send through
-  Bridge SMTP on pod loopback; only the server's code prevents it. Renovate never
-  auto-merges this app's two images (`.renovaterc.json5`); review each bump.
-- **1 MiB per message.** `read_message` refuses a message larger than 1 MiB,
-  attachments included, so most mail with a PDF cannot be read. `list_messages`
-  and `search` still show its sender, subject and date. The limit is fixed in imap-mcp.
+- **Read-only lives in imap-mcp.** It registers no write tools. The empty seen keyword
+  also disables `list_new_messages`, which marks messages. Renovate never auto-merges
+  this app's images (`.renovaterc.json5`); review each bump.
+- **Message bodies are fenced as untrusted.** `get_attachments` extracts text from
+  supported PDF and Office attachments up to 10 MiB. Scanned PDFs have no text to
+  extract; there is no OCR.
 
 ## When it goes wrong
 
 The liveness check restarts Bridge if it stops serving IMAP on `1143` for three minutes.
 Bridge's logs are under `/data/.local/share/protonmail/bridge/logs` on the PVC.
-A wrong Bridge password shows as `backend_error` in Hermes:
-check `info` in the Bridge CLI against the Bitwarden item.
+If IMAP authentication fails, check `info` in the Bridge CLI against the Bitwarden item.
 
 ## Smoke test
 
-In Hermes Bot Chat, start a new chat (`/new`) and ask it to list one recent Inbox
-message, search for it by subject and read it. The tool trace shows
-`proton-mail_list_messages`, `proton-mail_search` and `proton-mail_read_message`.
+In Hermes Bot Chat, start a new chat (`/new`) and ask it to search the Inbox for a
+message by subject, read it and extract text from a PDF or Office attachment. The tool
+trace shows `proton-mail_list_messages`, `proton-mail_get_message` and
+`proton-mail_get_attachments`.

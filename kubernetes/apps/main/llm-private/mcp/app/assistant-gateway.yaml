@@ -37,11 +37,11 @@ spec:
             - firecrawl_search
         - workload: proton-mail
           filter:
-            - list_accounts
-            - list_folders
+            - get_message
+            - get_attachments
+            - list_mailboxes
             - list_messages
-            - search
-            - read_message
+            - get_server_info
         - workload: homeassistant
           overrides:
             ha_manage_backup:

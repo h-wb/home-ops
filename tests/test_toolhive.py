@@ -178,7 +178,6 @@ class ToolHiveScopes(unittest.TestCase):
             "metabase": ("automation/metabase/app", "/api/metabase-mcp"),
             "n8n": ("automation/n8n/app", "/mcp-server/http"),
             "opentodo": ("default/opentodo/app", "/mcp"),
-            "proton-mail": ("llm-private/proton-mail/app", "/mcp"),
         }
         endpoints = {}
         for name, (directory, path) in releases.items():
@@ -193,6 +192,8 @@ class ToolHiveScopes(unittest.TestCase):
         for name in ("vault-inbox", "vault-ro"):
             server = self.resource("MCPServer", name, vault)
             endpoints[name] = (f"mcp-{name}-proxy.default", server["spec"]["proxyPort"], "/mcp")
+        mail = yaml_of(ROOT / APPS / "llm-private/proton-mail/app/mcpserver.yaml")
+        endpoints["proton-mail"] = (f"mcp-{mail['metadata']['name']}-proxy.llm-private", mail["spec"]["proxyPort"], "/mcp")
         for name in SHARED_PROXIES | {"firecrawl", "karakeep"}:
             server = yaml_of(ROOT / SERVERS / name / "mcpserver.yaml")
             self.assertEqual(name, server["metadata"]["name"])
@@ -241,7 +242,7 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertNotIn("backends", self.gateway("mcp", self.shared)["spec"]["outgoingAuth"])
 
     def test_mail_is_read_only_and_reaches_the_assistant_only(self):
-        reads = ["list_accounts", "list_folders", "list_messages", "search", "read_message"]
+        reads = ["get_message", "get_attachments", "list_mailboxes", "list_messages", "get_server_info"]
         tools = self.gateway("assistant", self.private)["spec"]["config"]["aggregation"]["tools"]
         self.assertEqual([{"workload": "proton-mail", "filter": reads}],
                          [t for t in tools if t["workload"] == "proton-mail"])
@@ -251,17 +252,24 @@ class ToolHiveScopes(unittest.TestCase):
         docs = build(f"{APPS}/llm-private/proton-mail/app")
         [release] = [d["spec"]["values"] for d in docs if d["kind"] == "HelmRelease"]
         containers = release["controllers"]["proton-mail"]["containers"]
+        self.assertEqual({"bridge"}, set(containers))
         self.assertNotIn("command", containers["bridge"])
-        self.assertNotIn("command", containers["mcp"])
-        env = containers["mcp"]["env"]
-        self.assertEqual(("true", "false", "127.0.0.1"),
-                         (env["IMAP_READ_ONLY"], env["SMTP_ENABLED"], env["IMAP_PROTON_HOST"]))
+        imap = release["service"]["app"]["ports"]["imap"]
+        self.assertEqual(1143, imap["port"])
+        self.assertEqual(str(imap["targetPort"]), containers["bridge"]["env"]["IMAP_PORT"])
+        server = self.resource("MCPServer", "imap-mcp", docs)["spec"]
+        env = {item["name"]: item["value"] for item in server["env"]}
+        self.assertEqual({"IMAP_HOST": "proton-mail.llm-private.svc.cluster.local", "IMAP_PORT": str(imap["port"]),
+                          "IMAP_TLS": "starttls", "IMAP_INSECURE_TLS": "true", "IMAP_READ_ONLY": "true",
+                          "IMAP_SEEN_KEYWORD": ""}, env)
         self.assertEqual({"proton-mail": {"bridge": [{"path": "/data"}]}},
                          release["persistence"]["data"]["advancedMounts"])
         [policy] = [d["spec"] for d in docs if d["kind"] == "CiliumNetworkPolicy"]
+        server_pod = self.resource("NetworkPolicy", "imap-mcp", docs)["spec"]
         self.assertEqual([{"fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "llm-private",
-                                                             "app.kubernetes.io/name": "virtualmcpserver"}}],
-                           "toPorts": [{"ports": [{"port": "8080", "protocol": "TCP"}]}]}], policy["ingress"])
+                                                             **server_pod["podSelector"]["matchLabels"]}}],
+                           "toPorts": [{"ports": [{"port": str(imap["targetPort"]), "protocol": "TCP"}]}]}],
+                         policy["ingress"])
         free = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]["tools"]["tools"]["include"]
         self.assertTrue(all(any(fnmatch.fnmatch(f"proton-mail_{t}", p) for p in free) for t in reads))
 
