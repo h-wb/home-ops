@@ -30,6 +30,11 @@ src=/opt/hermes-init
 mkdir -p "$HERMES_HOME/scripts" || failed=1
 cp "$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/" || failed=1
 
+# The Firecrawl client for web_extract: not in the image, and lazy installs are off. Built
+# into a package generation on the data volume from PyPI (the only internet this pod
+# reaches, networkpolicy.yaml); a no-op once current, rebuilt after an image upgrade.
+$hermes pm install --extra firecrawl || failed=1
+
 # The markers of the one-time install that used to live here; nothing reads them.
 rm -f "$HERMES_HOME/.seeded-files" "$HERMES_HOME/.seeded-jobs"
 
