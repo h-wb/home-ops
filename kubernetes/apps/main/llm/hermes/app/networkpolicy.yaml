@@ -2,7 +2,7 @@
 # Hermes may reach DNS, LiteLLM (its key picks the models), both Memini stores (the
 # general one read-only), its own ToolHive gateway, browser MCP, the web search/extraction
 # backends (SearXNG, Firecrawl API) and the workshop daemons.
-# It has no internet egress. Who may connect is its
+# Its only internet is PyPI, for the init container (below). Who may connect is its
 # `ingress.home.arpa/envoy-internal` label (Paseo uses the API server's exec).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -85,3 +85,35 @@ spec:
       ports:
         - port: 6767
           protocol: TCP
+---
+# PyPI only, for the init container's Firecrawl client install (init.sh). The agent's own
+# requests still go through the fail-fast proxy (helmrelease.yaml), which these names are not
+# exempt from.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-private-pypi
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-private
+      assistant.scope: private
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s-app: kube-dns
+            k8s:io.kubernetes.pod.namespace: kube-system
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

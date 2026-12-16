@@ -148,8 +148,12 @@ The `web`/`search` toolsets are on: `web_search` goes to the in-cluster [SearXNG
 (`web.search_backend: searxng`, `SEARXNG_URL` in `app/helmrelease.yaml`), `web_extract` to the
 self-hosted [Firecrawl](../firecrawl/) (`web.extract_backend: firecrawl`, `FIRECRAWL_API_URL`,
 no API key: `USE_DB_AUTHENTICATION=false`, reachable only by this pod). `web.keyless_fallback:
-false`, so nothing ever falls back to the anonymous SaaS tiers. The pod itself still has no
-internet egress (`app/networkpolicy.yaml` admits only the two services); a query still leaves
+false`, so nothing ever falls back to the anonymous SaaS tiers. The Firecrawl client
+(`firecrawl-py`, the `firecrawl` extra) is not in the image and lazy installs are off, so
+`app/init.sh` installs it with `hermes pm install --extra firecrawl` into a package
+generation on the data volume; Hermes rebuilds it at boot after an image upgrade. That
+install is the pod's only internet: `app/networkpolicy.yaml` admits the two services and
+PyPI, and the agent's own requests still go through the fail-fast proxy. A query still leaves
 to SearXNG's upstream engines, so Paseo (ACP) sessions keep the web toolsets off —
 `platform_toolsets.acp` in `app/config.yaml` lists no web toolset, which is what keeps the
 Location chat's lookups off.
