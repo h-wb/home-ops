@@ -59,12 +59,24 @@ spec:
               capabilities: { drop: [ALL] }
               runAsUser: 99
               runAsGroup: 99
+            # Passes while enrollment waits; afterwards Bridge must serve IMAP.
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: [/bin/sh, -c, "[ ! -f /data/.configured ] || nc -z 127.0.0.1 1143"]
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 6
             resources:
               requests:
                 cpu: 100m
                 memory: 256Mi
               limits:
-                memory: 1Gi
+                # The first sync of a large mailbox needs far more than steady state.
+                memory: 2Gi
           mcp:
             image:
               repository: ghcr.io/edmundlimboen/imap-mcp

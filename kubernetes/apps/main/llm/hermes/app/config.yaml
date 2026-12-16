@@ -193,7 +193,7 @@ mcp_servers:
       Authorization: Bearer $${PROTON_MAIL_MCP_TOKEN}
     trust: full
     tools:
-      include: [list_accounts, list_messages, search, read_message]
+      include: [list_accounts, list_folders, list_messages, search, read_message]
       resources: false
       prompts: false
   # Standalone Playwright MCP app, shared by every Hermes chat. Not named

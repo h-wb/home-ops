@@ -16,7 +16,25 @@ Hermes can reach the Service; there is no ToolHive entry or public route. The MC
 container talks to Bridge on pod loopback (`127.0.0.1:1143`) using STARTTLS and
 accepts Bridge's self-signed certificate on that local connection. The server
 runs in read-only mode with SMTP disabled. Hermes uses `list_accounts` to find
-the account alias, then `list_messages`, `search` and `read_message` for mail.
+the account alias and `list_folders` for folder names (`Archive`, `All Mail`,
+`Folders/…`, `Labels/…`), then `list_messages`, `search` and `read_message` for mail.
+
+## Risks and limits
+
+- **Mail is untrusted input.** Anyone can put text in front of Hermes by emailing
+  you. Mail tools, opening pages, `firecrawl_firecrawl_scrape` and web search run
+  without asking, so a crafted message could get Hermes to put mail contents (a
+  sign-in code, a reset link) into a URL or query. Approvals cover only clicks,
+  typing and the other tools that ask. Read mail you did not expect with that in mind.
+- **Mail reaches the chat model.** What Hermes reads goes through LiteLLM to
+  `opencode-go/glm-5.3` (zero retention, no training in OpenCode's model list),
+  or to Mistral when Go fails. Both see message bodies.
+- **Read-only lives in imap-mcp.** The Bridge login could delete mail or send
+  through Bridge SMTP on pod loopback; only the server's code prevents it. Renovate
+  never auto-merges this app's two images (`.renovaterc.json5`); review each bump.
+- **1 MiB per message.** `read_message` refuses a message larger than 1 MiB,
+  attachments included, so most mail with a PDF cannot be read. `list_messages`
+  and `search` still show its sender, subject and date. The limit is fixed in imap-mcp.
 
 Bridge requires a Proton Mail plan that includes Bridge. Its local-hostpath PVC
 holds the Bridge login, GPG and `pass` state, encrypted mail cache and local
@@ -92,7 +110,8 @@ the old one. Follow the first-login steps from `info` onward. Keep the PVC and
 keyring in place. If setup is interrupted, leave the service paused and resume
 in the CLI before creating the marker again.
 
-Kubernetes restarts the container if Bridge exits. If it repeatedly exits before
+Kubernetes restarts the container if Bridge exits, or if it stops serving IMAP on
+`1143` for three minutes after the marker exists. If it repeatedly exits before
 you can open a shell, stop the deployment before mounting its PVC in a temporary
 maintenance pod on the same node. Inspect the sensitive logs under
 `/data/.local/share/protonmail/bridge/logs` there. To re-enter enrollment, move the

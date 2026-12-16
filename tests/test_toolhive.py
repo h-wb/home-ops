@@ -511,7 +511,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
     def test_proton_mail_allows_only_private_hermes_read_tools(self):
         server = self.docs_config()["mcp_servers"]["proton-mail"]
         self.assertEqual("http://proton-mail.llm-private.svc.cluster.local:8080/mcp", server["url"])
-        self.assertEqual({"list_accounts", "list_messages", "search", "read_message"}, set(server["tools"]["include"]))
+        self.assertEqual({"list_accounts", "list_folders", "list_messages", "search", "read_message"}, set(server["tools"]["include"]))
         self.assertEqual("Bearer $${PROTON_MAIL_MCP_TOKEN}", server["headers"]["Authorization"])
         docs = build(f"{APPS}/llm-private/proton-mail/app")
         [release] = [d["spec"] for d in docs if d["kind"] == "HelmRelease"]
