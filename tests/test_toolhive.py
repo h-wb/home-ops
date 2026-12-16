@@ -870,15 +870,19 @@ class HermesSandboxIsLockedDown(unittest.TestCase):
         self.assertEqual({"name": "hermes-sandbox-ssh", "key": "PUBLIC_KEY"},
                          env["PUBLIC_KEY"]["valueFrom"]["secretKeyRef"])
         self.assertEqual([{"name": "ssh", "containerPort": 2222}], app["ports"])
-        # The sandbox shell itself must not read sshd's private host key: the keys volume is
-        # mounted into the initContainer only, which seeds it into the persistent /config.
-        [seed] = pod["initContainers"]
-        self.assertEqual("seed-host-key", seed["name"])
-        self.assertEqual({"config", "keys"}, {m["name"] for m in seed["volumeMounts"]})
-        self.assertEqual([{"name": "config", "mountPath": "/config"}], app["volumeMounts"])
-        self.assertIn("/config/ssh_host_keys/ssh_host_ed25519_key", seed["args"][0])
-        [keys] = [v for v in pod["volumes"] if v["name"] == "keys"]
-        self.assertEqual({"secretName": "hermes-sandbox-ssh"}, keys["secret"])
+        # No seeding script: the host key is a read-only secret mount nested under /config,
+        # the path the image only generates host keys into when absent. 0644 because this
+        # image runs sshd as abc, not root, so the key must be abc-readable; it is still a
+        # root-owned tmpfs copy, and Hermes pins the key in known_hosts.
+        self.assertNotIn("initContainers", pod)
+        self.assertEqual([{"name": "config", "mountPath": "/config"},
+                          {"name": "ssh-host-keys", "mountPath": "/config/ssh_host_keys", "readOnly": True}],
+                         app["volumeMounts"])
+        [keys] = [v for v in pod["volumes"] if v["name"] == "ssh-host-keys"]
+        self.assertEqual("hermes-sandbox-ssh", keys["secret"]["secretName"])
+        self.assertEqual([{"key": "HOST_KEY", "path": "ssh_host_ed25519_key", "mode": 0o644},
+                          {"key": "HOST_KEY_PUB", "path": "ssh_host_ed25519_key.pub", "mode": 0o644}],
+                         keys["secret"]["items"])
         [config] = [v for v in pod["volumes"] if v["name"] == "config"]
         self.assertEqual("hermes-sandbox", config["persistentVolumeClaim"]["claimName"])
 

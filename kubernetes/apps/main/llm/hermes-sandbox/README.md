@@ -13,8 +13,11 @@ command, the command lands here, not in the assistant's pod.
   replacement, suspend/resume and node moves.
 - Image: `linuxserver/openssh-server` (pinned by digest), user `abc` (uid 1000), port
   2222, password auth off. The only accepted key is the assistant's public key.
-- Host key: pre-seeded into `/config/ssh_host_keys` by the initContainer from the Bitwarden
-  item, so it never rotates; Hermes pins it in `known_hosts`.
+- Host key: a read-only secret mount at `/config/ssh_host_keys` from the Bitwarden item — no
+  seeding script. (The image runs sshd as the login user, so the key is 0644 root-owned; what
+  makes it safe is that Hermes pins it in `known_hosts` and the assistant's client key never
+  leaves the hermes pod.) Don't rotate `HOST_KEY` without also updating `KNOWN_HOSTS` — the
+  same item feeds both.
 - Network: ingress only from the private assistant pod on 2222; egress DNS only. Tool
   calls made from scripts inside the sandbox ride the SSH channel back to Hermes, which
   still asks for approval on them, so the network policy needs no extra holes.
