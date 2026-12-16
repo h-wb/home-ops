@@ -1,0 +1,103 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# The assistant's sandbox (../hermes/README.md, "Sandbox"): sshd and nothing else. The
+# linuxserver image runs s6 as root and drops each login to its `abc` user (uid 1000);
+# password auth is off, the only key is the assistant's public key. The initContainer
+# pre-seeds sshd's host key from the Bitwarden item so the key Hermes pins never changes.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app hermes-sandbox
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      main:
+        replicas: 1
+        strategy: Recreate
+        pod:
+          labels:
+            assistant.scope: sandbox
+        initContainers:
+          # /config is persistent: seed the host key only once, and only if absent, so a
+          # rotated item field cannot replace the key Hermes already pinned.
+          seed-host-key:
+            image: &image
+              repository: docker.io/linuxserver/openssh-server
+              tag: latest@sha256:8cdd15198d23b44b2d5f2c229927f02f02a4cdce2e11cb430d0ef406160fb210
+            command: ["/bin/sh", "-c"]
+            args:
+              - |
+                set -e
+                mkdir -p /config/ssh_host_keys
+                if [ ! -f /config/ssh_host_keys/ssh_host_ed25519_key ] && [ -s /keys/HOST_KEY ]; then
+                  install -m 600 /keys/HOST_KEY /config/ssh_host_keys/ssh_host_ed25519_key
+                  install -m 644 /keys/HOST_KEY_PUB /config/ssh_host_keys/ssh_host_ed25519_key.pub
+                fi
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+        containers:
+          app:
+            image: *image
+            env:
+              TZ: America/New_York
+              PUID: "1000"
+              PGID: "1000"
+              PASSWORD_ACCESS: "false"
+              SUDO_ACCESS: "false"
+              # Sandbox files stay private to the login user.
+              UMASK: "077"
+              PUBLIC_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: hermes-sandbox-ssh
+                    key: PUBLIC_KEY
+            securityContext:
+              # sshd needs its default caps (setuid/setgid/chown) but never a setuid binary.
+              allowPrivilegeEscalation: false
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    service:
+      main:
+        controller: main
+        ports:
+          ssh:
+            port: &port 2222
+    persistence:
+      # The scratch workspace (Hermes's `terminal.cwd` is /config) plus sshd's own state.
+      config:
+        type: persistentVolumeClaim
+        storageClass: local-hostpath
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        globalMounts:
+          - path: /config
+      # The host key only, and only into the initContainer: a script running in the
+      # sandbox must not be able to read sshd's private host key.
+      keys:
+        type: secret
+        name: hermes-sandbox-ssh
+        advancedMounts:
+          main:
+            seed-host-key:
+              - path: /keys
+                readOnly: true

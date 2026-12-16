@@ -16,6 +16,9 @@ spec:
   components:
     - ../../../../../components/kopiur/backup
   dependsOn:
+    # The sandbox's ExternalSecret (hermes-sandbox-ssh) feeds the env below.
+    - name: hermes-sandbox
+      namespace: llm
     - name: litellm
       namespace: llm
     - name: memini

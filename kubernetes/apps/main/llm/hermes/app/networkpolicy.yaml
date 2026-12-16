@@ -85,6 +85,14 @@ spec:
       ports:
         - port: 6767
           protocol: TCP
+    # The sandbox pod, for the terminal and file tools over SSH (config.yaml, `terminal`).
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hermes-sandbox
+      ports:
+        - port: 2222
+          protocol: TCP
 ---
 # PyPI only, for the init container's Firecrawl client install (init.sh). The agent's own
 # requests still go through the fail-fast proxy (helmrelease.yaml), which these names are not

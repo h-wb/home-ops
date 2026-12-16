@@ -127,20 +127,32 @@ security:
   redact_secrets: true
   # No egress for catalog plugins or SDKs: fail at once instead of trying at every start.
   allow_lazy_installs: false
+# The terminal and file tools run over SSH in the hermes-sandbox pod (../hermes-sandbox/):
+# no keys, no mail and no internet there, just a scratch disk. The key and pinned host key
+# come from the hermes-sandbox-ssh secret (init.sh writes them to ~/.ssh). env_passthrough is
+# empty on purpose: nothing from this pod's environment reaches a sandbox command.
+# code_execution stays off until the sandbox image ships python3 (sandbox scripts need it).
+terminal:
+  backend: ssh
+  ssh_host: hermes-sandbox.llm.svc.cluster.local
+  ssh_user: abc
+  ssh_port: 2222
+  ssh_key: /data/hermes/.ssh/id_ed25519
+  cwd: /config
+  env_passthrough: []
 agent:
   image_input_mode: text
   disabled_toolsets:
     - catalog
     - connections
     - kanban
-    # Vault and budget data plus clipped web text: no shell, code, file or browser tools. The
-    # web/search toolsets stay ON (the `web` section above): their backends are the
-    # in-cluster SearXNG/Firecrawl, and the pod has no direct internet egress; the `playwright`
-    # MCP server remains the only tool that reaches the public web directly.
+    # Vault and budget data plus clipped web text: no code, browser or computer tools. The
+    # terminal and file tools are ON, but only into the hermes-sandbox pod (the `terminal`
+    # section above). The web/search toolsets stay ON (the `web` section above): their
+    # backends are the in-cluster SearXNG/Firecrawl, and the pod has no direct internet
+    # egress; the `playwright` MCP server remains the only tool that reaches the public web.
     - x_search
-    - terminal
     - code_execution
-    - file
     - browser
     - computer_use
 # The shared skills from h-wb/skills are mounted read-only. Its routines are
@@ -161,7 +173,7 @@ plugins:
 tools:
   tool_search:
     enabled: "on"
-# Sub-agents get the parent's toolsets, so no shell there either.
+# Sub-agents get the parent's toolsets, so they get the same sandboxed shell.
 delegation:
   # v1 dropped the default cap of 250 steps; keep it so a subagent cannot run unbounded on the plan.
   max_iterations: 250

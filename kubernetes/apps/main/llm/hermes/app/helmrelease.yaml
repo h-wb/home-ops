@@ -114,6 +114,13 @@ spec:
                     name: hermes-workshops
                     key: PASEO_PRIVATE_PASSWORD
             envFrom:
+              # The sandbox SSH credential (Bitwarden `hermes-sandbox`); optional so the
+              # assistant starts before the item exists — init.sh then writes no ~/.ssh and
+              # the terminal/file tools stay off.
+              - secretRef:
+                  name: hermes-sandbox-ssh
+                  optional: true
+                prefix: SSH_
               - secretRef:
                   name: hermes-dashboard
                   optional: true
