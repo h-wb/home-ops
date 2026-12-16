@@ -856,22 +856,29 @@ class HermesSandboxIsLockedDown(unittest.TestCase):
         self.assertEqual({(53, "UDP"), (53, "TCP")},
                          {(p["port"], p["protocol"]) for p in rule["ports"]})
 
-    def test_host_key_reaches_only_the_init_container(self):
+    def test_host_key_is_a_direct_secret_mount_and_no_init_container(self):
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
-        main = release["spec"]["values"]["controllers"]["main"]
+        values = release["spec"]["values"]
+        main = values["controllers"]["main"]
         app = main["containers"]["app"]
         # Key auth only, no password, no sudo, and the one key is the assistant's public key.
         self.assertEqual("false", app["env"]["PASSWORD_ACCESS"])
         self.assertEqual("false", app["env"]["SUDO_ACCESS"])
         self.assertEqual({"name": "hermes-sandbox-ssh", "key": "PUBLIC_KEY"},
                          app["env"]["PUBLIC_KEY"]["valueFrom"]["secretKeyRef"])
-        # The sandbox shell itself must not read sshd's private host key: the keys volume is
-        # mounted into the initContainer only, which seeds it into the persistent /config.
-        keys = release["spec"]["values"]["persistence"]["keys"]
+        # No seeding script: the host key is a read-only secret volume nested under /config.
+        # Only HOST_KEY/HOST_KEY_PUB are projected — never the assistant's client key. 0644
+        # because this image runs sshd as abc, not root, so the key must be abc-readable.
+        self.assertNotIn("initContainers", main)
+        keys = values["persistence"]["host-keys"]
         self.assertEqual("secret", keys["type"])
-        self.assertEqual(["seed-host-key"], list(keys["advancedMounts"]["main"]))
-        self.assertNotIn("keys", release["spec"]["values"]["persistence"].get("config", {}).get("advancedMounts", {}).get("main", {}))
-        self.assertIn("/config/ssh_host_keys/ssh_host_ed25519_key", main["initContainers"]["seed-host-key"]["args"][0])
+        self.assertEqual("hermes-sandbox-ssh", keys["name"])
+        self.assertEqual([{"key": "HOST_KEY", "path": "ssh_host_ed25519_key", "mode": 0o644},
+                          {"key": "HOST_KEY_PUB", "path": "ssh_host_ed25519_key.pub", "mode": 0o644}],
+                         keys["items"])
+        self.assertNotIn("PRIVATE_KEY", {i["key"] for i in keys["items"]})
+        self.assertEqual([{"path": "/config/ssh_host_keys", "readOnly": True}],
+                         keys["advancedMounts"]["main"]["app"])
 
     def test_the_credential_is_one_bitwarden_item(self):
         [secret] = [d for d in self.docs if d["kind"] == "ExternalSecret"]
