@@ -22,7 +22,8 @@ SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
 SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
 TEMPORARY_TOOLS = {"dawarich-ops", "metabase"}
-PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "vault-inbox", "vault-ro"}
+PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "proton-mail",
+                "vault-inbox", "vault-ro"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -177,6 +178,7 @@ class ToolHiveScopes(unittest.TestCase):
             "metabase": ("automation/metabase/app", "/api/metabase-mcp"),
             "n8n": ("automation/n8n/app", "/mcp-server/http"),
             "opentodo": ("default/opentodo/app", "/mcp"),
+            "proton-mail": ("llm-private/proton-mail/app", "/mcp"),
         }
         endpoints = {}
         for name, (directory, path) in releases.items():
@@ -237,6 +239,31 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertEqual("http://opentodo.default.svc.cluster.local:8080/mcp", build_entry["remoteUrl"])
         self.assertNotIn("tools", self.gateway("mcp", self.shared)["spec"]["config"].get("aggregation", {}))
         self.assertNotIn("backends", self.gateway("mcp", self.shared)["spec"]["outgoingAuth"])
+
+    def test_mail_is_read_only_and_reaches_the_assistant_only(self):
+        reads = ["list_accounts", "list_folders", "list_messages", "search", "read_message"]
+        tools = self.gateway("assistant", self.private)["spec"]["config"]["aggregation"]["tools"]
+        self.assertEqual([{"workload": "proton-mail", "filter": reads}],
+                         [t for t in tools if t["workload"] == "proton-mail"])
+        tools = self.gateway("mcp", self.private)["spec"]["config"]["aggregation"]["tools"]
+        self.assertEqual([{"workload": "proton-mail", "excludeAll": True}],
+                         [t for t in tools if t["workload"] == "proton-mail"])
+        docs = build(f"{APPS}/llm-private/proton-mail/app")
+        [release] = [d["spec"]["values"] for d in docs if d["kind"] == "HelmRelease"]
+        containers = release["controllers"]["proton-mail"]["containers"]
+        self.assertNotIn("command", containers["bridge"])
+        self.assertNotIn("command", containers["mcp"])
+        env = containers["mcp"]["env"]
+        self.assertEqual(("true", "false", "127.0.0.1"),
+                         (env["IMAP_READ_ONLY"], env["SMTP_ENABLED"], env["IMAP_PROTON_HOST"]))
+        self.assertEqual({"proton-mail": {"bridge": [{"path": "/data"}]}},
+                         release["persistence"]["data"]["advancedMounts"])
+        [policy] = [d["spec"] for d in docs if d["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual([{"fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "llm-private",
+                                                             "app.kubernetes.io/name": "virtualmcpserver"}}],
+                           "toPorts": [{"ports": [{"port": "8080", "protocol": "TCP"}]}]}], policy["ingress"])
+        free = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]["tools"]["tools"]["include"]
+        self.assertTrue(all(any(fnmatch.fnmatch(f"proton-mail_{t}", p) for p in free) for t in reads))
 
     def test_orbit_has_left_every_gateway(self):
         # Orbit held the board until 2026-12-09 (HOMEL-199); its app is gone, and it stays off the gateways.

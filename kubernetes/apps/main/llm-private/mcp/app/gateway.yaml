@@ -25,6 +25,9 @@ spec:
             - search_tasks
             - list_projects
             - list_workspaces
+        # Mail is for the assistant only.
+        - workload: proton-mail
+          excludeAll: true
         - workload: homeassistant
           overrides:
             ha_manage_backup:

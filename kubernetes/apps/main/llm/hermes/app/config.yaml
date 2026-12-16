@@ -253,6 +253,9 @@ mcp_servers:
         - firecrawl_firecrawl_map
         - firecrawl_firecrawl_search
         - "vault_ro_*"
+        # Read-only mail; the gateway registers only the read tools.
+        - "proton-mail_*"
+        - "proton_mail_*"
         # Adds or logs; nothing existing is lost. Trashing, editing notes, projects,
         # labels, sections, events and time entries still ask.
         - opentodo_create_tasks

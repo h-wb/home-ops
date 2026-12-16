@@ -30,6 +30,8 @@ spec:
       proton-mail:
         strategy: Recreate
         replicas: 1
+        annotations:
+          secret.reloader.stakater.com/reload: proton-mail
         containers:
           bridge:
             image:
@@ -61,15 +63,71 @@ spec:
               limits:
                 # The first sync of a large mailbox needs far more than steady state.
                 memory: 2Gi
+          mcp:
+            image:
+              repository: ghcr.io/edmundlimboen/imap-mcp
+              # This revision requires STARTTLS before authenticating; 0.2.0 only tries it opportunistically.
+              tag: 6c3878efbfd9f298b83f07f7a3fe9d24124a326a@sha256:3215f049447f50b2e0ab5dc7aa75c7330c7c721c2427c693bd006da7780c658a
+            env:
+              PORT: &port 8080
+              IMAP_ACCOUNTS: proton
+              IMAP_PROTON_HOST: "127.0.0.1"
+              IMAP_PROTON_PORT: "1143"
+              # Bridge's self-signed certificate, on pod loopback.
+              IMAP_PROTON_TLS: "false"
+              IMAP_TLS_INSECURE: "true"
+              IMAP_READ_ONLY: "true"
+              SMTP_ENABLED: "false"
+            envFrom:
+              - secretRef:
+                  name: proton-mail
+            securityContext:
+              runAsUser: 10001
+              runAsGroup: 10001
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            probes:
+              liveness: &health
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+              readiness: *health
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    service:
+      app:
+        controller: proton-mail
+        ports:
+          http:
+            port: *port
     persistence:
       data:
         type: persistentVolumeClaim
         storageClass: local-hostpath
         accessMode: ReadWriteOnce
         size: 10Gi
-        globalMounts:
-          - path: /data
-      tmp:
+        advancedMounts:
+          proton-mail:
+            bridge:
+              - path: /data
+      bridge-tmp:
         type: emptyDir
-        globalMounts:
-          - path: /tmp
+        advancedMounts:
+          proton-mail:
+            bridge:
+              - path: /tmp
+      mcp-tmp:
+        type: emptyDir
+        sizeLimit: 64Mi
+        advancedMounts:
+          proton-mail:
+            mcp:
+              - path: /tmp
