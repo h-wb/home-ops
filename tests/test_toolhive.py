@@ -489,7 +489,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080),
                           ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
-                          ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002)}, reach)
+                          ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002),
+                          ("hermes-sandbox", 2222)}, reach)
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]
         self.assertEqual([{**namespace("llm-private"), **pods(**{"app.kubernetes.io/instance": "assistant"})}],
                          assistant["to"])
@@ -685,12 +686,19 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse(config["platforms"]["matrix"]["enabled"])
         self.assertFalse(config["platforms"]["telegram"]["enabled"])
 
-    def test_routines_are_hermes_own_and_bring_no_shell(self):
+    def test_routines_are_hermes_own_and_the_shell_is_sandboxed(self):
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
         # Skills, sub-agents and schedules are on: Hermes owns its routines and their jobs.
-        # Everything that is a shell or a way out stays off.
+        # Everything that is a way out stays off; the shell itself is ON but runs over SSH in
+        # the hermes-sandbox pod, with no environment passed through.
         off = set(config["agent"]["disabled_toolsets"])
-        self.assertLessEqual({"terminal", "code_execution", "file", "browser", "computer_use", "x_search"}, off)
+        self.assertLessEqual({"code_execution", "browser", "computer_use", "x_search"}, off)
+        self.assertFalse({"terminal", "file"} & off)
+        self.assertEqual({"backend": "ssh",
+                          "ssh_host": "hermes-sandbox.llm.svc.cluster.local",
+                          "ssh_user": "abc", "ssh_port": 2222,
+                          "ssh_key": "/data/hermes/.ssh/id_ed25519", "cwd": "/config",
+                          "env_passthrough": []}, config["terminal"])
         # Web search/extraction stay on, but only through the in-cluster backends (next test).
         self.assertFalse({"web", "search"} & off)
         self.assertFalse({"skills", "delegation", "cronjob"} & off)
@@ -828,6 +836,51 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse([m for m in keys[0]["spec"]["models"] if m.startswith(cloud)])
         subjects = [s["name"] for d in self.docs if d["kind"] == "RoleBinding" for s in d["subjects"]]
         self.assertEqual(["paseo-private"], subjects)
+
+
+class HermesSandboxIsLockedDown(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.docs = build(f"{APPS}/llm/hermes-sandbox/app")
+
+    def test_ingress_only_from_the_assistant_and_egress_dns_only(self):
+        [policy] = [d for d in self.docs if d["kind"] == "NetworkPolicy"]
+        spec = policy["spec"]
+        self.assertEqual({"app.kubernetes.io/name": "hermes-sandbox"}, spec["podSelector"]["matchLabels"])
+        self.assertEqual(["Ingress", "Egress"], spec["policyTypes"])
+        [rule] = spec["ingress"]
+        self.assertEqual([pods(**{"assistant.scope": "private"})], rule["from"])
+        self.assertEqual([{"port": 2222, "protocol": "TCP"}], rule["ports"])
+        [rule] = spec["egress"]
+        self.assertEqual([{**namespace("kube-system"), **pods(**{"k8s-app": "kube-dns"})}], rule["to"])
+        self.assertEqual({(53, "UDP"), (53, "TCP")},
+                         {(p["port"], p["protocol"]) for p in rule["ports"]})
+
+    def test_host_key_reaches_only_the_init_container(self):
+        release = next(d for d in self.docs if d["kind"] == "HelmRelease")
+        main = release["spec"]["values"]["controllers"]["main"]
+        app = main["containers"]["app"]
+        # Key auth only, no password, no sudo, and the one key is the assistant's public key.
+        self.assertEqual("false", app["env"]["PASSWORD_ACCESS"])
+        self.assertEqual("false", app["env"]["SUDO_ACCESS"])
+        self.assertEqual({"name": "hermes-sandbox-ssh", "key": "PUBLIC_KEY"},
+                         app["env"]["PUBLIC_KEY"]["valueFrom"]["secretKeyRef"])
+        # The sandbox shell itself must not read sshd's private host key: the keys volume is
+        # mounted into the initContainer only, which seeds it into the persistent /config.
+        keys = release["spec"]["values"]["persistence"]["keys"]
+        self.assertEqual("secret", keys["type"])
+        self.assertEqual(["seed-host-key"], list(keys["advancedMounts"]["main"]))
+        self.assertNotIn("keys", release["spec"]["values"]["persistence"].get("config", {}).get("advancedMounts", {}).get("main", {}))
+        self.assertIn("/config/ssh_host_keys/ssh_host_ed25519_key", main["initContainers"]["seed-host-key"]["args"][0])
+
+    def test_the_credential_is_one_bitwarden_item(self):
+        [secret] = [d for d in self.docs if d["kind"] == "ExternalSecret"]
+        self.assertEqual("hermes-sandbox-ssh", secret["metadata"]["name"])
+        self.assertEqual([{"extract": {"key": "hermes-sandbox"}}], secret["spec"]["dataFrom"])
+        data = secret["spec"]["target"]["template"]["data"]
+        self.assertEqual({"PRIVATE_KEY", "PUBLIC_KEY", "KNOWN_HOSTS", "HOST_KEY", "HOST_KEY_PUB"},
+                         set(data))
+        self.assertIn("hermes-sandbox.llm.svc.cluster.local]:2222", data["KNOWN_HOSTS"])
 
 
 if __name__ == "__main__":
