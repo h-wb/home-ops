@@ -307,10 +307,7 @@
     {
       description: "Proton Mail images get the mailbox session; a person reviews every bump",
       matchDatasources: ["docker"],
-      matchPackageNames: [
-        "ghcr.io/lanjelin/proton-bridge-rootless",
-        "ghcr.io/edmundlimboen/imap-mcp",
-      ],
+      matchPackageNames: ["ghcr.io/lanjelin/proton-bridge-rootless", "ghcr.io/ni-c/imap-mcp"],
       automerge: false,
     },
 

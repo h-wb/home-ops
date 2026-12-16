@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
-# Bridge reaches Proton's API only; nothing reaches the pod.
+# Bridge reaches Proton's API only; only the imap-mcp server pod reaches Bridge.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -12,6 +12,16 @@ spec:
   enableDefaultDeny:
     ingress: true
     egress: true
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: llm-private
+            app: imap-mcp
+            toolhive-transport: stdio
+      toPorts:
+        - ports:
+            - port: "1144"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:
@@ -34,3 +44,62 @@ spec:
     - toEntities:
         - host
         - remote-node
+---
+# ToolHive's proxy pod: only the private gateways reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: imap-mcp-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcpserver
+      app.kubernetes.io/instance: imap-mcp
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: virtualmcpserver
+            matchExpressions:
+              - key: app.kubernetes.io/instance
+                operator: In
+                values: [mcp, assistant]
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+# The stdio server pod: the proxy attaches through the API, so no ingress; it reaches Bridge only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: imap-mcp
+spec:
+  podSelector:
+    matchLabels:
+      app: imap-mcp
+      toolhive-transport: stdio
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: proton-mail
+      ports:
+        - port: 1144
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: TCP
+        - port: 53
+          protocol: UDP

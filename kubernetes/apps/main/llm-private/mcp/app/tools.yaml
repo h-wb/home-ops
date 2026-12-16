@@ -149,3 +149,15 @@ spec:
   allowPrivateEndpoint: true
   groupRef:
     name: tools
+---
+# Read-only mail (../../proton-mail/): the assistant gateway only; the workshop one hides it.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: proton-mail
+spec:
+  remoteUrl: http://mcp-imap-mcp-proxy.llm-private.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools

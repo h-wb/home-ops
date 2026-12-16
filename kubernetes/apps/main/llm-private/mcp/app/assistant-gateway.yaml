@@ -35,6 +35,13 @@ spec:
             - firecrawl_scrape
             - firecrawl_map
             - firecrawl_search
+        - workload: proton-mail
+          filter:
+            - get_message
+            - get_attachments
+            - list_mailboxes
+            - list_messages
+            - get_server_info
         - workload: homeassistant
           overrides:
             ha_manage_backup:

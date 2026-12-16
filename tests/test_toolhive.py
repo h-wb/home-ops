@@ -22,7 +22,8 @@ SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
 SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
 TEMPORARY_TOOLS = {"dawarich-ops", "metabase"}
-PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless", "vault-inbox", "vault-ro"}
+PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless",
+                "proton-mail", "vault-inbox", "vault-ro"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -191,6 +192,8 @@ class ToolHiveScopes(unittest.TestCase):
         for name in ("vault-inbox", "vault-ro"):
             server = self.resource("MCPServer", name, vault)
             endpoints[name] = (f"mcp-{name}-proxy.default", server["spec"]["proxyPort"], "/mcp")
+        mail = yaml_of(ROOT / APPS / "llm-private/proton-mail/app/mcpserver.yaml")
+        endpoints["proton-mail"] = (f"mcp-{mail['metadata']['name']}-proxy.llm-private", mail["spec"]["proxyPort"], "/mcp")
         for name in SHARED_PROXIES | {"firecrawl", "karakeep", "paperless"}:
             server = yaml_of(ROOT / SERVERS / name / "mcpserver.yaml")
             self.assertEqual(name, server["metadata"]["name"])
@@ -237,6 +240,37 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertEqual("http://opentodo.default.svc.cluster.local:8080/mcp", build_entry["remoteUrl"])
         self.assertNotIn("tools", self.gateway("mcp", self.shared)["spec"]["config"].get("aggregation", {}))
         self.assertNotIn("backends", self.gateway("mcp", self.shared)["spec"]["outgoingAuth"])
+
+    def test_mail_is_read_only_and_reaches_the_assistant_only(self):
+        reads = ["get_message", "get_attachments", "list_mailboxes", "list_messages", "get_server_info"]
+        tools = self.gateway("assistant", self.private)["spec"]["config"]["aggregation"]["tools"]
+        self.assertEqual([{"workload": "proton-mail", "filter": reads}],
+                         [t for t in tools if t["workload"] == "proton-mail"])
+        tools = self.gateway("mcp", self.private)["spec"]["config"]["aggregation"]["tools"]
+        self.assertEqual([{"workload": "proton-mail", "excludeAll": True}],
+                         [t for t in tools if t["workload"] == "proton-mail"])
+        docs = build(f"{APPS}/llm-private/proton-mail/app")
+        [release] = [d["spec"]["values"] for d in docs if d["kind"] == "HelmRelease"]
+        containers = release["controllers"]["proton-mail"]["containers"]
+        self.assertEqual({"bridge"}, set(containers))
+        self.assertNotIn("command", containers["bridge"])
+        imap = release["service"]["app"]["ports"]["imap"]
+        self.assertEqual(1143, imap["port"])
+        self.assertEqual(str(imap["targetPort"]), containers["bridge"]["env"]["IMAP_PORT"])
+        server = self.resource("MCPServer", "imap-mcp", docs)["spec"]
+        env = {item["name"]: item["value"] for item in server["env"]}
+        self.assertEqual({"IMAP_HOST": "proton-mail.llm-private.svc.cluster.local", "IMAP_PORT": str(imap["port"]),
+                          "IMAP_TLS": "starttls", "IMAP_INSECURE_TLS": "true", "IMAP_READ_ONLY": "true",
+                          "IMAP_SEEN_KEYWORD": ""}, env)
+        self.assertEqual([{"path": "/data"}], release["persistence"]["data"]["globalMounts"])
+        [policy] = [d["spec"] for d in docs if d["kind"] == "CiliumNetworkPolicy"]
+        server_pod = self.resource("NetworkPolicy", "imap-mcp", docs)["spec"]
+        self.assertEqual([{"fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "llm-private",
+                                                             **server_pod["podSelector"]["matchLabels"]}}],
+                           "toPorts": [{"ports": [{"port": str(imap["targetPort"]), "protocol": "TCP"}]}]}],
+                         policy["ingress"])
+        free = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]["tools"]["tools"]["include"]
+        self.assertTrue(all(any(fnmatch.fnmatch(f"proton-mail_{t}", p) for p in free) for t in reads))
 
     def test_orbit_has_left_every_gateway(self):
         # Orbit held the board until 2026-12-09 (HOMEL-199); its app is gone, and it stays off the gateways.

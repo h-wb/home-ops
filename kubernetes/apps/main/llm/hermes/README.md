@@ -200,6 +200,14 @@ or a chat calls `browser_close`. Do not sign in to anything there. After the pod
 restarts, Hermes's next call finds its session gone and opens a new one; a call that
 could have changed something is not replayed but reported as uncertain.
 
+## Proton Mail
+
+Hermes reads Proton Mail through the assistant gateway and ToolHive's `imap-mcp` proxy.
+The `proton-mail_*` tools run without asking, and imap-mcp registers no write tools.
+Message bodies are fenced as untrusted, and Hermes can extract text from supported PDF
+and Office attachments up to 10 MiB. Scanned PDFs have no text to extract. See
+[Proton Mail for Hermes](../../llm-private/proton-mail/README.md#risks-and-limits).
+
 ## Skills
 
 Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat, Vory or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The two scripts its jobs run, `task-reminders.py` and `moment-gate.py`, stay versioned in `app/scripts/`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config.

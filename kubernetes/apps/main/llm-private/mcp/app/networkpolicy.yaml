@@ -234,3 +234,11 @@ spec:
       ports:
         - port: 8080
           protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcpserver
+              app.kubernetes.io/instance: imap-mcp
+      ports:
+        - port: 8080
+          protocol: TCP

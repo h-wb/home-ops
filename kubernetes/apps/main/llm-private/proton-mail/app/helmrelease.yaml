@@ -35,6 +35,9 @@ spec:
             image:
               repository: ghcr.io/lanjelin/proton-bridge-rootless
               tag: 3.27.2@sha256:3c6fe3e2388df92e1d901d2f1edc260e328091c08f759f8c9f046c3f9a6f7f9b
+            env:
+              # The bundled forwarder cannot bind Bridge's own loopback port.
+              IMAP_PORT: "1144"
             # The image's entrypoint creates the keyring on first start and runs the
             # Bridge CLI; sign in with `kubectl attach` (README).
             stdin: true
@@ -61,6 +64,13 @@ spec:
               limits:
                 # The first sync of a large mailbox needs far more than steady state.
                 memory: 2Gi
+    service:
+      app:
+        controller: proton-mail
+        ports:
+          imap:
+            port: 1143
+            targetPort: 1144
     persistence:
       data:
         type: persistentVolumeClaim

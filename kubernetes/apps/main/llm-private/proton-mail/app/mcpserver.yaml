@@ -1,0 +1,47 @@
+---
+# Read-only mail for Hermes, attachment text included; reads Bridge over IMAP with STARTTLS.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServer
+metadata:
+  name: imap-mcp
+spec:
+  image: ghcr.io/ni-c/imap-mcp:0.9.0@sha256:61297e729b54d2067af9926ddbe4adada4d294292f4545aa3308b4725fb6b2ae
+  transport: stdio
+  proxyMode: streamable-http
+  proxyPort: 8080
+  env:
+    - name: IMAP_HOST
+      value: proton-mail.llm-private.svc.cluster.local
+    - name: IMAP_PORT
+      value: "1143"
+    - name: IMAP_TLS
+      value: starttls
+    - name: IMAP_INSECURE_TLS
+      value: "true"
+    - name: IMAP_READ_ONLY
+      value: "true"
+    # Disable the new-mail tool, which marks messages with a keyword.
+    - name: IMAP_SEEN_KEYWORD
+      value: ""
+  secrets:
+    - name: proton-mail
+      key: IMAP_USER
+      targetEnvName: IMAP_USER
+    - name: proton-mail
+      key: IMAP_PASSWORD
+      targetEnvName: IMAP_PASSWORD
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  podTemplateSpec:
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
