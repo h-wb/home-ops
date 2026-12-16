@@ -106,6 +106,18 @@ class ToolHiveScopes(unittest.TestCase):
                          spec["podSelector"]["matchExpressions"])
         self.assertEqual([{"from": [pods(toolhive="true")]}], spec["ingress"])
 
+    def test_the_private_gateways_may_reach_every_llm_proxy_they_list(self):
+        # A proxy missing here drops the gateway's connections: its backend never initializes.
+        proxies = {e["metadata"]["name"] for e in self.private if e["kind"] == "MCPServerEntry"
+                   and ".llm.svc.cluster.local:8080/" in e["spec"]["remoteUrl"]}
+        spec = self.resource("NetworkPolicy", "gateway-egress", self.private)["spec"]
+        rule = next(r for r in spec["egress"]
+                    if r["to"][0].get("podSelector", {}).get("matchLabels") == {"app.kubernetes.io/name": "mcpserver"}
+                    and r["to"][0]["namespaceSelector"]["matchLabels"] == {"kubernetes.io/metadata.name": "llm"})
+        [selector] = rule["to"][0]["podSelector"]["matchExpressions"]
+        self.assertLessEqual(proxies, set(selector["values"]))
+        self.assertIn("firecrawl", proxies)
+
     def test_tool_servers_admit_the_general_gateway_to_its_proxies_only(self):
         # Exactly the llm proxies the general catalogue points at, on the proxy port.
         spec = self.resource("NetworkPolicy", "tool-servers-general")["spec"]
