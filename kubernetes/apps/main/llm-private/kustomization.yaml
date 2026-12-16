@@ -7,3 +7,4 @@ components:
   - ../../../components/common
 resources:
   - ./mcp/ks.yaml
+  - ./proton-mail/ks.yaml

@@ -190,15 +190,27 @@ JavaScript, uploads, cookies or storage). Opening and reading pages (navigate, b
 snapshot, screenshot, hover, wait, tabs, close) runs without asking, as `web_extract`
 does. Clicking, typing, choosing, key presses and dialogs cost more than the chat's
 limit, so they ask every time with Allow Once only and no "always", and a scheduled run
-cannot use them. Paseo sessions, the Location chat
-among them, do not get the browser at all (`platform_toolsets.acp` lists every other
-server; add a new one there too).
+cannot use them. Paseo sessions, including the Location chat, get neither the browser
+nor Proton Mail; `platform_toolsets.acp` explicitly lists their toolsets.
 
 There is one browser for every chat: Hermes keeps one MCP session per server, so
 tabs, cookies and logins are shared by all chats and sub-agents until the pod restarts
 or a chat calls `browser_close`. Do not sign in to anything there. After the pod
 restarts, Hermes's next call finds its session gone and opens a new one; a call that
 could have changed something is not replayed but reported as uncertain.
+
+## Proton Mail
+
+Private Hermes Bot Chat connects directly to the [Proton Mail MCP service](../../llm-private/proton-mail/README.md).
+Only `list_messages`, `search_messages` and `read_message` are registered. Mail
+returned by the tools reaches the private chat's model. The MCP server is outside
+the ToolHive catalog and is excluded from Paseo (ACP) sessions.
+
+Follow the [Bridge login guide](../../llm-private/proton-mail/README.md#first-login)
+to sign in and put the generated IMAP credentials in Bitwarden. Hermes starts
+without enrollment; the mail tools need a running Bridge and a successful secret
+sync. In Bot Chat, ask Hermes to list one recent Inbox message, search for it by
+subject and read the matching message. Check the tool trace for all three calls.
 
 ## Skills
 

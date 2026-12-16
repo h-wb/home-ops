@@ -1,0 +1,161 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: proton-mail
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 99
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      proton-mail:
+        strategy: Recreate
+        replicas: 1
+        annotations:
+          secret.reloader.stakater.com/reload: proton-mail-bridge
+        initContainers:
+          lumo:
+            image:
+              repository: docker.io/curlimages/curl
+              tag: 8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                cd /opt/lumo
+                curl -fsSL --proto '=https' --proto-redir '=https' -o lumo.tar.gz \
+                  https://lumo.protondownload.com/code/0.6.9/lumo-x86_64-unknown-linux-musl.tar.gz
+                echo '46c06f128dc8967bb27f9bc06ac9eda44b767815bdae1ab62212a836c6c7df21  lumo.tar.gz' | sha256sum -c -
+                rm -f lumo
+                tar -xzf lumo.tar.gz lumo
+                chmod 0555 lumo
+                rm lumo.tar.gz
+            securityContext: &restricted
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            resources:
+              requests:
+                cpu: 50m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+        containers:
+          bridge:
+            image:
+              repository: ghcr.io/lanjelin/proton-bridge-rootless
+              tag: 3.27.2@sha256:3c6fe3e2388df92e1d901d2f1edc260e328091c08f759f8c9f046c3f9a6f7f9b
+            env:
+              HOME: /data
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                umask 077
+                if [ ! -f /data/.configured ]; then
+                  echo 'Bridge startup paused for operator enrollment.'
+                  trap 'exit 0' TERM INT
+                  until [ -f /data/.configured ]; do
+                    sleep 2
+                  done
+                fi
+                # Keep Bridge diagnostics on the sensitive volume rather than in pod logs.
+                exec /usr/bin/bridge --noninteractive >/dev/null 2>&1
+            securityContext:
+              <<: *restricted
+              runAsUser: 99
+              runAsGroup: 99
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+          proxy:
+            image:
+              repository: ghcr.io/sparfenyuk/mcp-proxy
+              tag: v0.15.2@sha256:814ab372fdb57c0055b59227f26dfbde9c086b619c937ddf4f3b9337c86b4a89
+            args:
+              - --host=0.0.0.0
+              - --port=8080
+              - --allowed-host=proton-mail.llm-private.svc.cluster.local:8080
+              - --pass-environment
+              - --stateless
+              - --
+              - /opt/lumo/lumo
+              - mcp
+              - serve
+              - proton-mail
+            env:
+              BRIDGE_IMAP_PORT: "1143"
+              BRIDGE_IMAP_SECURITY: starttls
+              # Lumo only dials loopback. Nothing listens on port 1.
+              BRIDGE_SMTP_PORT: "1"
+            envFrom:
+              - secretRef:
+                  name: proton-mail-bridge
+                  optional: true
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 8080
+            securityContext: *restricted
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    service:
+      app:
+        controller: proton-mail
+        ports:
+          mcp:
+            port: *port
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        storageClass: local-hostpath
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        advancedMounts:
+          proton-mail:
+            bridge:
+              - path: /data
+      bridge-tmp:
+        type: emptyDir
+        advancedMounts:
+          proton-mail:
+            bridge:
+              - path: /tmp
+      lumo:
+        type: emptyDir
+        advancedMounts:
+          proton-mail:
+            lumo:
+              - path: /opt/lumo
+            proxy:
+              - path: /opt/lumo
+                readOnly: true
