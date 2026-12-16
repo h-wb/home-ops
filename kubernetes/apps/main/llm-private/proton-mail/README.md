@@ -27,8 +27,8 @@ the account alias and `list_folders` for folder names (`Archive`, `All Mail`,
   sign-in code, a reset link) into a URL or query. Approvals cover only clicks,
   typing and the other tools that ask. Read mail you did not expect with that in mind.
 - **Mail reaches the chat model.** What Hermes reads goes through LiteLLM to
-  `opencode-go/glm-5.3` (zero retention, no training in OpenCode's model list),
-  or to Mistral when Go fails. Both see message bodies.
+  OpenCode Go's zero-retention models (`glm-5.3`, with Kimi K3.1 Pro as fallback),
+  which the [trusted list](../../llm/README.md) admits for private data.
 - **Read-only lives in imap-mcp.** The Bridge login could delete mail or send
   through Bridge SMTP on pod loopback; only the server's code prevents it. Renovate
   never auto-merges this app's two images (`.renovaterc.json5`); review each bump.
