@@ -479,12 +479,16 @@ class HermesIsPrivateOnly(unittest.TestCase):
         # reading pages runs freely, as web_extract does.
         outbound = {"browser_click", "browser_type", "browser_fill_form",
                     "browser_select_option", "browser_press_key", "browser_handle_dialog"}
-        self.assertEqual(outbound, set(browser["tool_costs"]))
+        costs = browser["tool_costs"]
+        self.assertEqual(outbound, {t for t, c in costs.items() if c != 0})
         self.assertIn("browser_navigate", include)
         self.assertLessEqual(outbound, include)
+        # Zero, not absent: a stale entry in Hermes's own config would otherwise fail the server.
+        self.assertEqual(0, costs["browser_navigate"])
+        self.assertEqual(0, costs["browser_tabs"])
         self.assertGreater(browser["spend_limit"], 0)
-        for cost in browser["tool_costs"].values():
-            self.assertGreater(cost["credits"], browser["spend_limit"])
+        for tool in outbound:
+            self.assertGreater(costs[tool]["credits"], browser["spend_limit"])
         # Paseo (ACP) sessions, the Location chat among them, get every server but the browser,
         # and no web toolset: the list is explicit (not the `hermes-acp` bundle, which includes
         # web/search now that the chat has them through the in-cluster backends).
