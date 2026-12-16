@@ -204,15 +204,17 @@ could have changed something is not replayed but reported as uncertain.
 
 The `terminal` and `file` toolsets run over SSH in the [hermes-sandbox](../hermes-sandbox/)
 pod (`terminal.backend: ssh` in `app/config.yaml`): a separate sshd pod with a scratch disk,
-no keys and no internet egress, so a command a crafted email tricks Hermes into running lands
-there, not in this pod. The assistant's client key and the pinned sshd host key come from
-the Bitwarden item `hermes-sandbox` (see [Credentials](#credentials)); `init.sh` writes
-them to `~/.ssh`. `terminal.env_passthrough` is empty, so no environment variable from this
-pod reaches a sandbox command. Tool calls made from scripts inside the sandbox go back
+no keys and no network egress, so a command a crafted email tricks Hermes into running lands
+there, not in this pod. The client key and the pinned sshd host key come from the Bitwarden
+item `hermes-sandbox` and are mounted at `/opt/data/.ssh`, the hermes user's passwd home:
+OpenSSH looks there, not in `$HOME`. `terminal.env_passthrough` is empty, so no environment
+variable from this pod reaches a sandbox command. Hermes copies its skills and attachment
+cache into the sandbox; `terminal.sync_back_max_bytes: 0` stops it copying changes back, so
+the sandbox cannot rewrite a skill. Tool calls made from scripts inside the sandbox go back
 through Hermes's normal dispatch, so they still ask for approval like any other call.
 `code_execution` stays disabled until the sandbox image ships python3. Sub-agents get the
 same sandboxed shell. The network policies allow only this pod to reach the sandbox on 2222
-and give the sandbox DNS and nothing else.
+and give the sandbox no egress.
 
 ## Proton Mail
 

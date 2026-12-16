@@ -16,7 +16,7 @@ spec:
   components:
     - ../../../../../components/kopiur/backup
   dependsOn:
-    # The sandbox's ExternalSecret (hermes-sandbox-ssh) feeds the env below.
+    # The sandbox's ExternalSecret (hermes-sandbox-ssh) holds the SSH key Hermes mounts.
     - name: hermes-sandbox
       namespace: llm
     - name: litellm

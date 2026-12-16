@@ -1,10 +1,8 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# The assistant's sandbox (../hermes/README.md, "Sandbox"): sshd and nothing else. The
-# linuxserver image runs s6 as root and drops each login to its `abc` user (uid 1000);
-# password auth is off, the only key is the assistant's public key. sshd's host key is a
-# read-only secret mount at /config/ssh_host_keys — a path the image only generates host
-# keys into when absent — so no seeding initContainer is needed.
+# The assistant's sandbox (../hermes/README.md, "Sandbox"): sshd and nothing else, see
+# ../README.md. Password auth is off; the host key and authorized_keys are read-only
+# secret mounts, so neither the image nor a sandboxed command can change them.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -27,6 +25,9 @@ spec:
       main:
         replicas: 1
         strategy: Recreate
+        annotations:
+          # authorized_keys is a subPath mount, which never refreshes: restart on rotation.
+          secret.reloader.stakater.com/reload: hermes-sandbox-ssh
         pod:
           labels:
             assistant.scope: sandbox
@@ -37,17 +38,14 @@ spec:
               tag: latest@sha256:8cdd15198d23b44b2d5f2c229927f02f02a4cdce2e11cb430d0ef406160fb210
             env:
               TZ: America/New_York
+              # The image renames its user to USER_NAME (default linuxserver.io); keep abc.
+              USER_NAME: abc
               PUID: "1000"
               PGID: "1000"
               PASSWORD_ACCESS: "false"
               SUDO_ACCESS: "false"
               # Sandbox files stay private to the login user.
               UMASK: "077"
-              PUBLIC_KEY:
-                valueFrom:
-                  secretKeyRef:
-                    name: hermes-sandbox-ssh
-                    key: PUBLIC_KEY
             securityContext:
               # sshd needs its default caps (setuid/setgid/chown) but never a setuid binary.
               allowPrivilegeEscalation: false
@@ -72,22 +70,36 @@ spec:
         size: 5Gi
         globalMounts:
           - path: /config
-      # sshd's host key, mounted read-only and nested under the /config PVC mount. Only
-      # HOST_KEY/HOST_KEY_PUB are projected — never the assistant's client key. 0644 because
-      # this image runs sshd as abc, not root, so the key must be abc-readable; it is still a
-      # root-owned per-pod tmpfs copy, and Hermes pins the key in known_hosts.
+      # sshd's host key. The image only generates keys when this directory is absent. sshd
+      # runs as abc, so the key is group-readable (fsGroup) and root-owned, which sshd accepts.
       host-keys:
         type: secret
         name: hermes-sandbox-ssh
         items:
           - key: HOST_KEY
             path: ssh_host_ed25519_key
-            mode: 0644
+            mode: 0440
           - key: HOST_KEY_PUB
             path: ssh_host_ed25519_key.pub
-            mode: 0644
+            mode: 0444
         advancedMounts:
           main:
             app:
               - path: /config/ssh_host_keys
+                readOnly: true
+      # Exactly the assistant's key: the image only ever appends PUBLIC_KEY to this file, so
+      # a rotated key would stay authorized. A file mount, because sshd's StrictModes rejects
+      # the world-writable directory of a secret volume.
+      authorized-keys:
+        type: secret
+        name: hermes-sandbox-ssh
+        items:
+          - key: PUBLIC_KEY
+            path: authorized_keys
+            mode: 0440
+        advancedMounts:
+          main:
+            app:
+              - path: /config/.ssh/authorized_keys
+                subPath: authorized_keys
                 readOnly: true

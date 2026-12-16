@@ -686,6 +686,21 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse(config["platforms"]["matrix"]["enabled"])
         self.assertFalse(config["platforms"]["telegram"]["enabled"])
 
+    def test_the_sandbox_key_is_a_mount_in_the_passwd_home(self):
+        values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
+        main = values["controllers"]["main"]
+        # Never in an environment, and OpenSSH reads ~/.ssh from the passwd home (/opt/data).
+        for container in [*main["containers"].values(), *main["initContainers"].values()]:
+            self.assertNotIn("hermes-sandbox-ssh", {source.get("secretRef", {}).get("name")
+                                                    for source in container.get("envFrom", [])})
+        mount = values["persistence"]["sandbox-ssh"]
+        self.assertEqual({"secretName": "hermes-sandbox-ssh", "optional": True, "defaultMode": 0o440,
+                          "items": [{"key": "PRIVATE_KEY", "path": "id_ed25519"},
+                                    {"key": "KNOWN_HOSTS", "path": "known_hosts"}]},
+                         mount["volumeSpec"]["secret"])
+        self.assertEqual({"main": {"hermes": [{"path": "/opt/data/.ssh", "readOnly": True}]}},
+                         mount["advancedMounts"])
+
     def test_routines_are_hermes_own_and_the_shell_is_sandboxed(self):
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
         # Skills, sub-agents and schedules are on: Hermes owns its routines and their jobs.
@@ -697,8 +712,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual({"backend": "ssh",
                           "ssh_host": "hermes-sandbox.llm.svc.cluster.local",
                           "ssh_user": "abc", "ssh_port": 2222,
-                          "ssh_key": "/data/hermes/.ssh/id_ed25519", "cwd": "/config",
-                          "env_passthrough": []}, config["terminal"])
+                          "ssh_key": "/opt/data/.ssh/id_ed25519", "cwd": "/config",
+                          "env_passthrough": [], "sync_back_max_bytes": 0}, config["terminal"])
         # Web search/extraction stay on, but only through the in-cluster backends (next test).
         self.assertFalse({"web", "search"} & off)
         self.assertFalse({"skills", "delegation", "cronjob"} & off)
@@ -843,7 +858,7 @@ class HermesSandboxIsLockedDown(unittest.TestCase):
     def setUpClass(cls):
         cls.docs = build(f"{APPS}/llm/hermes-sandbox/app")
 
-    def test_ingress_only_from_the_assistant_and_egress_dns_only(self):
+    def test_ingress_only_from_the_assistant_and_no_egress(self):
         [policy] = [d for d in self.docs if d["kind"] == "NetworkPolicy"]
         spec = policy["spec"]
         self.assertEqual({"app.kubernetes.io/name": "hermes-sandbox"}, spec["podSelector"]["matchLabels"])
@@ -851,30 +866,35 @@ class HermesSandboxIsLockedDown(unittest.TestCase):
         [rule] = spec["ingress"]
         self.assertEqual([pods(**{"assistant.scope": "private"})], rule["from"])
         self.assertEqual([{"port": 2222, "protocol": "TCP"}], rule["ports"])
-        [rule] = spec["egress"]
-        self.assertEqual([{**namespace("kube-system"), **pods(**{"k8s-app": "kube-dns"})}], rule["to"])
-        self.assertEqual({(53, "UDP"), (53, "TCP")},
-                         {(p["port"], p["protocol"]) for p in rule["ports"]})
+        # No egress at all: DNS lookups would be a way to send synced files out.
+        self.assertEqual([], spec["egress"])
 
     def test_host_key_is_a_direct_secret_mount_and_no_init_container(self):
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
         values = release["spec"]["values"]
         main = values["controllers"]["main"]
         app = main["containers"]["app"]
-        # Key auth only, no password, no sudo, and the one key is the assistant's public key.
+        # Key auth only, no password, no sudo. The image renames its user unless USER_NAME is abc,
+        # the user Hermes logs in as.
         self.assertEqual("false", app["env"]["PASSWORD_ACCESS"])
         self.assertEqual("false", app["env"]["SUDO_ACCESS"])
-        self.assertEqual({"name": "hermes-sandbox-ssh", "key": "PUBLIC_KEY"},
-                         app["env"]["PUBLIC_KEY"]["valueFrom"]["secretKeyRef"])
+        config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
+        self.assertEqual(config["terminal"]["ssh_user"], app["env"]["USER_NAME"])
+        # The key arrives as a file, never via PUBLIC_KEY, which the image only appends.
+        self.assertNotIn("PUBLIC_KEY", app["env"])
+        authorized = values["persistence"]["authorized-keys"]
+        self.assertEqual([{"key": "PUBLIC_KEY", "path": "authorized_keys", "mode": 0o440}], authorized["items"])
+        self.assertEqual([{"path": "/config/.ssh/authorized_keys", "subPath": "authorized_keys", "readOnly": True}],
+                         authorized["advancedMounts"]["main"]["app"])
+        self.assertEqual("hermes-sandbox-ssh", main["annotations"]["secret.reloader.stakater.com/reload"])
         # No seeding script: the host key is a read-only secret volume nested under /config.
-        # Only HOST_KEY/HOST_KEY_PUB are projected — never the assistant's client key. 0644
-        # because this image runs sshd as abc, not root, so the key must be abc-readable.
+        # Only HOST_KEY/HOST_KEY_PUB are projected — never the assistant's client key.
         self.assertNotIn("initContainers", main)
         keys = values["persistence"]["host-keys"]
         self.assertEqual("secret", keys["type"])
         self.assertEqual("hermes-sandbox-ssh", keys["name"])
-        self.assertEqual([{"key": "HOST_KEY", "path": "ssh_host_ed25519_key", "mode": 0o644},
-                          {"key": "HOST_KEY_PUB", "path": "ssh_host_ed25519_key.pub", "mode": 0o644}],
+        self.assertEqual([{"key": "HOST_KEY", "path": "ssh_host_ed25519_key", "mode": 0o440},
+                          {"key": "HOST_KEY_PUB", "path": "ssh_host_ed25519_key.pub", "mode": 0o444}],
                          keys["items"])
         self.assertNotIn("PRIVATE_KEY", {i["key"] for i in keys["items"]})
         self.assertEqual([{"path": "/config/ssh_host_keys", "readOnly": True}],

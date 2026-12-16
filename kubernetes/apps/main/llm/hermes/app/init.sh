@@ -24,22 +24,6 @@ touch "$own"
 } > "$own.new" && cat "$own.new" > "$own" && rm "$own.new" || failed=1
 grep -A4 '^skills:' "$own" || failed=1
 
-# The sandbox SSH client key and pinned host key (Bitwarden `hermes-sandbox`, via the
-# hermes-sandbox app's ExternalSecret, envFrom above). ssh refuses a group-readable
-# identity file, so the key is materialized with 0600; Hermes's ssh reads ~/.ssh itself
-# (HOME=$HERMES_HOME) with StrictHostKeyChecking=accept-new, which verifies the pinned
-# known_hosts entry when present. Without the secret there is no ~/.ssh and the
-# terminal/file tools stay off.
-if [ -n "$SSH_PRIVATE_KEY" ]; then
-  mkdir -p "$HERMES_HOME/.ssh" || failed=1
-  printf '%s\n' "$SSH_PRIVATE_KEY" > "$HERMES_HOME/.ssh/id_ed25519" || failed=1
-  chmod 600 "$HERMES_HOME/.ssh/id_ed25519" || failed=1
-  if [ -n "$SSH_KNOWN_HOSTS" ]; then
-    printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HERMES_HOME/.ssh/known_hosts" || failed=1
-    chmod 644 "$HERMES_HOME/.ssh/known_hosts" || failed=1
-  fi
-fi
-
 # Code, not routines: the reminders script and the moment route's gate, run by the
 # task-reminders and moment jobs. Hermes runs only scripts from its own scripts folder.
 src=/opt/hermes-init
