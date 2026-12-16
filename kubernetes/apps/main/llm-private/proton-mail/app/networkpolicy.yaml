@@ -29,10 +29,8 @@ spec:
           rules:
             dns:
               - matchName: mail-api.proton.me
-              - matchName: lumo.protondownload.com
     - toFQDNs:
         - matchName: mail-api.proton.me
-        - matchName: lumo.protondownload.com
       toPorts:
         - ports:
             - port: "443"

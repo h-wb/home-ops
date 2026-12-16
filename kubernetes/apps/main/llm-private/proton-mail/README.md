@@ -2,7 +2,7 @@
 area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
-summary: Operate the Proton Mail Bridge and Lumo MCP service used by private Hermes.
+summary: Operate the Proton Mail Bridge and read-only IMAP MCP service used by private Hermes.
 topics:
   - "[[Assistant]]"
 created: 2026-12-16T15:59
@@ -11,11 +11,12 @@ created: 2026-12-16T15:59
 # Proton Mail for Hermes
 
 Private Hermes connects to `http://proton-mail.llm-private.svc.cluster.local:8080/mcp`.
-The proxy serves Lumo's stdio MCP server over HTTP. Lumo talks to Proton Mail Bridge
-on `127.0.0.1:1143` using STARTTLS. Only private Hermes can reach the Service;
-there is no ToolHive entry or public route. Bridge's own SMTP listener stays on
-loopback (normally port `1025`), and Lumo points at loopback port `1`, where there
-is no listener. Hermes registers only `list_messages`, `search_messages` and `read_message`.
+The IMAP MCP server serves HTTP directly and requires a bearer token. Only private
+Hermes can reach the Service; there is no ToolHive entry or public route. The MCP
+container talks to Bridge on pod loopback (`127.0.0.1:1143`) using STARTTLS and
+accepts Bridge's self-signed certificate on that local connection. The server
+runs in read-only mode with SMTP disabled. Hermes uses `list_accounts` to find
+the account alias, then `list_messages`, `search` and `read_message` for mail.
 
 Bridge requires a Proton Mail plan that includes Bridge. Its local-hostpath PVC
 holds the Bridge login, GPG and `pass` state, encrypted mail cache and local
@@ -24,19 +25,19 @@ and the app does not configure backups. Bridge protocol logging is off.
 
 ## First login
 
-Without `/data/.configured`, the Bridge container waits. The proxy can still
-start and the pod can become Ready: readiness tests the MCP listener. Calls
-cannot return mail until Bridge is running and the generated IMAP credentials
-are synced into the proxy. Hermes does not wait for enrollment to start.
+Without `/data/.configured`, the Bridge container waits. The pod can start
+before enrollment so an operator can open the Bridge CLI. The MCP endpoint
+starts after the generated IMAP credentials and bearer token are synced.
 
 Before adding the Bitwarden fields, wait for the initial ExternalSecret sync:
 
 ```sh
 kubectl -n llm-private wait --for=condition=Ready externalsecret/proton-mail-bridge --timeout=2m
+kubectl -n llm wait --for=condition=Ready externalsecret/hermes-proton-mail --timeout=2m
 ```
 
-External Secrets creates the target Secret from the existing `hermes` item with
-empty defaults for the missing fields. Adding credentials later updates it.
+External Secrets creates the target Secrets from the existing `hermes` item with
+empty defaults for the missing fields. Adding credentials later updates them.
 
 1. Use a private, unrecorded operator terminal. Open a shell in the waiting
    container and initialize the keyring on a new PVC:
@@ -64,13 +65,14 @@ empty defaults for the missing fields. Adding credentials later updates it.
 4. Put the IMAP username and generated password directly in the trusted
    Bitwarden `hermes` item as `PROTON_MAIL_BRIDGE_USERNAME` and
    `PROTON_MAIL_BRIDGE_PASSWORD`. Do not put the Proton account password there.
-   Save the fields after creating the marker so a Reloader restart cannot interrupt
-   enrollment. External Secrets syncs the fields to `proton-mail-bridge` on its
-   15-minute interval. Reloader replaces the pod when the Secret is updated.
-   If you added the fields before the Secret first existed, Reloader does not
-   restart the pod on creation. After the first sync succeeds, run
-   `kubectl -n llm-private rollout restart deployment/proton-mail` to load the
-   credentials. Wait for the replacement to become Ready before testing from Bot Chat.
+   In the same item, generate a random 32-character `PROTON_MAIL_MCP_TOKEN` for
+   Hermes to authenticate to the MCP endpoint. Save after creating the marker so
+   a restart cannot interrupt enrollment. External Secrets syncs within 15
+   minutes and Reloader restarts the workloads when the Secrets change.
+   If the values were set before the Secrets first existed, Reloader does not
+   restart workloads on Secret creation. After the first sync, run
+   `kubectl -n llm-private rollout restart deployment/proton-mail` and
+   `kubectl -n llm rollout restart statefulset/hermes-private`.
 
 ## Resume or change a login
 

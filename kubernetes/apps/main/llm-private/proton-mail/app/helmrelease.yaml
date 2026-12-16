@@ -32,33 +32,6 @@ spec:
         replicas: 1
         annotations:
           secret.reloader.stakater.com/reload: proton-mail-bridge
-        initContainers:
-          lumo:
-            image:
-              repository: docker.io/curlimages/curl
-              tag: 8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
-            command:
-              - /bin/sh
-              - -ec
-              - |
-                cd /opt/lumo
-                curl -fsSL --proto '=https' --proto-redir '=https' -o lumo.tar.gz \
-                  https://lumo.protondownload.com/code/0.6.9/lumo-x86_64-unknown-linux-musl.tar.gz
-                echo '46c06f128dc8967bb27f9bc06ac9eda44b767815bdae1ab62212a836c6c7df21  lumo.tar.gz' | sha256sum -c -
-                rm -f lumo
-                tar -xzf lumo.tar.gz lumo
-                chmod 0555 lumo
-                rm lumo.tar.gz
-            securityContext: &restricted
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: [ALL] }
-            resources:
-              requests:
-                cpu: 50m
-                memory: 32Mi
-              limits:
-                memory: 128Mi
         containers:
           bridge:
             image:
@@ -88,7 +61,9 @@ spec:
                   while [ -f /data/.configured ]; do sleep 2; done
                 done
             securityContext:
-              <<: *restricted
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
               runAsUser: 99
               runAsGroup: 99
             resources:
@@ -97,38 +72,38 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 1Gi
-          proxy:
+          mcp:
             image:
-              repository: ghcr.io/sparfenyuk/mcp-proxy
-              tag: v0.15.2@sha256:814ab372fdb57c0055b59227f26dfbde9c086b619c937ddf4f3b9337c86b4a89
-            args:
-              - --host=0.0.0.0
-              - --port=8080
-              - --allowed-host=proton-mail.llm-private.svc.cluster.local:8080
-              - --pass-environment
-              - --stateless
-              - --
-              - /opt/lumo/lumo
-              - mcp
-              - serve
-              - proton-mail
+              repository: ghcr.io/edmundlimboen/imap-mcp
+              # This revision requires STARTTLS before authenticating; 0.2.0 only tries it opportunistically.
+              tag: 6c3878efbfd9f298b83f07f7a3fe9d24124a326a@sha256:3215f049447f50b2e0ab5dc7aa75c7330c7c721c2427c693bd006da7780c658a
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                if [ -z "$IMAP_PROTON_USER" ] || [ -z "$IMAP_PROTON_PASS" ] || [ -z "$MCP_BEARER_TOKEN" ]; then
+                  echo 'Mail MCP waiting for enrollment credentials.'
+                  exec tail -f /dev/null
+                fi
+                exec node /app/dist/index.js
             env:
-              BRIDGE_IMAP_PORT: "1143"
-              BRIDGE_IMAP_SECURITY: starttls
-              # Lumo only dials loopback. Nothing listens on port 1.
-              BRIDGE_SMTP_PORT: "1"
+              PORT: &port 8080
+              IMAP_ACCOUNTS: proton
+              IMAP_PROTON_HOST: "127.0.0.1"
+              IMAP_PROTON_PORT: "1143"
+              # Traffic stays on pod loopback; Bridge presents a self-signed STARTTLS certificate.
+              IMAP_PROTON_TLS: "false"
+              IMAP_TLS_INSECURE: "true"
+              IMAP_READ_ONLY: "true"
+              SMTP_ENABLED: "false"
             envFrom:
               - secretRef:
                   name: proton-mail-bridge
                   optional: true
-            probes:
-              readiness:
-                enabled: true
-                custom: true
-                spec:
-                  tcpSocket:
-                    port: &port 8080
-            securityContext: *restricted
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
             resources:
               requests:
                 cpu: 50m
@@ -157,19 +132,10 @@ spec:
           proton-mail:
             bridge:
               - path: /tmp
-      proxy-tmp:
+      mcp-tmp:
         type: emptyDir
         sizeLimit: 64Mi
         advancedMounts:
           proton-mail:
-            proxy:
+            mcp:
               - path: /tmp
-      lumo:
-        type: emptyDir
-        advancedMounts:
-          proton-mail:
-            lumo:
-              - path: /opt/lumo
-            proxy:
-              - path: /opt/lumo
-                readOnly: true

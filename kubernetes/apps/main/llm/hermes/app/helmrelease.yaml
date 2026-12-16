@@ -120,6 +120,9 @@ spec:
               - secretRef:
                   name: hermes-webhook
                   optional: true
+              - secretRef:
+                  name: hermes-proton-mail
+                  optional: true
             resources:
               requests:
                 cpu: 50m

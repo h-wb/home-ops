@@ -202,8 +202,8 @@ could have changed something is not replayed but reported as uncertain.
 ## Proton Mail
 
 Private Hermes Bot Chat connects directly to the [Proton Mail MCP service](../../llm-private/proton-mail/README.md).
-Only `list_messages`, `search_messages` and `read_message` are registered. Mail
-returned by the tools reaches the private chat's model. The MCP server is outside
+It can find the configured account alias, then list, search and read messages.
+Mail returned by the tools reaches the private chat's model. The MCP server is outside
 the ToolHive catalog and is excluded from Paseo (ACP) sessions.
 
 Follow the [Bridge login guide](../../llm-private/proton-mail/README.md#first-login)

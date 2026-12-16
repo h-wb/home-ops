@@ -511,8 +511,16 @@ class HermesIsPrivateOnly(unittest.TestCase):
     def test_proton_mail_allows_only_private_hermes_read_tools(self):
         server = self.docs_config()["mcp_servers"]["proton-mail"]
         self.assertEqual("http://proton-mail.llm-private.svc.cluster.local:8080/mcp", server["url"])
-        self.assertEqual({"list_messages", "search_messages", "read_message"}, set(server["tools"]["include"]))
+        self.assertEqual({"list_accounts", "list_messages", "search", "read_message"}, set(server["tools"]["include"]))
+        self.assertEqual("Bearer $${PROTON_MAIL_MCP_TOKEN}", server["headers"]["Authorization"])
         docs = build(f"{APPS}/llm-private/proton-mail/app")
+        [release] = [d["spec"] for d in docs if d["kind"] == "HelmRelease"]
+        controller = release["values"]["controllers"]["proton-mail"]
+        self.assertNotIn("initContainers", controller)
+        env = controller["containers"]["mcp"]["env"]
+        self.assertEqual("true", env["IMAP_READ_ONLY"])
+        self.assertEqual("false", env["SMTP_ENABLED"])
+        self.assertEqual("127.0.0.1", env["IMAP_PROTON_HOST"])
         [policy] = [d["spec"] for d in docs if d["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual([{"fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "llm",
                                                              "app.kubernetes.io/name": "hermes-private",
