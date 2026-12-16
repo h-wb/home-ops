@@ -275,6 +275,9 @@ mcp_servers:
         - vault_inbox_create_note
         - karakeep_create-bookmark
         - karakeep_create_bookmark
+        - paperless_ask_paperless_ai
+        - paperless_download_document
+        - paperless_run_saved_view
         # The location-review pass and its plan-token fixes. Merging, editing places,
         # linking points and undoing a regeneration still ask. The gateway spells the
         # server dawarich-ops; Hermes may spell it dawarich_ops, so both are listed.
