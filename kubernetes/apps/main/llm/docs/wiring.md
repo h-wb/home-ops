@@ -115,7 +115,8 @@ flowchart LR
   general. Saving a link runs without asking; edits, tags and deletes ask. A saved
   reel is transcribed and tagged by the same flow as one shared from the phone
   ([Karakeep](../../default/karakeep/README.md)).
-- Paperless (`mcp-servers/paperless`) is read-only and available on the private and assistant gateways.
+- Paperless (`mcp-servers/paperless`) is available on the private and assistant gateways.
+  It can update documents, create tags and make bulk edits with the API token's permissions.
 - OpenTodo (in `llm-private`) holds the assistant's tasks, habits, tracked time and
   calendars, in place of TickTick. It is on the private and assistant gateways, not general.
   Its tools are read-only unless the token in `toolhive-opentodo` has the `agent` scope
