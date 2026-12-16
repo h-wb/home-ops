@@ -1,0 +1,34 @@
+---
+# Firecrawl's official MCP server, on the self-hosted Firecrawl (../../../firecrawl/): page
+# text for the assistant while Hermes's own web_extract fails there. firecrawl-py sends
+# storeInCache and maxAge, which the self-hosted schema rejects (firecrawl#6133); this server
+# uses the JS SDK and retries without maxAge. Private gateways only (assistant-gateway.yaml
+# registers scrape, map and search).
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServer
+metadata:
+  name: firecrawl
+spec:
+  image: ghcr.io/firecrawl/firecrawl-mcp-server:v3.43.1@sha256:c94e6dace987d8f8787c528a40c7025d6af796d5679d532fb4ad1059dac61a0c
+  transport: stdio
+  proxyMode: streamable-http
+  proxyPort: 8080
+  env:
+    # No key: the server runs with USE_DB_AUTHENTICATION=false and admits this pod only.
+    - name: FIRECRAWL_API_URL
+      value: http://firecrawl-api.llm.svc.cluster.local:3002
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      memory: 384Mi
+  podTemplateSpec:
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault

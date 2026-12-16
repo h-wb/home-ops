@@ -29,6 +29,12 @@ spec:
           filter:
             - get_file_contents
             - search_code
+        # Reading pages only; crawl, extract and agent are left out.
+        - workload: firecrawl
+          filter:
+            - firecrawl_scrape
+            - firecrawl_map
+            - firecrawl_search
         - workload: homeassistant
           overrides:
             ha_manage_backup:

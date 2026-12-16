@@ -245,6 +245,9 @@ mcp_servers:
         - "*_search_*"
         - "*_search-*"
         - "vault-ro_*"
+        - firecrawl_firecrawl_scrape
+        - firecrawl_firecrawl_map
+        - firecrawl_firecrawl_search
         - "vault_ro_*"
         # Adds or logs; nothing existing is lost. Trashing, editing notes, projects,
         # labels, sections, events and time entries still ask.
