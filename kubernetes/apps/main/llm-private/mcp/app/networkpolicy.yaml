@@ -103,6 +103,7 @@ spec:
                     talos,
                     video-analyzer,
                     karakeep,
+                    paperless,
                     firecrawl,
                   ]
       ports:

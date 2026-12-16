@@ -32,7 +32,6 @@ spec:
     substitute:
       APP: litellm
       NAMESPACE: llm
-      LMSTUDIO_URL: http://192.168.27.65:1234/v1
       CNPG_REPLICAS: "2"
       CNPG_SIZE: 2Gi
   prune: true

@@ -115,6 +115,7 @@ flowchart LR
   general. Saving a link runs without asking; edits, tags and deletes ask. A saved
   reel is transcribed and tagged by the same flow as one shared from the phone
   ([Karakeep](../../default/karakeep/README.md)).
+- Paperless (`mcp-servers/paperless`) is read-only and available on the private and assistant gateways.
 - OpenTodo (in `llm-private`) holds the assistant's tasks, habits, tracked time and
   calendars, in place of TickTick. It is on the private and assistant gateways, not general.
   Its tools are read-only unless the token in `toolhive-opentodo` has the `agent` scope
@@ -273,15 +274,15 @@ flowchart LR
 
 Not agents, but they hold a model gateway key too.
 
-| Service                       | Models on its key                      |
-| ----------------------------- | -------------------------------------- |
-| Both memory stores            | In-cluster embeddings                  |
-| Both tool gateways            | In-cluster embeddings, for tool search |
-| Paperless                     | Local models, in-cluster embeddings    |
-| Paperless GPT (OCR helper)    | Local models                           |
-| Karakeep                      | ChatGPT, in-cluster embeddings         |
-| Kritika (pull request review) | ChatGPT, embeddings                    |
-| Lingarr                       | ChatGPT                                |
+| Service                       | Models on its key                            |
+| ----------------------------- | -------------------------------------------- |
+| Both memory stores            | In-cluster embeddings                        |
+| Both tool gateways            | In-cluster embeddings, for tool search       |
+| Paperless                     | OpenCode Go (GLM 5.3), in-cluster embeddings |
+| Paperless GPT (OCR helper)    | OpenCode Go (Kimi K3.1 Pro)                  |
+| Karakeep                      | ChatGPT, in-cluster embeddings               |
+| Kritika (pull request review) | ChatGPT, embeddings                          |
+| Lingarr                       | ChatGPT                                      |
 
 ## Differs from the design
 

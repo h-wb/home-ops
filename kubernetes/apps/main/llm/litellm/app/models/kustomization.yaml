@@ -5,7 +5,6 @@ kind: Kustomization
 resources:
   - ./chatgpt.yaml
   - ./embed.yaml
-  - ./local.yaml
   - ./mistral.yaml
   - ./opencode.yaml
   - ./subscriptions.yaml

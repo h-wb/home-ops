@@ -1,6 +1,5 @@
 ---
-# Key for paperless-ngx's own AI features (suggestions + RAG chat), separate from
-# the paperless-gpt key so the two consumers are tracked and scoped independently.
+# Scope native AI and embeddings separately from the OCR helper.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMVirtualKey
 metadata:
@@ -11,5 +10,5 @@ spec:
   secretName: litellm-key-paperless
   secretKey: api-key
   models:
-    - local
+    - paperless/glm-5.3
     - embed

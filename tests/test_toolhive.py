@@ -22,7 +22,7 @@ SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
 SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
 TEMPORARY_TOOLS = {"dawarich-ops", "metabase"}
-PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "vault-inbox", "vault-ro"}
+PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless", "vault-inbox", "vault-ro"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -191,7 +191,7 @@ class ToolHiveScopes(unittest.TestCase):
         for name in ("vault-inbox", "vault-ro"):
             server = self.resource("MCPServer", name, vault)
             endpoints[name] = (f"mcp-{name}-proxy.default", server["spec"]["proxyPort"], "/mcp")
-        for name in SHARED_PROXIES | {"firecrawl", "karakeep"}:
+        for name in SHARED_PROXIES | {"firecrawl", "karakeep", "paperless"}:
             server = yaml_of(ROOT / SERVERS / name / "mcpserver.yaml")
             self.assertEqual(name, server["metadata"]["name"])
             self.assertNotIn("groupRef", server["spec"])

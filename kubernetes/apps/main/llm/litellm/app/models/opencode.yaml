@@ -68,3 +68,51 @@ spec:
     mode: chat
     supportsVision: true
     supportsFunctionCalling: true
+---
+# Paperless clients cannot send the session header OpenCode Go requires.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: paperless-glm-5-3
+spec:
+  modelName: paperless/glm-5.3
+  proxyRef: litellm
+  params:
+    model: openai/glm-5.3
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+        x-opencode-session: paperless
+  info:
+    mode: chat
+    supportsVision: false
+    supportsFunctionCalling: true
+---
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: paperless-kimi-k3-1-pro
+spec:
+  modelName: paperless/kimi-k3.1-pro
+  proxyRef: litellm
+  params:
+    model: openai/kimi-k3.1-pro
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+        x-opencode-session: paperless-gpt
+      # Cap runaway transcriptions; OCR needs little reasoning.
+      max_tokens: 4096
+      reasoning_effort: low
+  info:
+    mode: chat
+    supportsVision: true
+    supportsFunctionCalling: true
