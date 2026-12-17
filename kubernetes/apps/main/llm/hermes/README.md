@@ -60,6 +60,14 @@ flowchart LR
   (`OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`) and its user agent are in
   `litellm/app/models/opencode.yaml`. Without the header Go refuses every call and the
   fallback fails the same way, so check LiteLLM's logs after a change.
+- **Rotate the Go key.** Create the replacement in the OpenCode Go console with
+  **Models: Request**, then replace `OPENCODE_GO_API_KEY` in the Bitwarden item
+  `litellm`. Wait for the `litellm-secret` ExternalSecret to refresh (up to 15
+  minutes). LiteLLM pods read the key at startup, and the operator does not roll
+  them for this same-namespace secret. It also undoes `kubectl rollout restart`.
+  Run `kubectl -n llm delete pod <litellm-pod>` for each old pod, one at a time,
+  waiting for its replacement to be Ready before deleting the next. Send a test
+  request through the Go model and check LiteLLM's logs for upstream auth errors.
 - **Models.** `opencode-go/glm-5.3` everywhere, the routines included (they run in the Bot Chat, on its model).
   Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
   Kimi K3.1 Pro is the fallback and reads images.
