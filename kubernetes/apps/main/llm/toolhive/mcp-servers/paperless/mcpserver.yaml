@@ -4,7 +4,7 @@ kind: MCPServer
 metadata:
   name: paperless
 spec:
-  image: ghcr.io/gardenbaum/mcp-server-paperless:0.6.0@sha256:7f049c978bb143057b772e1ba3e5f7ee2b97a79eb0960bd2a1b513d5a1727d5b
+  image: ghcr.io/gardenbaum/mcp-server-paperless:0.6.1@sha256:fd8cd093a00162bc12557ff9c17cb56e02982c8be0dcec1b5053c2c95ead9b64
   transport: stdio
   proxyMode: streamable-http
   proxyPort: 8080
