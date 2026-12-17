@@ -21,9 +21,9 @@ PLAYWRIGHT = f"{APPS}/llm/playwright"
 SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
 SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
-TEMPORARY_TOOLS = {"dawarich-ops", "metabase"}
+TEMPORARY_TOOLS = {"dawarich-ops"}
 PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless",
-                "proton-mail", "vault-inbox", "vault-ro"}
+                 "metabase", "proton-mail", "vault-inbox", "vault-ro"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -163,7 +163,7 @@ class ToolHiveScopes(unittest.TestCase):
                                           if d["kind"] == "MCPServerEntry"})
         secrets = {d["metadata"]["name"] for d in self.shared if d["kind"] in {"ExternalSecret", "Secret"}}
         self.assertEqual({"mcp-api-keys", "toolhive-n8n", "toolhive-anki", "toolhive-opentodo-build",
-                          "toolhive-dawarich", "toolhive-metabase"}, secrets)
+                           "toolhive-dawarich"}, secrets)
         self.assertEqual(["mcp"], [d["metadata"]["name"] for d in self.shared if d["kind"] == "LiteLLMVirtualKey"])
 
     def test_private_catalogue_resolves_backends_and_header_secrets(self):

@@ -1,7 +1,5 @@
 ---
-# TEMPORARY (2026-12): private-tier data on the shared gateway, each until its
-# job is done (Dawarich day fixes; usage report, HOMEL-208). Removing one: its
-# entry and secret here, and its line in tests/test_toolhive.py.
+# TEMPORARY (2026-12): private-tier data on the shared gateway for Dawarich day fixes.
 apiVersion: toolhive.stacklok.dev/v1beta1
 kind: MCPServerEntry
 metadata:
@@ -15,23 +13,6 @@ spec:
       - headerName: Authorization
         valueSecretRef:
           name: toolhive-dawarich
-          key: authorization
-  groupRef:
-    name: tools
----
-apiVersion: toolhive.stacklok.dev/v1beta1
-kind: MCPServerEntry
-metadata:
-  name: metabase
-spec:
-  remoteUrl: http://metabase.automation.svc.cluster.local:3000/api/metabase-mcp
-  transport: streamable-http
-  allowPrivateEndpoint: true
-  headerForward:
-    addHeadersFromSecret:
-      - headerName: Authorization
-        valueSecretRef:
-          name: toolhive-metabase
           key: authorization
   groupRef:
     name: tools
@@ -52,26 +33,6 @@ spec:
       engineVersion: v2
       data:
         authorization: "Bearer {{ .DAWARICH_API_KEY }}"
-  dataFrom:
-    - extract:
-        key: toolhive
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/externalsecret_v1.json
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: &name toolhive-metabase
-spec:
-  secretStoreRef:
-    name: bitwarden-secrets-manager
-    kind: ClusterSecretStore
-  refreshInterval: 15m
-  target:
-    name: *name
-    template:
-      engineVersion: v2
-      data:
-        authorization: "Bearer {{ .METABASE_MCP_TOKEN }}"
   dataFrom:
     - extract:
         key: toolhive
