@@ -22,7 +22,7 @@ secrets:
 
 services:
   doco-cd:
-    image: ghcr.io/kimdre/doco-cd:0.141.1
+    image: ghcr.io/kimdre/doco-cd:0.142.0
     container_name: doco-cd
     restart: unless-stopped
     environment:
