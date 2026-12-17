@@ -17,6 +17,10 @@ resources:
   - ./tools.yaml
   - ./virtualkey.yaml
 patches:
+  - path: ./opentodo-tool-filter.yaml
+    target:
+      kind: VirtualMCPServer
+      name: assistant|mcp
   - target:
       kind: Dragonfly
     patch: |

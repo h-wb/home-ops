@@ -256,8 +256,8 @@ mcp_servers:
         # Read-only mail; the gateway registers only the read tools.
         - "proton-mail_*"
         - "proton_mail_*"
-        # Adds or logs; nothing existing is lost. Trashing, editing notes, projects,
-        # labels, sections, events and time entries still ask.
+        # Everyday task, note and time tools. Editing existing notes, projects,
+        # labels, sections, events and time entries still asks.
         - opentodo_create_tasks
         - opentodo_update_tasks
         - opentodo_schedule_tasks
@@ -273,7 +273,6 @@ mcp_servers:
         - opentodo_log_time
         - opentodo_start_timer
         - opentodo_stop_timer
-        - opentodo_run_routine
         - vault-inbox_create_note
         - vault_inbox_create_note
         - karakeep_create-bookmark

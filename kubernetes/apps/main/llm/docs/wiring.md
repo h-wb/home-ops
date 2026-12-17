@@ -120,7 +120,10 @@ flowchart LR
 - OpenTodo (in `llm-private`) holds the assistant's tasks, habits, tracked time and
   calendars, in place of TickTick. It is on the private and assistant gateways, not general.
   Its tools are read-only unless the token in `toolhive-opentodo` has the `agent` scope
-  ([OpenTodo](../../default/opentodo/README.md)).
+  ([OpenTodo](../../default/opentodo/README.md)). Both gateways allowlist tools for the
+  owner's account. Trashing, archiving, removing reminders, converting a note into a task
+  (which trashes the note), and changing or running OpenTodo routines are done in the app.
+  Routines can trash tasks or notes as the owner. Hermes's own scheduled routines still run.
 - AirTrail is on the private and assistant gateways in `llm-private`.
   Its key has full access, so logging, editing or deleting a flight asks like any write.
 - Proton Mail is exposed only by the assistant gateway. ToolHive proxies `imap-mcp` in

@@ -241,6 +241,22 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertNotIn("tools", self.gateway("mcp", self.shared)["spec"]["config"].get("aggregation", {}))
         self.assertNotIn("backends", self.gateway("mcp", self.shared)["spec"]["outgoingAuth"])
 
+    def test_the_owners_opentodo_blocks_removal_tools(self):
+        removing = {"trash_tasks", "trash_note", "trash_routine", "archive_projects",
+                    "remove_reminders", "note_to_task", "create_routine", "update_routine",
+                    "set_routine_enabled", "run_routine"}
+        hermes = yaml_of(ROOT / APPS / "llm/hermes/app/config.yaml")
+        trusted = hermes["mcp_servers"]["tools"]["tools"]["include"]
+        needed = {name.removeprefix("opentodo_") for name in trusted if name.startswith("opentodo_")}
+        needed.update({"list_tasks", "list_calendar_events", "get_routine"})
+        for gateway in ("assistant", "mcp"):
+            with self.subTest(gateway=gateway):
+                tools = self.gateway(gateway, self.private)["spec"]["config"]["aggregation"]["tools"]
+                [opentodo] = [tool for tool in tools if tool["workload"] == "opentodo"]
+                allowed = set(opentodo["filter"])
+                self.assertLessEqual(needed, allowed)
+                self.assertFalse(allowed & removing)
+
     def test_mail_is_read_only_and_reaches_the_assistant_only(self):
         reads = ["get_message", "get_attachments", "list_mailboxes", "list_messages", "get_server_info"]
         tools = self.gateway("assistant", self.private)["spec"]["config"]["aggregation"]["tools"]
@@ -305,10 +321,10 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertFalse([t for t in free if "ticktick" in t])
         for write in ["create_tasks", "update_tasks", "schedule_tasks", "move_tasks", "complete_tasks",
                       "reopen_tasks", "add_comment", "set_today_focus", "log_habit", "add_reminders",
-                      "run_routine", "start_timer", "create_note", "append_to_note"]:
+                      "start_timer", "create_note", "append_to_note"]:
             self.assertIn(f"opentodo_{write}", free)
-        # Losing or overwriting something still asks.
-        for risky in ["trash_tasks", "trash_note", "note_to_task", "update_note", "archive_projects",
+        # Tools that remove or overwrite data are never trusted to run freely.
+        for risky in ["trash_tasks", "trash_note", "note_to_task", "update_note", "archive_projects", "run_routine",
                       "update_calendar_event", "update_time_entries"]:
             self.assertFalse([p for p in free if fnmatch.fnmatchcase(f"opentodo_{risky}", p)], risky)
 
