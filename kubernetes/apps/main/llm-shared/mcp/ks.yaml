@@ -19,8 +19,6 @@ spec:
       namespace: llm
     - name: toolhive-config
       namespace: llm
-    - name: metabase
-      namespace: automation
     - name: n8n
       namespace: automation
     - name: dawarich-ops
