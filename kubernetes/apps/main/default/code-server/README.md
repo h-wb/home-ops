@@ -4,15 +4,7 @@ summary: Browser and private SSH access to the shared code-server workspace.
 
 # Code Server
 
-Browser access uses the existing Envoy HTTPS route and Kanidm admin sign-in.
-SSH is separate: on the home LAN or connected to the router's WireGuard VPN,
-connect as `coder` on port `2222` at the LAN address of the
-`default/code-server-ssh` Service. The SSH container shares `/home/coder`
-with the editor; both see the same repositories.
-
-The SSH Service has no Gateway route or NodePort. The Service and pod ingress
-rules allow only private and shared IPv4 source ranges to port `2222`; do not
-forward that port on the router. The SSH server accepts public keys only and
-disables forwarding.
-To replace a client key, update `authorized_keys` in the encrypted
-`app/ssh-secret.sops.yaml` without changing the SSH host key.
+- Browser: the HTTPS route, behind Kanidm `admins` sign-in.
+- SSH: `coder@code-server-ssh.${SECRET_DOMAIN}`, port `2222`, from the home LAN or the router's WireGuard VPN only. Public keys only, no forwarding. Do not forward the port on the router.
+- The SSH sidecar shares `/home/coder` with the editor but not its environment secret.
+- Client key: `authorized_keys` in `app/helmrelease.yaml`. Host key: the `SSH_HOST_ED25519_KEY` field of the `code-server` Bitwarden item.

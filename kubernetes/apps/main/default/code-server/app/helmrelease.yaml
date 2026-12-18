@@ -17,6 +17,8 @@ spec:
     defaultPodOptions:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      labels:
+        ingress.home.arpa/envoy-external: allow
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -58,7 +60,7 @@ spec:
               - -ec
               - |
                 install -d -m 0700 /ssh-runtime/keys
-                install -m 0600 /ssh-secret/authorized_keys /ssh-runtime/keys/authorized_keys
+                install -m 0600 /ssh-config/authorized_keys /ssh-runtime/keys/authorized_keys
                 install -m 0600 /ssh-secret/ssh_host_ed25519_key /ssh-runtime/keys/ssh_host_ed25519_key
             resources:
               requests:
@@ -91,6 +93,10 @@ spec:
             image:
               repository: ghcr.io/h-wb/code-server-ssh
               tag: 4.151.0
+            # sshd resets a session's env: give it the editor's PATH and TZ.
+            args:
+              - -o
+              - SetEnv=PATH=/opt/mise/usr/local/bin:/home/coder/.local/share/mise/shims:/home/coder/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TZ=Europe/Paris
             env: *env
             securityContext:
               allowPrivilegeEscalation: false
@@ -112,6 +118,9 @@ spec:
       ssh:
         controller: *app
         type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: 192.168.1.208
+          external-dns.alpha.kubernetes.io/hostname: "code-server-ssh.${SECRET_DOMAIN}"
         allocateLoadBalancerNodePorts: false
         # Cilium L2 announcements require Cluster; DSR preserves the source IP.
         externalTrafficPolicy: Cluster
@@ -123,6 +132,12 @@ spec:
         ports:
           ssh:
             port: 2222
+    configMaps:
+      ssh:
+        forceRename: code-server-ssh
+        data:
+          authorized_keys: |
+            ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII0k8ob3LetGDpynt3wCXs1S3nr7eWqbdSbm4HEhz8Q+ coder@code-server-6dbdf4cbd9-8hnj5
     route:
       app:
         annotations:
@@ -163,9 +178,17 @@ spec:
             bootstrap:
               - path: /opt/dotfiles
                 readOnly: true
+      ssh-config:
+        type: configMap
+        identifier: ssh
+        advancedMounts:
+          code-server:
+            ssh-keys:
+              - path: /ssh-config
+                readOnly: true
       ssh-secret:
         type: secret
-        name: code-server-ssh
+        name: code-server-ssh-secret
         defaultMode: 0440
         advancedMounts:
           code-server:
