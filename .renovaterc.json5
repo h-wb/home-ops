@@ -105,7 +105,7 @@
       automerge: true,
       automergeType: "pr",
       matchUpdateTypes: ["minor", "patch", "digest"],
-      minimumReleaseAge: "3 days",
+      minimumReleaseAge: "7 days",
       ignoreTests: false,
     },
     {
@@ -133,6 +133,7 @@
       automerge: true,
       automergeType: "pr",
       matchUpdateTypes: ["minor", "patch"],
+      minimumReleaseAge: "7 days",
       ignoreTests: false,
     },
     // --- Gates: override the global automerge:true. Kept last so they win. ---
