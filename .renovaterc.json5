@@ -133,6 +133,7 @@
       automerge: true,
       automergeType: "pr",
       matchUpdateTypes: ["minor", "patch"],
+      minimumReleaseAge: "3 days",
       ignoreTests: false,
     },
     // --- Gates: override the global automerge:true. Kept last so they win. ---
@@ -234,6 +235,15 @@
         commitMessageTopic: "{{{groupName}}} group",
       },
       minimumGroupSize: 2,
+    },
+    {
+      description: "Mise Tools Group",
+      groupName: "mise tools",
+      groupSlug: "mise-tools",
+      matchManagers: ["mise"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
     },
     {
       description: "Kubernetes Group",
