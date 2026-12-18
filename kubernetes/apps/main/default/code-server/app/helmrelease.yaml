@@ -117,12 +117,6 @@ spec:
         ports:
           ssh:
             port: 2222
-    configMaps:
-      ssh:
-        forceRename: code-server-ssh
-        data:
-          authorized_keys: |
-            ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII0k8ob3LetGDpynt3wCXs1S3nr7eWqbdSbm4HEhz8Q+ coder@code-server-6dbdf4cbd9-8hnj5
     route:
       app:
         annotations:
@@ -163,11 +157,17 @@ spec:
             bootstrap:
               - path: /opt/dotfiles
                 readOnly: true
-      ssh-config:
-        type: configMap
-        identifier: ssh
+      # Single files: sshd's StrictModes rejects the volume's world-writable folder.
+      ssh-keys:
+        type: secret
+        name: code-server-ssh
+        defaultMode: 0440
         advancedMounts:
           code-server:
             ssh:
-              - path: /etc/code-server-ssh
+              - path: /run/code-server-ssh/ssh_host_ed25519_key
+                subPath: ssh_host_ed25519_key
+                readOnly: true
+              - path: /run/code-server-ssh/authorized_keys
+                subPath: authorized_keys
                 readOnly: true
