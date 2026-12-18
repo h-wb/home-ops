@@ -256,13 +256,12 @@ class PaseoRendering(unittest.TestCase):
         return granted
 
     def test_general_mounts_a_fresh_bot_tintin_installation_token(self):
-        # The generator's permission map stays narrow and never holds workflows.
+        # The generator's permission map stays narrow; workflows since #5445.
         generator = self.resource("general", "GithubAccessToken", "bot-tintin")["spec"]
         permissions = generator["permissions"]
-        self.assertNotIn("workflows", permissions)
         self.assertLessEqual(set(permissions.values()), {"read", "write"})
-        self.assertEqual({"contents": "write", "pull_requests": "write", "issues": "write"},
-                         {key: permissions[key] for key in ("contents", "pull_requests", "issues")})
+        self.assertEqual({"contents": "write", "pull_requests": "write", "issues": "write", "workflows": "write"},
+                         {key: permissions[key] for key in ("contents", "pull_requests", "issues", "workflows")})
         # Installation tokens live 1h: the ExternalSecret must refresh under that.
         token = self.resource("general", "ExternalSecret", "bot-tintin-token")["spec"]
         self.assertEqual("bot-tintin-token", token["target"]["name"])

@@ -41,12 +41,12 @@ spec:
       secretRef:
         name: bot-tintin
         key: PRIVATE_KEY
-  # The explicit permission map keeps minted tokens narrow even if the app is
-  # later granted more (and never workflows: home-ops runs its own runner on PRs).
+  # Explicit map: tokens stay narrow even if the app is granted more.
   permissions:
     contents: write
     pull_requests: write
     issues: write
+    workflows: write
     actions: read
     checks: read
     statuses: read
