@@ -5,37 +5,44 @@ The pod Hermes's terminal and file tools run in, over SSH (`terminal.backend: ss
 scratch disk and no internet egress. If a crafted email tricks Hermes into running a
 command, the command lands here, not in the assistant's pod.
 
-- Image: `linuxserver/openssh-server` (pinned by digest), user `abc` (uid 1000, kept by
-  `USER_NAME: abc`; the image would rename it), port 2222, password auth off.
-- Keys: the host key is a read-only secret mount at `/config/ssh_host_keys`; the image only
-  generates host keys when that directory is absent. `authorized_keys` is a read-only file
-  mount holding exactly the assistant's public key, so a rotated key stops working at once
-  and a sandboxed command cannot add its own. Reloader restarts the pod when the Secret
-  changes, because a file mount does not refresh.
-- sshd runs as `abc`, so every sandboxed command can read the host private key. That only
-  matters if the key leaves the pod, and the pod has no egress.
+- Image: `ghcr.io/h-wb/hermes-sandbox`, built from
+  [h-wb/containers](https://github.com/h-wb/containers/tree/main/apps/hermes-sandbox):
+  Debian slim with python3, git, jq and ripgrep. sshd runs as `agent` (uid 1000) on 2222,
+  never root, so it can only log in as that one user; key auth only, no forwarding. The
+  root filesystem is read-only; `/home/agent` (a 2Gi local disk) and `/tmp` are writable.
+- Keys: the host key and `authorized_keys` (exactly the assistant's public key) are a
+  read-only secret mount at `/etc/hermes-sandbox/ssh`, so a sandboxed command cannot add
+  its own key. Reloader restarts the pod when the Secret changes, because sshd loads its
+  host key once. sshd runs as `agent`, so every sandboxed command can read the host private
+  key; that only matters if the key leaves the pod, and the pod has no egress.
 - Network: ingress only from the private assistant pod on 2222; no egress at all, not even
-  DNS, which a script could use to send files out in lookups. Tool calls made from scripts
-  inside the sandbox ride the SSH channel back to Hermes, which still asks for approval.
+  DNS, which a script could use to send files out in lookups. Hermes's `code_execution` stays
+  off, because its scripts could call `web_extract` back through Hermes and send data out.
 - Files: Hermes pushes its skills, its media and attachment cache into `~/.hermes` here
   before commands run. It never pulls them back (`terminal.sync_back_max_bytes: 0` in
-  Hermes), so a change made here cannot reach Hermes's own skills.
+  Hermes), so a change made here cannot reach Hermes's own skills. It still downloads the
+  whole tree on teardown before discarding it, so the disk stays small.
 
 ## Credentials
 
 One Bitwarden Secrets Manager item, `hermes-sandbox`:
 
 ```
-ssh-keygen -t ed25519 -f hermes-sandbox-client   # PRIVATE_KEY, PUBLIC_KEY
-ssh-keygen -t ed25519 -f hermes-sandbox-host     # HOST_KEY, HOST_KEY_PUB
+ssh-keygen -t ed25519 -N '' -C hermes-sandbox -f hermes-sandbox-client
+ssh-keygen -t ed25519 -N '' -C hermes-sandbox-host -f hermes-sandbox-host
+jq -n --rawfile PRIVATE_KEY hermes-sandbox-client --rawfile PUBLIC_KEY hermes-sandbox-client.pub \
+  --rawfile HOST_KEY hermes-sandbox-host --rawfile HOST_KEY_PUB hermes-sandbox-host.pub \
+  '{$PRIVATE_KEY, $PUBLIC_KEY, $HOST_KEY, $HOST_KEY_PUB}'
+rm hermes-sandbox-client* hermes-sandbox-host*
 ```
 
-Store the private keys in the fields of the same names (multiline text is fine).
+No passphrase (`-N ''`): Hermes's ssh runs in batch mode. The item's value is the JSON from
+`jq`, which escapes the keys' line breaks.
 `app/externalsecret.yaml` maps them into the `hermes-sandbox-ssh` Secret; the sandbox pod
 mounts `PUBLIC_KEY` and the host key, the hermes pod mounts the client key and a
 `known_hosts` line built from `HOST_KEY_PUB`. Rotate `HOST_KEY` and `HOST_KEY_PUB` together.
 
 ## Limits
 
-`code_execution` stays disabled in Hermes for now: the image ships no python3, which
-sandbox scripts need. The terminal and file tools only need sshd, bash and scp.
+No egress means no `pip install` or downloads: a script gets the Python standard library
+and the tools in the image. Add a tool by changing the image in h-wb/containers.

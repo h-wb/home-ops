@@ -707,12 +707,13 @@ class HermesIsPrivateOnly(unittest.TestCase):
         # Everything that is a way out stays off; the shell itself is ON but runs over SSH in
         # the hermes-sandbox pod, with no environment passed through.
         off = set(config["agent"]["disabled_toolsets"])
+        # code_execution stays off: its scripts can call web_extract back through Hermes.
         self.assertLessEqual({"code_execution", "browser", "computer_use", "x_search"}, off)
         self.assertFalse({"terminal", "file"} & off)
         self.assertEqual({"backend": "ssh",
                           "ssh_host": "hermes-sandbox.llm.svc.cluster.local",
-                          "ssh_user": "abc", "ssh_port": 2222,
-                          "ssh_key": "/opt/data/.ssh/id_ed25519", "cwd": "/config",
+                          "ssh_user": "agent", "ssh_port": 2222,
+                          "ssh_key": "/opt/data/.ssh/id_ed25519", "cwd": "/home/agent",
                           "env_passthrough": [], "sync_back_max_bytes": 0}, config["terminal"])
         # Web search/extraction stay on, but only through the in-cluster backends (next test).
         self.assertFalse({"web", "search"} & off)
@@ -869,36 +870,29 @@ class HermesSandboxIsLockedDown(unittest.TestCase):
         # No egress at all: DNS lookups would be a way to send synced files out.
         self.assertEqual([], spec["egress"])
 
-    def test_host_key_is_a_direct_secret_mount_and_no_init_container(self):
+    def test_non_root_sshd_with_only_its_side_of_the_key(self):
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
         values = release["spec"]["values"]
         main = values["controllers"]["main"]
         app = main["containers"]["app"]
-        # Key auth only, no password, no sudo. The image renames its user unless USER_NAME is abc,
-        # the user Hermes logs in as.
-        self.assertEqual("false", app["env"]["PASSWORD_ACCESS"])
-        self.assertEqual("false", app["env"]["SUDO_ACCESS"])
+        self.assertEqual("ghcr.io/h-wb/hermes-sandbox", app["image"]["repository"])
+        self.assertNotIn("DIGEST_PENDING", app["image"]["tag"])
+        pod = values["defaultPodOptions"]["securityContext"]
+        self.assertEqual((True, 1000, 1000), (pod["runAsNonRoot"], pod["runAsUser"], pod["runAsGroup"]))
+        self.assertEqual({"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True,
+                          "capabilities": {"drop": ["ALL"]}}, app["securityContext"])
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
-        self.assertEqual(config["terminal"]["ssh_user"], app["env"]["USER_NAME"])
-        # The key arrives as a file, never via PUBLIC_KEY, which the image only appends.
-        self.assertNotIn("PUBLIC_KEY", app["env"])
-        authorized = values["persistence"]["authorized-keys"]
-        self.assertEqual([{"key": "PUBLIC_KEY", "path": "authorized_keys", "mode": 0o440}], authorized["items"])
-        self.assertEqual([{"path": "/config/.ssh/authorized_keys", "subPath": "authorized_keys", "readOnly": True}],
-                         authorized["advancedMounts"]["main"]["app"])
-        self.assertEqual("hermes-sandbox-ssh", main["annotations"]["secret.reloader.stakater.com/reload"])
-        # No seeding script: the host key is a read-only secret volume nested under /config.
-        # Only HOST_KEY/HOST_KEY_PUB are projected — never the assistant's client key.
+        self.assertEqual("agent", config["terminal"]["ssh_user"])
+        self.assertEqual([{"path": config["terminal"]["cwd"]}], values["persistence"]["home"]["globalMounts"])
+        # The image reads both files from /etc/hermes-sandbox/ssh; never the assistant's client key.
         self.assertNotIn("initContainers", main)
-        keys = values["persistence"]["host-keys"]
-        self.assertEqual("secret", keys["type"])
-        self.assertEqual("hermes-sandbox-ssh", keys["name"])
+        ssh = values["persistence"]["ssh"]
+        self.assertEqual(("secret", "hermes-sandbox-ssh"), (ssh["type"], ssh["name"]))
         self.assertEqual([{"key": "HOST_KEY", "path": "ssh_host_ed25519_key", "mode": 0o440},
-                          {"key": "HOST_KEY_PUB", "path": "ssh_host_ed25519_key.pub", "mode": 0o444}],
-                         keys["items"])
-        self.assertNotIn("PRIVATE_KEY", {i["key"] for i in keys["items"]})
-        self.assertEqual([{"path": "/config/ssh_host_keys", "readOnly": True}],
-                         keys["advancedMounts"]["main"]["app"])
+                          {"key": "PUBLIC_KEY", "path": "authorized_keys", "mode": 0o440}], ssh["items"])
+        self.assertEqual([{"path": "/etc/hermes-sandbox/ssh", "readOnly": True}],
+                         ssh["advancedMounts"]["main"]["app"])
+        self.assertEqual("hermes-sandbox-ssh", main["annotations"]["secret.reloader.stakater.com/reload"])
 
     def test_the_credential_is_one_bitwarden_item(self):
         [secret] = [d for d in self.docs if d["kind"] == "ExternalSecret"]

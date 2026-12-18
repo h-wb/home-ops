@@ -131,14 +131,13 @@ security:
 # no keys and no network there, just a scratch disk. The key and pinned host key are mounted
 # at /opt/data/.ssh (helmrelease.yaml). env_passthrough is empty on purpose: nothing from
 # this pod's environment reaches a sandbox command.
-# code_execution stays off until the sandbox image ships python3 (sandbox scripts need it).
 terminal:
   backend: ssh
   ssh_host: hermes-sandbox.llm.svc.cluster.local
-  ssh_user: abc
+  ssh_user: agent
   ssh_port: 2222
   ssh_key: /opt/data/.ssh/id_ed25519
-  cwd: /config
+  cwd: /home/agent
   env_passthrough: []
   # The SSH backend pushes skills and attachments to the sandbox and, on teardown, writes
   # changed files back into this home. 0 skips every sync-back, so the sandbox cannot edit
@@ -156,6 +155,7 @@ agent:
     # backends are the in-cluster SearXNG/Firecrawl, and the pod has no direct internet
     # egress; the `playwright` MCP server remains the only tool that reaches the public web.
     - x_search
+    # Its scripts can call web_extract back through Hermes: a way out of the sandbox.
     - code_execution
     - browser
     - computer_use
