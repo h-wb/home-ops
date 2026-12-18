@@ -17,7 +17,7 @@ metadata:
     # The init script's shell variables are not Flux variables.
     kustomize.toolkit.fluxcd.io/substitute: disabled
 spec:
-  image: docker.io/library/node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f
+  image: docker.io/library/node:26-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e
   transport: stdio
   proxyMode: streamable-http
   proxyPort: 8080
