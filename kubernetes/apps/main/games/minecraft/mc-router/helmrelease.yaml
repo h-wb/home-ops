@@ -24,6 +24,11 @@ spec:
     kind: OCIRepository
     name: mc-router
   dependsOn: []
+  # Chart 1.5.1 schema has an external $ref Helm cannot resolve
+  install:
+    disableSchemaValidation: true
+  upgrade:
+    disableSchemaValidation: true
   values:
     image:
       repository: ghcr.io/itzg/mc-router
