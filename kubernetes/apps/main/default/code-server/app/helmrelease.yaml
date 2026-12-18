@@ -17,8 +17,6 @@ spec:
     defaultPodOptions:
       automountServiceAccountToken: false
       enableServiceLinks: false
-      labels:
-        ingress.home.arpa/envoy-external: allow
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -53,6 +51,21 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 2Gi
+          ssh-keys:
+            image: *image
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                install -d -m 0700 /ssh-runtime/keys
+                install -m 0600 /ssh-secret/authorized_keys /ssh-runtime/keys/authorized_keys
+                install -m 0600 /ssh-secret/ssh_host_ed25519_key /ssh-runtime/keys/ssh_host_ed25519_key
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
         containers:
           app:
             image: *image
@@ -74,12 +87,42 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 4Gi
+          ssh:
+            image:
+              repository: ghcr.io/h-wb/code-server-ssh
+              tag: 4.151.0
+            env: *env
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 1Gi
     service:
       app:
+        forceRename: *app
         controller: *app
         ports:
           http:
             port: 8080
+      ssh:
+        controller: *app
+        type: LoadBalancer
+        allocateLoadBalancerNodePorts: false
+        # Cilium L2 announcements require Cluster; DSR preserves the source IP.
+        externalTrafficPolicy: Cluster
+        loadBalancerSourceRanges:
+          - 10.0.0.0/8
+          - 100.64.0.0/10
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+        ports:
+          ssh:
+            port: 2222
     route:
       app:
         annotations:
@@ -94,6 +137,10 @@ spec:
         parentRefs:
           - name: envoy-external
             namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     persistence:
       home:
         existingClaim: *app
@@ -115,4 +162,24 @@ spec:
           code-server:
             bootstrap:
               - path: /opt/dotfiles
+                readOnly: true
+      ssh-secret:
+        type: secret
+        name: code-server-ssh
+        defaultMode: 0440
+        advancedMounts:
+          code-server:
+            ssh-keys:
+              - path: /ssh-secret
+                readOnly: true
+      ssh-runtime:
+        type: emptyDir
+        medium: Memory
+        advancedMounts:
+          code-server:
+            ssh-keys:
+              - path: /ssh-runtime
+            ssh:
+              - path: /run/code-server-ssh
+                subPath: keys
                 readOnly: true
