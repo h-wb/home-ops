@@ -162,6 +162,17 @@ spec:
                 subPath: cache
               - path: /.cache
                 subPath: dotCache
+      server-cache:
+        existingClaim: immich-server-cache
+        advancedMounts:
+          server:
+            app:
+              - path: /cache
+                subPath: server
+          microservices:
+            app:
+              - path: /cache
+                subPath: microservices
       tmp:
         enabled: true
         type: emptyDir
