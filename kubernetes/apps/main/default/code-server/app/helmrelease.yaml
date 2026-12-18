@@ -53,15 +53,20 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 2Gi
+          # Host key made once on the home volume, so clients see the same one.
           ssh-keys:
-            image: *image
+            image: &sshImage
+              repository: ghcr.io/h-wb/code-server-ssh
+              tag: 4.151.0
             command:
               - /bin/sh
               - -ec
               - |
-                install -d -m 0700 /ssh-runtime/keys
+                key=/home/coder/.local/state/code-server-ssh/ssh_host_ed25519_key
+                install -d -m 0700 "${key%/*}" /ssh-runtime/keys
+                test -f "$key" || ssh-keygen -q -t ed25519 -N '' -C code-server -f "$key"
+                install -m 0600 "$key" /ssh-runtime/keys/ssh_host_ed25519_key
                 install -m 0600 /ssh-config/authorized_keys /ssh-runtime/keys/authorized_keys
-                install -m 0600 /ssh-secret/ssh_host_ed25519_key /ssh-runtime/keys/ssh_host_ed25519_key
             resources:
               requests:
                 cpu: 10m
@@ -90,9 +95,7 @@ spec:
               limits:
                 memory: 4Gi
           ssh:
-            image:
-              repository: ghcr.io/h-wb/code-server-ssh
-              tag: 4.151.0
+            image: *sshImage
             # sshd resets a session's env: give it the editor's PATH and TZ.
             args:
               - -o
@@ -185,15 +188,6 @@ spec:
           code-server:
             ssh-keys:
               - path: /ssh-config
-                readOnly: true
-      ssh-secret:
-        type: secret
-        name: code-server-ssh-secret
-        defaultMode: 0440
-        advancedMounts:
-          code-server:
-            ssh-keys:
-              - path: /ssh-secret
                 readOnly: true
       ssh-runtime:
         type: emptyDir
