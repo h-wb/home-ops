@@ -223,7 +223,7 @@ sequenceDiagram
 Alertmanager sends each alert alone (receiver `opentodo`) to Chaski's `alerts` route, which creates the card with an `Idempotency-Key` from the alert's fingerprint and start time, so a repeat adds nothing. OpenTodo's webhook (`task.updated`, project Alerts) reaches Chaski's `alert-start` route, which passes only moves into In progress and calls the general daemon's `create_agent` in the Alerts workspace (`wks_08625c0a0f801a5a`, a home-ops worktree; fixes get their own worktrees). Both routes are in `default/chaski`.
 
 - Why it is safe: alerts and cards are general data. The agent changes nothing on the cluster, gets only the card id in its prompt, and checks the card itself first. Its only write is a pull request, which it never merges. Starting it is your move.
-- What it costs: Chaski cannot check OpenTodo's signature (OpenTodo signs the timestamp and body), so any pod that can reach Chaski can start an investigation for a card id. Resolved alerts do not close their card; the agent finds out when it starts.
+- What it costs: Chaski cannot check OpenTodo's signature (OpenTodo signs the timestamp and body), so only its senders may reach its hooks (`default/chaski/app/networkpolicy.yaml`): OpenTodo, Alertmanager, Sonarr and Radarr. Resolved alerts do not close their card; the agent finds out when it starts.
 
 ## H. A larger change, orchestrated
 
@@ -258,3 +258,27 @@ Everything between the request and the change stays inside the general workshop.
 
 - Why it is safe: Nothing new crosses the scope line. Every agent in the flow is a general agent, on the general workshop's key, tools and memory.
 - What it costs: More tokens in total than one agent would use; the saving is that most of them are cheap ones. A worker starts cold, so a small change is slower this way and the orchestrator does those itself. The private workshop has no such flow: no agent there starts another, so you pick the profiles yourself.
+
+## I. A board step handed to an agent
+
+Status: built, waiting on its setup (opentodo README, [Board steps to agents](../../default/opentodo/README.md#board-steps-to-agents))
+
+You hand a Build board step over in OpenTodo itself: assign it to the build account (bot-tintin), and an agent starts on it.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Y as You<br/>OpenTodo
+    box rgba(120,174,252,0.18) General scope
+        participant C as Chaski
+        participant G as General workshop<br/>any model
+    end
+    Y->>C: board step assigned to bot-tintin<br/>(the build account's webhook)
+    C->>G: a chat in the Board workspace, with the task id
+    G->>Y: pull requests, a comment,<br/>the step assigned back to you
+```
+
+Flow G's shape: the build account's webhook (`task.updated`) reaches Chaski's `task-start` route, which passes only an assignment to bot-tintin made on a person's device (not an agent's), outside the Alerts project, and calls `create_agent` on the general daemon in the Board workspace (`wks_779c958f1a822d58`, a home-ops worktree; each task's work gets its own worktrees).
+
+- Why it is safe: the webhook and the agent's `opentodo-build` tools use the build account, which sees only the Build workspace and its own empty one, so no personal task reaches the general side. Your own account's token is on the private gateways only.
+- What it costs: each assignment is an Opus chat. Chaski cannot check OpenTodo's signature, so only its senders may reach its hooks (flow G); the agent stops unless the task is still assigned to bot-tintin.
