@@ -134,6 +134,22 @@ spec:
             #   microservices:
             #     app:
             #       - path: /usr/src/app/upload
+      # External library for photos Hermes files (outbox/photos in hermes-sandbox).
+      hermes:
+        type: nfs
+        server: ${NFS_ADDR:=temp}
+        path: /mnt/tank/hwe
+        advancedMounts:
+          server:
+            app:
+              - path: /mnt/hermes
+                subPath: Images/Hermes
+                readOnly: true
+          microservices:
+            app:
+              - path: /mnt/hermes
+                subPath: Images/Hermes
+                readOnly: true
       # data2:
       #   enabled: true
       #   type: nfs

@@ -22,10 +22,17 @@ command, the command lands here, not in the assistant's pod.
   before commands run. It never pulls them back (`terminal.sync_back_max_bytes: 0` in
   Hermes), so a change made here cannot reach Hermes's own skills. It still downloads the
   whole tree on teardown before discarding it, so the disk stays small.
-- Paperless: `~/to-paperless` is Paperless's consume folder on the NAS, its `hermes/`
-  subfolder only (`Documents/Paperless/consume/hermes`). A file copied there is imported
-  within a minute and tagged `hermes`; Hermes's own `paperless-inbox` skill, on its data
-  volume, says how. It is a way in, not out: the sandbox sees only files waiting to be imported.
+- NAS folders: `~/files` is `Hermes/` on the owner's share, read and write, for files to and
+  from the owner. Each `~/outbox/<app>` is a folder that app imports from:
+
+  | Folder               | NAS path                                 | Imported by                                     |
+  | -------------------- | ---------------------------------------- | ----------------------------------------------- |
+  | `~/outbox/paperless` | hwe `Documents/Paperless/consume/hermes` | Paperless, within a minute, tagged `hermes`     |
+  | `~/outbox/books`     | shared `Literature/Calibre/Watch`        | Calibre-Web-Automated's ingest                  |
+  | `~/outbox/photos`    | hwe `Images/Hermes`                      | Immich, as an external library at `/mnt/hermes` |
+
+  Hermes's own files skill, on its data volume, says how to use them. With no egress these
+  are ways in, not out; a crafted command could still change or delete files in `~/files`.
 
 ## Credentials
 
