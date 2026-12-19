@@ -46,7 +46,7 @@ spec:
               PAPERLESS_WEBSERVER_WORKERS: "2"
               PAPERLESS_TASK_WORKERS: "2"
               # Folder Importer
-              CONSUMER_POLLING_INTERVAL: "60"
+              PAPERLESS_CONSUMER_POLLING_INTERVAL: "10"
               PAPERLESS_CONSUMER_RECURSIVE: "true"
               PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS: "true"
               # Database
