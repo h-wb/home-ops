@@ -40,6 +40,41 @@ Use `gh` and `curl`. Cover every version between old and new, not only the newes
 
 If nothing can be found, say so in the summary rather than guessing.
 
+### Where to look when the pull request body has no release notes
+
+Renovate quotes release notes only when it knows the source repository. Most of the
+"release notes unavailable" reviews here had a readable changelog one step away:
+
+- **A tag with no GitHub Release.** Compare the tags:
+  `gh api repos/<owner>/<repo>/compare/<old>...<new> --jq '.commits[].commit.message'`.
+  Try the version with and without a leading `v`.
+- **A digest-only bump.** Take both full digests from the diff (the pull request body
+  shortens them), inspect each with `fetch_oci` and read the
+  `org.opencontainers.image.source` and `org.opencontainers.image.revision` labels,
+  then compare the two revisions as above. With no revision label, list the source
+  repository's commits since the old image's creation date.
+- **An official Docker Hub image (`docker.io/library/*`) whose digest moves under the
+  same tag.** The upstream version did not change: it is a rebuild for base OS
+  packages. Confirm the new digest exists with `fetch_oci`; no release notes are
+  expected, so their absence is not a finding.
+- **A chart from `ghcr.io/home-operations/charts-mirror/<name>`.** The mirror only
+  repackages: `apps/<name>/metadata.yaml` in home-operations/charts-mirror names the
+  upstream Helm repository. A GitHub Pages repository `https://<org>.github.io/<repo>`
+  publishes from `github.com/<org>/<repo>`, whose Releases carry the notes.
+
+Sources for images that hide theirs:
+
+| Image                                                                 | Changelog                                                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ghcr.io/firecrawl/firecrawl`, `ghcr.io/firecrawl/playwright-service` | firecrawl/firecrawl: tags `v<version>` with no Releases; compare the tags                                                                                                                                                                                            |
+| `ghcr.io/firecrawl/firecrawl-mcp-server`                              | firecrawl/firecrawl-mcp-server: tags stop at v3.36.1; the version lives in `package.json`, so read `gh api 'repos/firecrawl/firecrawl-mcp-server/commits?path=package.json'`                                                                                         |
+| `ghcr.io/ggml-org/llama.cpp`                                          | ggml-org/llama.cpp: compare the two images' revision labels                                                                                                                                                                                                          |
+| `docker.io/chromedp/headless-shell`                                   | A build of Chrome's headless shell; the version is Chrome's. A bump inside one major is a Chrome patch release with no notes on GitHub: check that the image exists and still has `/headless-shell/headless-shell`, the command `paseo/common/helmrelease.yaml` runs |
+
+Having read the commits between the two versions counts as having read the changelog.
+Report unavailable release notes as **important (p1)** only after these routes failed,
+and name the ones you tried.
+
 ### The dotfiles pin
 
 A bump of `DOTFILES_REF` in `kubernetes/clusters/main/ks.yaml` moves every pod that

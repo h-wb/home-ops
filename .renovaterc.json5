@@ -74,6 +74,22 @@
       matchPackageNames: ["/spegel/"],
       changelogUrl: "https://github.com/spegel-org/spegel/blob/main/CHANGELOG.md",
     },
+    // No source label on these, so Renovate quoted no release notes and kritika withheld.
+    {
+      description: "Source for the ceph-csi-drivers chart mirror",
+      matchPackageNames: ["ghcr.io/home-operations/charts-mirror/ceph-csi-drivers"],
+      sourceUrl: "https://github.com/ceph/ceph-csi-operator",
+    },
+    {
+      description: "Source for Firecrawl images",
+      matchPackageNames: ["ghcr.io/firecrawl/firecrawl", "ghcr.io/firecrawl/playwright-service"],
+      sourceUrl: "https://github.com/firecrawl/firecrawl",
+    },
+    {
+      description: "Source for the Firecrawl MCP server image",
+      matchPackageNames: ["ghcr.io/firecrawl/firecrawl-mcp-server"],
+      sourceUrl: "https://github.com/firecrawl/firecrawl-mcp-server",
+    },
     {
       description: "linuxserver Sonarr develop tags (develop-5.0.0.2569-ls193)",
       matchDatasources: ["docker"],
