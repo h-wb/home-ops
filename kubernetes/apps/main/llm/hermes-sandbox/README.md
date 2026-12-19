@@ -7,7 +7,7 @@ command, the command lands here, not in the assistant's pod.
 
 - Image: `ghcr.io/h-wb/hermes-sandbox`, built from
   [h-wb/containers](https://github.com/h-wb/containers/tree/main/apps/hermes-sandbox):
-  Debian slim with python3, git, jq and ripgrep. sshd runs as `agent` (uid 1000) on 2222,
+  Debian slim with python3, git, jq, ripgrep and poppler-utils (`pdftotext`, `pdfinfo`, `pdftoppm`). sshd runs as `agent` (uid 1000) on 2222,
   never root, so it can only log in as that one user; key auth only, no forwarding. The
   root filesystem is read-only; `/home/agent` (a 2Gi local disk) and `/tmp` are writable.
 - Keys: the host key and `authorized_keys` (exactly the assistant's public key) are a
