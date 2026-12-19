@@ -24,7 +24,6 @@ configMapGenerator:
       - board=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/board/SKILL.md
       - handbook=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/handbook/SKILL.md
       - tool-gateway=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/tool-gateway/SKILL.md
-      - paperless-inbox=./skills/paperless-inbox/SKILL.md
   - name: hermes-config-private
     options:
       disableNameSuffixHash: true

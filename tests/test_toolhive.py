@@ -749,7 +749,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertIn('"$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/"', data["init.sh"])
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):
-        names = {"board", "handbook", "tool-gateway", "paperless-inbox"}
+        names = {"board", "handbook", "tool-gateway"}
         self.assertEqual(["/opt/shared-skills"], self.docs_config()["skills"]["external_dirs"])
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
         mount = values["persistence"]["shared-skills"]
@@ -772,8 +772,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
                          if g["name"] == mount["name"])
         for entry in generator["files"]:
             name, _ = entry.split("=", 1)
-            # Hermes-only skills live next to this app, pinned by the commit.
-            self.assertRegex(entry, rf"^{name}=(https://raw\.githubusercontent\.com/h-wb/skills/[0-9a-f]{{40}}/skills|\./skills)/{name}/SKILL\.md$")
+            self.assertRegex(entry, rf"^{name}=https://raw\.githubusercontent\.com/h-wb/skills/[0-9a-f]{{40}}/skills/{name}/SKILL\.md$")
 
     def test_the_wake_up_route_is_one_path_with_its_own_secret(self):
         # Home Assistant posts moments here; the route fires the moment job, which delivers to

@@ -186,8 +186,6 @@ spec:
             path: handbook/SKILL.md
           - key: tool-gateway
             path: tool-gateway/SKILL.md
-          - key: paperless-inbox
-            path: paperless-inbox/SKILL.md
         globalMounts:
           - path: /opt/shared-skills
             readOnly: true
