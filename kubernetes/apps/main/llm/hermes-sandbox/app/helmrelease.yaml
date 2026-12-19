@@ -1,0 +1,92 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# The assistant's sandbox (../hermes/README.md, "Sandbox"): sshd and nothing else, see
+# ../README.md. The image (h-wb/containers apps/hermes-sandbox) runs sshd as `agent`,
+# never root; the host key and authorized_keys are read-only secret mounts.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app hermes-sandbox
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      main:
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          # sshd loads its host key once, at start: restart on rotation.
+          secret.reloader.stakater.com/reload: hermes-sandbox-ssh
+        pod:
+          labels:
+            assistant.scope: sandbox
+        containers:
+          app:
+            image: &image
+              repository: ghcr.io/h-wb/hermes-sandbox
+              tag: 1.0.0@sha256:7f6e39f340af9bc82335063bd4088c7dc0fcccab2de18c70113c5dce381dd402
+            env:
+              TZ: America/New_York
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 2Gi
+    service:
+      main:
+        controller: main
+        ports:
+          ssh:
+            port: &port 2222
+    persistence:
+      # The scratch workspace: Hermes's `terminal.cwd` and the `~/.hermes` it syncs in. Small:
+      # Hermes downloads all of ~/.hermes on teardown even with sync-back off.
+      home:
+        type: persistentVolumeClaim
+        storageClass: local-hostpath
+        accessMode: ReadWriteOnce
+        size: 2Gi
+        globalMounts:
+          - path: /home/agent
+      tmp:
+        type: emptyDir
+        sizeLimit: 1Gi
+        globalMounts:
+          - path: /tmp
+      # Only the sshd side of the item: never the assistant's client key. Root-owned and
+      # group-readable through fsGroup, which the non-root sshd accepts.
+      ssh:
+        type: secret
+        name: hermes-sandbox-ssh
+        items:
+          - key: HOST_KEY
+            path: ssh_host_ed25519_key
+            mode: 0440
+          - key: PUBLIC_KEY
+            path: authorized_keys
+            mode: 0440
+        advancedMounts:
+          main:
+            app:
+              - path: /etc/hermes-sandbox/ssh
+                readOnly: true

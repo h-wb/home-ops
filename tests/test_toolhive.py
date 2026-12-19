@@ -489,7 +489,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080),
                           ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
-                          ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002)}, reach)
+                          ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002),
+                          ("hermes-sandbox", 2222)}, reach)
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]
         self.assertEqual([{**namespace("llm-private"), **pods(**{"app.kubernetes.io/instance": "assistant"})}],
                          assistant["to"])
@@ -685,12 +686,35 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse(config["platforms"]["matrix"]["enabled"])
         self.assertFalse(config["platforms"]["telegram"]["enabled"])
 
-    def test_routines_are_hermes_own_and_bring_no_shell(self):
+    def test_the_sandbox_key_is_a_mount_in_the_passwd_home(self):
+        values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
+        main = values["controllers"]["main"]
+        # Never in an environment, and OpenSSH reads ~/.ssh from the passwd home (/opt/data).
+        for container in [*main["containers"].values(), *main["initContainers"].values()]:
+            self.assertNotIn("hermes-sandbox-ssh", {source.get("secretRef", {}).get("name")
+                                                    for source in container.get("envFrom", [])})
+        mount = values["persistence"]["sandbox-ssh"]
+        self.assertEqual({"secretName": "hermes-sandbox-ssh", "optional": True, "defaultMode": 0o440,
+                          "items": [{"key": "PRIVATE_KEY", "path": "id_ed25519"},
+                                    {"key": "KNOWN_HOSTS", "path": "known_hosts"}]},
+                         mount["volumeSpec"]["secret"])
+        self.assertEqual({"main": {"hermes": [{"path": "/opt/data/.ssh", "readOnly": True}]}},
+                         mount["advancedMounts"])
+
+    def test_routines_are_hermes_own_and_the_shell_is_sandboxed(self):
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
         # Skills, sub-agents and schedules are on: Hermes owns its routines and their jobs.
-        # Everything that is a shell or a way out stays off.
+        # Everything that is a way out stays off; the shell itself is ON but runs over SSH in
+        # the hermes-sandbox pod, with no environment passed through.
         off = set(config["agent"]["disabled_toolsets"])
-        self.assertLessEqual({"terminal", "code_execution", "file", "browser", "computer_use", "x_search"}, off)
+        # code_execution stays off: its scripts can call web_extract back through Hermes.
+        self.assertLessEqual({"code_execution", "browser", "computer_use", "x_search"}, off)
+        self.assertFalse({"terminal", "file"} & off)
+        self.assertEqual({"backend": "ssh",
+                          "ssh_host": "hermes-sandbox.llm.svc.cluster.local",
+                          "ssh_user": "agent", "ssh_port": 2222,
+                          "ssh_key": "/opt/data/.ssh/id_ed25519", "cwd": "/home/agent",
+                          "env_passthrough": [], "sync_back_max_bytes": 0}, config["terminal"])
         # Web search/extraction stay on, but only through the in-cluster backends (next test).
         self.assertFalse({"web", "search"} & off)
         self.assertFalse({"skills", "delegation", "cronjob"} & off)
@@ -828,6 +852,56 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse([m for m in keys[0]["spec"]["models"] if m.startswith(cloud)])
         subjects = [s["name"] for d in self.docs if d["kind"] == "RoleBinding" for s in d["subjects"]]
         self.assertEqual(["paseo-private"], subjects)
+
+
+class HermesSandboxIsLockedDown(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.docs = build(f"{APPS}/llm/hermes-sandbox/app")
+
+    def test_ingress_only_from_the_assistant_and_no_egress(self):
+        [policy] = [d for d in self.docs if d["kind"] == "NetworkPolicy"]
+        spec = policy["spec"]
+        self.assertEqual({"app.kubernetes.io/name": "hermes-sandbox"}, spec["podSelector"]["matchLabels"])
+        self.assertEqual(["Ingress", "Egress"], spec["policyTypes"])
+        [rule] = spec["ingress"]
+        self.assertEqual([pods(**{"assistant.scope": "private"})], rule["from"])
+        self.assertEqual([{"port": 2222, "protocol": "TCP"}], rule["ports"])
+        # No egress at all: DNS lookups would be a way to send synced files out.
+        self.assertEqual([], spec["egress"])
+
+    def test_non_root_sshd_with_only_its_side_of_the_key(self):
+        release = next(d for d in self.docs if d["kind"] == "HelmRelease")
+        values = release["spec"]["values"]
+        main = values["controllers"]["main"]
+        app = main["containers"]["app"]
+        self.assertEqual("ghcr.io/h-wb/hermes-sandbox", app["image"]["repository"])
+        self.assertNotIn("DIGEST_PENDING", app["image"]["tag"])
+        pod = values["defaultPodOptions"]["securityContext"]
+        self.assertEqual((True, 1000, 1000), (pod["runAsNonRoot"], pod["runAsUser"], pod["runAsGroup"]))
+        self.assertEqual({"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True,
+                          "capabilities": {"drop": ["ALL"]}}, app["securityContext"])
+        config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
+        self.assertEqual("agent", config["terminal"]["ssh_user"])
+        self.assertEqual([{"path": config["terminal"]["cwd"]}], values["persistence"]["home"]["globalMounts"])
+        # The image reads both files from /etc/hermes-sandbox/ssh; never the assistant's client key.
+        self.assertNotIn("initContainers", main)
+        ssh = values["persistence"]["ssh"]
+        self.assertEqual(("secret", "hermes-sandbox-ssh"), (ssh["type"], ssh["name"]))
+        self.assertEqual([{"key": "HOST_KEY", "path": "ssh_host_ed25519_key", "mode": 0o440},
+                          {"key": "PUBLIC_KEY", "path": "authorized_keys", "mode": 0o440}], ssh["items"])
+        self.assertEqual([{"path": "/etc/hermes-sandbox/ssh", "readOnly": True}],
+                         ssh["advancedMounts"]["main"]["app"])
+        self.assertEqual("hermes-sandbox-ssh", main["annotations"]["secret.reloader.stakater.com/reload"])
+
+    def test_the_credential_is_one_bitwarden_item(self):
+        [secret] = [d for d in self.docs if d["kind"] == "ExternalSecret"]
+        self.assertEqual("hermes-sandbox-ssh", secret["metadata"]["name"])
+        self.assertEqual([{"extract": {"key": "hermes-sandbox"}}], secret["spec"]["dataFrom"])
+        data = secret["spec"]["target"]["template"]["data"]
+        self.assertEqual({"PRIVATE_KEY", "PUBLIC_KEY", "KNOWN_HOSTS", "HOST_KEY", "HOST_KEY_PUB"},
+                         set(data))
+        self.assertIn("hermes-sandbox.llm.svc.cluster.local]:2222", data["KNOWN_HOSTS"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,23 @@
+---
+# Ingress: only the assistant's pod, on sshd's port. Egress: none, not even DNS, which would
+# let a script send synced files out in lookups. sshd needs no DNS (UseDNS is off).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hermes-sandbox
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-sandbox
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              assistant.scope: private
+      ports:
+        - port: 2222
+          protocol: TCP
+  egress: []

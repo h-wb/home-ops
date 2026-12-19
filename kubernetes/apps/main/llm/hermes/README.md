@@ -208,6 +208,21 @@ or a chat calls `browser_close`. Do not sign in to anything there. After the pod
 restarts, Hermes's next call finds its session gone and opens a new one; a call that
 could have changed something is not replayed but reported as uncertain.
 
+## Sandbox
+
+The `terminal` and `file` toolsets run over SSH in the [hermes-sandbox](../hermes-sandbox/)
+pod (`terminal.backend: ssh` in `app/config.yaml`): a separate sshd pod with a scratch disk,
+no keys and no network egress, so a command a crafted email tricks Hermes into running lands
+there, not in this pod. The client key and the pinned sshd host key come from the Bitwarden
+item `hermes-sandbox` and are mounted at `/opt/data/.ssh`, the hermes user's passwd home:
+OpenSSH looks there, not in `$HOME`. `terminal.env_passthrough` is empty, so no environment
+variable from this pod reaches a sandbox command. Hermes copies its skills and attachment
+cache into the sandbox; `terminal.sync_back_max_bytes: 0` stops it copying changes back, so
+the sandbox cannot rewrite a skill. `code_execution` stays off: its scripts can call
+`web_extract` back through Hermes, a way out of a sandbox that otherwise has none, and
+`terminal` already runs Python there. Sub-agents get the same sandboxed shell. The network
+policies allow only this pod to reach the sandbox on 2222 and give the sandbox no egress.
+
 ## Proton Mail
 
 Hermes reads Proton Mail through the assistant gateway and ToolHive's `imap-mcp` proxy.
@@ -450,3 +465,7 @@ stay off until their required credentials exist.
 | `WEBHOOK_SECRET`           | Turns the wake-up route on and is its secret; Home Assistant keeps a copy          |
 
 The OpenCode Go key is `OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`, not here.
+
+The sandbox's SSH credential is the separate Bitwarden item `hermes-sandbox`
+(`PRIVATE_KEY`/`PUBLIC_KEY` for the assistant's client key, `HOST_KEY`/`HOST_KEY_PUB` for
+sshd's pinned host key); see [hermes-sandbox](../hermes-sandbox/README.md#credentials).

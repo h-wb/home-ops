@@ -15,4 +15,5 @@ resources:
   - ./searxng/ks.yaml
   - ./firecrawl/ks.yaml
   - ./hermes/ks.yaml
+  - ./hermes-sandbox/ks.yaml
   - ./paseo/ks.yaml

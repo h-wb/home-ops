@@ -198,6 +198,26 @@ spec:
             init:
               - path: /opt/hermes-init
                 readOnly: true
+      # The sandbox's SSH client key and pinned host key, in the hermes user's passwd home:
+      # OpenSSH finds ~/.ssh there, not in $HOME. Root-owned, so ssh accepts the 0440 key.
+      # optional: without the Secret Hermes starts and the terminal tools just fail to connect.
+      sandbox-ssh:
+        type: custom
+        volumeSpec:
+          secret:
+            secretName: hermes-sandbox-ssh
+            optional: true
+            defaultMode: 0440
+            items:
+              - key: PRIVATE_KEY
+                path: id_ed25519
+              - key: KNOWN_HOSTS
+                path: known_hosts
+        advancedMounts:
+          main:
+            hermes:
+              - path: /opt/data/.ssh
+                readOnly: true
       # Paseo's entry point: `python /opt/hermes-acp/shim.py` (maps Paseo's cwd).
       acp-shim:
         type: configMap
