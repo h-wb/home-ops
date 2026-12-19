@@ -51,3 +51,10 @@ Alerts project. `networkpolicy.yaml` lets the pod reach Chaski.
 ## Reminders on the phone
 
 Reminders reach Pushover through Chaski ([notifications](../../../../../docs/notifications.md)): a **Webhook** delivery channel (Settings → Notifications → Delivery channels) to `http://chaski.default.svc.cluster.local:8080/hooks/opentodo`, with the events you want on the phone.
+
+## Board steps to agents
+
+[Flow I](../../llm/docs/flows.md#i-a-board-step-handed-to-an-agent). Signed in as the build
+account (bot-tintin), **Settings → Integrations → Webhooks**: a webhook to
+`http://chaski.default.svc.cluster.local:8080/hooks/task-start` for `task.updated`, no
+project. Assigning a Build board step to bot-tintin then starts an agent.
