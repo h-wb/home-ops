@@ -222,6 +222,8 @@ the sandbox cannot rewrite a skill. `code_execution` stays off: its scripts can 
 `web_extract` back through Hermes, a way out of a sandbox that otherwise has none, and
 `terminal` already runs Python there. Sub-agents get the same sandboxed shell. The network
 policies allow only this pod to reach the sandbox on 2222 and give the sandbox no egress.
+To file a document, Hermes copies it into the sandbox's `~/to-paperless`, a slice of
+Paperless's consume folder ([hermes-sandbox](../hermes-sandbox/README.md)).
 
 ## Proton Mail
 

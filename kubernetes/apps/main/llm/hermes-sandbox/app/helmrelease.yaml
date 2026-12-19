@@ -68,6 +68,14 @@ spec:
         size: 2Gi
         globalMounts:
           - path: /home/agent
+      # Paperless's consume folder, its hermes/ subfolder only: a file copied here is imported.
+      to-paperless:
+        type: nfs
+        server: ${NFS_ADDR:=temp}
+        path: /mnt/tank/hwe
+        globalMounts:
+          - path: /home/agent/to-paperless
+            subPath: Documents/Paperless/consume/hermes
       tmp:
         type: emptyDir
         sizeLimit: 1Gi
