@@ -68,14 +68,25 @@ spec:
         size: 2Gi
         globalMounts:
           - path: /home/agent
-      # Paperless's consume folder, its hermes/ subfolder only: a file copied here is imported.
-      to-paperless:
+      # ~/files: files to and from the owner. ~/outbox/<app>: a file copied there is imported.
+      hwe:
         type: nfs
         server: ${NFS_ADDR:=temp}
         path: /mnt/tank/hwe
         globalMounts:
-          - path: /home/agent/to-paperless
+          - path: /home/agent/files
+            subPath: Hermes
+          - path: /home/agent/outbox/paperless
             subPath: Documents/Paperless/consume/hermes
+          - path: /home/agent/outbox/photos
+            subPath: Images/Hermes
+      shared:
+        type: nfs
+        server: ${NFS_ADDR:=temp}
+        path: /mnt/tank/shared
+        globalMounts:
+          - path: /home/agent/outbox/books
+            subPath: Literature/Calibre/Watch
       tmp:
         type: emptyDir
         sizeLimit: 1Gi
