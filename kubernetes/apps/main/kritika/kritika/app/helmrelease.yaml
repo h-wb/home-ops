@@ -121,8 +121,9 @@ spec:
             this repository configures, and a failed Konflate check. Report as
             important a deprecation of something used here, a changed default
             that alters behaviour here, or a change to internals a local patch
-            depends on. If you could not find or read the release notes, report
-            that as important rather than approving unverified.
+            depends on. Where there are no release notes, the commits between the
+            two versions are the changelog. If you could not find or read either,
+            report that as important rather than approving unverified.
         # The same merge-base caveat for sento: most of its pull requests are
         # agent-authored, so a branch cut before its .kritika.yaml lands would
         # otherwise be approved with no domain rules at all. The longer
@@ -154,6 +155,11 @@ spec:
           - artifacthub.io
           - ghcr.io
           - hub.docker.com
+          # Docker Hub's registry, token endpoint and blob storage, for fetch_oci.
+          - registry-1.docker.io
+          - auth.docker.io
+          - production.cloudflare.docker.com
+          - production.cloudfront.docker.com
           - quay.io
     runner:
       podTemplate:
