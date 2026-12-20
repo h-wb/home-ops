@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sync
-          image: docker.io/alpine/k8s:1.37.4
+          image: docker.io/alpine/k8s:1.38.0
           command:
             - /bin/sh
             - /scripts/sync.sh
