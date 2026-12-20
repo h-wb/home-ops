@@ -8,7 +8,8 @@ spec:
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
-  # Older versions ignore file-key namespace ACLs: never downgrade below this build.
+  # v0.7.45. v0.7.46+ (openai-go v4) refuses the LiteLLM key over in-cluster HTTP;
+  # below v0.7.43 file-key namespace ACLs are ignored.
   ref:
-    digest: sha256:493e80dba50031a6d2c366a3e6644f1f0140d9e940e826fcad5b31e5ca089f15
+    digest: sha256:c0ba1b66fdba2e41fb458753a5199220797584dd0d102647a78d5b2a9bd269c4
   url: oci://registry.erwanleboucher.dev/eleboucher/charts/memini
