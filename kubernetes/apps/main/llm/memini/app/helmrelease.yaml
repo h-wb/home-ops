@@ -55,6 +55,13 @@ spec:
     persistence:
       data:
         existingClaim: *app
+      # SQLite's temp files: the root filesystem is read-only.
+      tmp:
+        enabled: true
+        type: emptyDir
+        sizeLimit: 1Gi
+        globalMounts:
+          - path: /tmp
       api-keys:
         enabled: true
         name: memini-secret
