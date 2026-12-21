@@ -30,7 +30,8 @@ spec:
               - secretRef:
                   name: recyclarr-secret
             args:
-              - "sync"
+              - recyclarr
+              - sync
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -38,8 +39,9 @@ spec:
             resources:
               requests:
                 cpu: 10m
+                memory: 64Mi
               limits:
-                memory: 128Mi
+                memory: 256Mi
         pod:
           restartPolicy: Never
     defaultPodOptions:
