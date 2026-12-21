@@ -351,6 +351,12 @@
       matchPackageNames: ["ghcr.io/lanjelin/proton-bridge-rootless", "ghcr.io/ni-c/imap-mcp"],
       automerge: false,
     },
+    {
+      description: "The YNAB MCP image holds a token that can write the budget; a person reviews every bump",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/auzroz/ynab-mcp"],
+      automerge: false,
+    },
 
     // Digest pinning rules
     {

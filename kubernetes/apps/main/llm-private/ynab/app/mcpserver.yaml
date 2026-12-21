@@ -1,0 +1,34 @@
+---
+# Read-only YNAB budget data. The personal access token can write, so read-only mode is
+# the server's: it hides write tools and refuses them by name.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServer
+metadata:
+  name: ynab
+spec:
+  image: ghcr.io/auzroz/ynab-mcp:0.4.3@sha256:005ab6d458e36a1c1e5e95c88b39b8184ae7f5fa1a419f9276fb3fe51e007827
+  transport: stdio
+  proxyMode: streamable-http
+  proxyPort: 8080
+  env:
+    - name: YNAB_READ_ONLY
+      value: "true"
+  secrets:
+    - name: ynab
+      key: YNAB_ACCESS_TOKEN
+      targetEnvName: YNAB_ACCESS_TOKEN
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      memory: 384Mi
+  podTemplateSpec:
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
