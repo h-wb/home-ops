@@ -90,7 +90,8 @@ sequenceDiagram
 - A failed run raises `KubeJobFailed`. To run now:
   `kubectl -n system-upgrade create job --from=cronjob/talos-edge talos-edge-now`.
 - A running container keeps the config file it started with: after a change
-  to one, `mise run //talos/edge:restart <name>`.
+  to one, `mise run //talos/edge:restart <name>`, or change its
+  ContainerConfig in the same PR (Vector has `CONFIG_REV` for this).
 
 To add a container: write `containers/<name>.yaml` with a pinned image, list
 it in the [ConfigMap](../../kubernetes/apps/main/system-upgrade/talos-edge/app/kustomization.yaml)
