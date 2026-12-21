@@ -265,6 +265,8 @@ mcp_servers:
         - "*_search_*"
         - "*_search-*"
         - "vault-ro_*"
+        # Metrics through Grafana's Viewer account, e.g. OpenCode Go usage.
+        - grafana_query_prometheus
         - firecrawl_firecrawl_scrape
         - firecrawl_firecrawl_map
         - firecrawl_firecrawl_search
