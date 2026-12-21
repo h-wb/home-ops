@@ -80,6 +80,9 @@ kind: ContainerConfig
 name: vector
 image: docker.io/timberio/vector:0.64.0-alpine@sha256:27d3b143120b514d456d5bb0efbce544971321cbefe158c57995506fe45608c7
 args: [--config, /etc/vector/vector.yaml]
+environment:
+  # Bump with a change to vector.yaml: the next apply recreates the container.
+  - CONFIG_REV=2
 runAs: { uid: 0, gid: 0 } # root owns the vector volume
 network: { mode: host }
 mounts:
