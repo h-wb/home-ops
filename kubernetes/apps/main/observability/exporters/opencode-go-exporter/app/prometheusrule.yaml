@@ -28,7 +28,7 @@ spec:
           annotations:
             summary: OpenCode Go {{ $labels.window }} limit is used up; resets {{ $labels.resets_at }}.
           expr: |-
-            opencode_go_usage_rate_limited == 1
+            opencode_go_usage_percent{status!="ok"}
           for: 0m
           labels:
             severity: warning

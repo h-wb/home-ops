@@ -55,7 +55,8 @@ spec:
         readOnly: true
     configuration:
       # Reply: {"usage": {"rolling"|"weekly"|"monthly": {status, percent, resetsAt}}}
-      # (https://opencode.ai/docs/go). rolling is the 5-hour window.
+      # (https://opencode.ai/docs/go). rolling is the 5-hour window. status is a label:
+      # json_exporter only parses numbers and booleans.
       config: |
         modules:
           opencode_go:
@@ -72,39 +73,27 @@ spec:
                 path: "{.usage.rolling}"
                 labels:
                   window: rolling
+                  status: "{.status}"
                   resets_at: "{.resetsAt}"
                 values:
                   percent: "{.percent}"
-                  rate_limited: "{.status}"
-                valueconverter:
-                  "{.status}":
-                    ok: 0
-                    rate-limited: 1
               - name: opencode_go_usage
                 type: object
                 help: OpenCode Go plan usage per limit window
                 path: "{.usage.weekly}"
                 labels:
                   window: weekly
+                  status: "{.status}"
                   resets_at: "{.resetsAt}"
                 values:
                   percent: "{.percent}"
-                  rate_limited: "{.status}"
-                valueconverter:
-                  "{.status}":
-                    ok: 0
-                    rate-limited: 1
               - name: opencode_go_usage
                 type: object
                 help: OpenCode Go plan usage per limit window
                 path: "{.usage.monthly}"
                 labels:
                   window: monthly
+                  status: "{.status}"
                   resets_at: "{.resetsAt}"
                 values:
                   percent: "{.percent}"
-                  rate_limited: "{.status}"
-                valueconverter:
-                  "{.status}":
-                    ok: 0
-                    rate-limited: 1
