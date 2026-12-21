@@ -1,0 +1,110 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: opencode-go-exporter
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 0.20.2
+  url: oci://ghcr.io/prometheus-community/charts/prometheus-json-exporter
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app opencode-go-exporter
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: opencode-go-exporter
+  dependsOn: []
+  interval: 15m
+  values:
+    fullnameOverride: *app
+    podLabels:
+      policy.home.arpa/egress: internet
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        memory: 64Mi
+    additionalVolumes:
+      - name: secret
+        secret:
+          secretName: opencode-go-exporter-secret
+    additionalVolumeMounts:
+      - name: secret
+        mountPath: /etc/opencode-go
+        readOnly: true
+    configuration:
+      # Reply: {"usage": {"rolling"|"weekly"|"monthly": {status, percent, resetsAt}}}
+      # (https://opencode.ai/docs/go). rolling is the 5-hour window.
+      config: |
+        modules:
+          opencode_go:
+            headers:
+              User-Agent: home-ops-gateway/1.0
+            http_client_config:
+              authorization:
+                type: Bearer
+                credentials_file: /etc/opencode-go/OPENCODE_GO_API_KEY
+            metrics:
+              - name: opencode_go_usage
+                type: object
+                help: OpenCode Go plan usage per limit window
+                path: "{.usage.rolling}"
+                labels:
+                  window: rolling
+                  resets_at: "{.resetsAt}"
+                values:
+                  percent: "{.percent}"
+                  rate_limited: "{.status}"
+                valueconverter:
+                  "{.status}":
+                    ok: 0
+                    rate-limited: 1
+              - name: opencode_go_usage
+                type: object
+                help: OpenCode Go plan usage per limit window
+                path: "{.usage.weekly}"
+                labels:
+                  window: weekly
+                  resets_at: "{.resetsAt}"
+                values:
+                  percent: "{.percent}"
+                  rate_limited: "{.status}"
+                valueconverter:
+                  "{.status}":
+                    ok: 0
+                    rate-limited: 1
+              - name: opencode_go_usage
+                type: object
+                help: OpenCode Go plan usage per limit window
+                path: "{.usage.monthly}"
+                labels:
+                  window: monthly
+                  resets_at: "{.resetsAt}"
+                values:
+                  percent: "{.percent}"
+                  rate_limited: "{.status}"
+                valueconverter:
+                  "{.status}":
+                    ok: 0
+                    rate-limited: 1
