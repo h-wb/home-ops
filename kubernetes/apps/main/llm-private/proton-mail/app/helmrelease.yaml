@@ -34,7 +34,7 @@ spec:
           bridge:
             image:
               repository: ghcr.io/lanjelin/proton-bridge-rootless
-              tag: 3.27.2@sha256:3c6fe3e2388df92e1d901d2f1edc260e328091c08f759f8c9f046c3f9a6f7f9b
+              tag: 3.27.3@sha256:003c6f9991846790bb034fa53e5dec7e2e066f34e2878ab743ccd7e04ee36811
             env:
               # The bundled forwarder cannot bind Bridge's own loopback port.
               IMAP_PORT: "1144"
