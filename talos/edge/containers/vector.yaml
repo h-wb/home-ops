@@ -30,13 +30,18 @@ contents: |
         - http://127.0.0.1:9100/metrics
       scrape_interval_secs: 30
   transforms:
+    # The VM's virtio NIC reports ~50k rx drops/s against ~12 packets/s.
+    node_filter:
+      type: filter
+      inputs: [node]
+      condition: .name != "node_network_receive_drop_total"
     talos_host:
       type: remap
       inputs: [talos]
       source: .host = "edge"
     node_labels:
       type: remap
-      inputs: [node]
+      inputs: [node_filter]
       source: |
         # Prometheus rejects a whole request for one empty label, and
         # node-exporter has some.
