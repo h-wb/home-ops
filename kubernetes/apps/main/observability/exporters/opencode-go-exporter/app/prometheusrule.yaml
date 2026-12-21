@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: opencode-go-exporter-rules
+spec:
+  groups:
+    - name: opencode-go.rules
+      rules:
+        - alert: OpenCodeGoUsageUnreadable
+          annotations:
+            summary: OpenCode Go usage cannot be read (key, egress or API change).
+          expr: |-
+            up{job="opencode-go"} == 0 or absent(opencode_go_usage_percent)
+          for: 1h
+          labels:
+            severity: warning
+        - alert: OpenCodeGoWeeklyHigh
+          annotations:
+            summary: OpenCode Go weekly limit is {{ $value }}% used; resets {{ $labels.resets_at }}.
+          expr: |-
+            opencode_go_usage_percent{window="weekly"} >= 80
+          for: 0m
+          labels:
+            severity: warning
+        - alert: OpenCodeGoRateLimited
+          annotations:
+            summary: OpenCode Go {{ $labels.window }} limit is used up; resets {{ $labels.resets_at }}.
+          expr: |-
+            opencode_go_usage_percent{status!="ok"}
+          for: 0m
+          labels:
+            severity: warning
