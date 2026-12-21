@@ -91,6 +91,11 @@
       sourceUrl: "https://github.com/firecrawl/firecrawl-mcp-server",
     },
     {
+      description: "Source for the Proton Mail Bridge image, a rebuild of the upstream release",
+      matchPackageNames: ["ghcr.io/lanjelin/proton-bridge-rootless"],
+      sourceUrl: "https://github.com/ProtonMail/proton-bridge",
+    },
+    {
       description: "linuxserver Sonarr develop tags (develop-5.0.0.2569-ls193)",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/linuxserver/sonarr"],
