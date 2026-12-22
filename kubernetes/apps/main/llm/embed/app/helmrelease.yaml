@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/ggml-org/llama.cpp
-              tag: server@sha256:2819eb6e66a3748779389ee00ad9fa3b70671db6f066fa259931b732b5e72c10
+              tag: server@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e
             env:
               TZ: Europe/Paris
               LLAMA_CACHE: /models
