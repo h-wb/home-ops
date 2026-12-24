@@ -68,13 +68,14 @@ mounted read-only at `/etc/paseo/config`:
 Since Paseo 0.22, `/mcp` and `/mcp/agents` answer only when
 `daemon.mcpServer.enabled` is true, and they take their own Bearer tokens, not
 the daemon password. Both `paseo.json` files turn it on. Each caller has its own
-token, made in the app (Settings, MCP Server) and kept in the daemon's
-Bitwarden item:
+token, made in the app (Settings, MCP Server; the `orchestrate` preset), named
+after its caller and kept in Bitwarden:
 
-| Field              | Item                             | Caller                             | Permissions                                        |
-| ------------------ | -------------------------------- | ---------------------------------- | -------------------------------------------------- |
-| `MCP_TOKEN_CHASKI` | `paseo-general`                  | Chaski `alert-start`, `task-start` | `workspace.write`                                  |
-| `MCP_TOKEN_HERMES` | `paseo-general`, `paseo-private` | Hermes workshop servers            | `daemon.read`, `workspace.read`, `workspace.write` |
+| Token name           | Daemon  | Bitwarden item and field             | Caller                             |
+| -------------------- | ------- | ------------------------------------ | ---------------------------------- |
+| `chaski`             | general | `paseo-general` `MCP_TOKEN_CHASKI`   | Chaski `alert-start`, `task-start` |
+| `toolhive-assistant` | general | `toolhive` `PASEO_GENERAL_MCP_TOKEN` | The assistant's ToolHive gateway   |
+| `toolhive-assistant` | private | `toolhive` `PASEO_PRIVATE_MCP_TOKEN` | The assistant's ToolHive gateway   |
 
 A missing field leaves the header empty, so Paseo refuses the call; nothing
 else in those Secrets breaks.

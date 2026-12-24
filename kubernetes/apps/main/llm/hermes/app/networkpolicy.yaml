@@ -1,7 +1,7 @@
 ---
 # Hermes may reach DNS, LiteLLM (its key picks the models), both Memini stores (the
-# general one read-only), its own ToolHive gateway, browser MCP, the web search/extraction
-# backends (SearXNG, Firecrawl API) and the workshop daemons.
+# general one read-only), its own ToolHive gateway (which also fronts the workshop daemons),
+# browser MCP and the web search/extraction backends (SearXNG, Firecrawl API).
 # Its only internet is PyPI, for the init container (below). Who may connect is its
 # `ingress.home.arpa/envoy-internal` label (Paseo uses the API server's exec).
 apiVersion: networking.k8s.io/v1
@@ -85,17 +85,6 @@ spec:
               app.kubernetes.io/instance: assistant
       ports:
         - port: 4483
-          protocol: TCP
-    # The two workshop daemons, to start agents there (config.yaml).
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: paseo
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: paseo-private
-      ports:
-        - port: 6767
           protocol: TCP
     # The sandbox pod, for the terminal and file tools over SSH (config.yaml, `terminal`).
     - to:

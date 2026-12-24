@@ -90,7 +90,8 @@ key from `litellm-workstation`, which the operator writes from
 directly: their CRs live beside the pods, so the operator writes each Secret into
 the agents namespace and the helmrelease binds it by name.
 
-The assistant also reads `MCP_TOKEN_HERMES` from both workshop items, to start
+The assistant's tool gateway reads `PASEO_GENERAL_MCP_TOKEN` and
+`PASEO_PRIVATE_MCP_TOKEN` from the `toolhive` item, so the assistant can start
 agents there through each daemon's MCP Server. The assistant's messaging and dashboard credentials are their own
 item, `hermes`; its fields are listed in [Hermes credentials](./hermes/README.md#credentials).
 
