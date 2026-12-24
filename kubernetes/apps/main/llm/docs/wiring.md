@@ -73,20 +73,21 @@ flowchart LR
     D -->|"password; envoy-internal only"| A
     HA["Home hub<br/>Home Assistant, edge"]:::private
     HA -->|"secret header; tailnet, envoy-internal, one path"| A
-    A -->|"daemon password; every start asks"| GW
-    A -->|"daemon password; every start asks"| PW
+    T -->|"own token per daemon; every start asks"| GW
+    T -->|"own token per daemon; every start asks"| PW
     classDef private fill:#fbe9cf,stroke:#9a5200,color:#17212b
     classDef general fill:#dde9fa,stroke:#1c58b0,color:#17212b
     classDef shared fill:#eef1f4,stroke:#5a6876,color:#17212b
     classDef outside fill:#fbfcfd,stroke:#17212b,color:#17212b
 ```
 
-- Workshops: it can look at either daemon's profiles, workspaces and agents
-  freely, and start an agent or send one a prompt after you approve that one
-  call. The approval card shows the prompt's first 1200 characters; a longer
-  prompt is cut off on your screen, not in what is sent. Seven tools per daemon
-  are registered and nothing else: no terminal, no browser, no schedules. The
-  daemon password itself would open the rest.
+- Workshops: through its tool gateway (`paseo-general_*`, `paseo-private_*`), it
+  can look at either daemon's profiles, workspaces and agents freely, and start an
+  agent or send one a prompt after you approve that one call. The approval card
+  shows the prompt's first 1200 characters; a longer prompt is cut off on your
+  screen, not in what is sent. The gateway passes eight tools per daemon and
+  nothing else: no terminal, no browser, no schedules. The private workshops' own
+  gateway hides them, so agents cannot start agents.
 - Messaging: the Bot Chat in Vory receives scheduled messages. Matrix and Telegram
   are disabled. The pod's network rules allow no destination on the internet.
 - Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in. The iOS apps

@@ -28,6 +28,11 @@ spec:
         # Mail is for the assistant only.
         - workload: proton-mail
           excludeAll: true
+        # Starting agents is for the assistant only.
+        - workload: paseo-general
+          excludeAll: true
+        - workload: paseo-private
+          excludeAll: true
         - workload: homeassistant
           overrides:
             ha_manage_backup:

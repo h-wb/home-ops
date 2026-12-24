@@ -31,6 +31,19 @@ spec:
             - move_tasks
             - add_comment
             - complete_tasks
+        # Lookups and the two handoffs only: no terminals, browser or schedules.
+        - workload: paseo-general
+          filter: &paseo-tools
+            - list_profiles
+            - list_workspaces
+            - inspect_workspace
+            - list_agents
+            - get_agent_status
+            - get_agent_activity
+            - create_agent
+            - send_agent_prompt
+        - workload: paseo-private
+          filter: *paseo-tools
         - workload: github
           filter:
             - get_file_contents
