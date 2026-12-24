@@ -39,18 +39,18 @@ $hermes pm install --extra firecrawl || failed=1
 # before its first start: Memini, the memory provider, and the Hermes app connector (its catalog
 # pin, which moves with the image). Vory installs its own. rmdir clears the empty mount points
 # the old read-only plugin volume left; it removes no folder that holds a file.
+# Memini installs with --no-enable: memory.provider in the managed config selects it, and
+# --enable would try to write that locked key.
 plugins="$HERMES_HOME/plugins"
 mkdir -p "$plugins"
+seed() {
+  [ -f "$plugins/$1/plugin.yaml" ] && return 0
+  $hermes plugins install "$2" "$3" --yes-deps || failed=1
+}
 if [ -w "$plugins" ]; then
   rmdir "$plugins"/* 2>/dev/null
-  set -- memini https://github.com/eleboucher/memini-hermes \
-    hermes-mobile-app-connector hermes-mobile-app-connector
-  while [ $# -gt 1 ]; do
-    name=$1 source=$2
-    shift 2
-    [ -f "$plugins/$name/plugin.yaml" ] && continue
-    $hermes plugins install "$source" --enable --yes-deps || failed=1
-  done
+  seed memini https://github.com/eleboucher/memini-hermes --no-enable
+  seed hermes-mobile-app-connector hermes-mobile-app-connector --enable
 else
   echo "$plugins is not writable by $(id -u): run chown 10000:10000 on it as root"
   failed=1

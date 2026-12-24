@@ -42,6 +42,8 @@ spec:
       OIDC_DISPLAY_NAME: Hermes
       OIDC_CALLBACK: /auth/callback
       OIDC_PUBLIC_CLIENT: "true"
+      # Every account that signs in acts as the owner, as on code-server.
+      OIDC_GROUP: admins
       KOPIUR_CAPACITY: 2Gi
       KOPIUR_PUID: "10000"
       KOPIUR_PGID: "10000"
