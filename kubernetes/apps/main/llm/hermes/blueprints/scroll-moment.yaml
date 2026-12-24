@@ -1,0 +1,67 @@
+# Home Assistant blueprint, imported by URL (README, Wake-up route). Not a cluster manifest.
+blueprint:
+  name: Hermes scroll moment
+  description: >-
+    Tells the assistant when one watched app has stayed open for a while, inside the hours below
+    and with no Focus on. The iPhone Shortcuts set the app helper to the app's name when it opens
+    and empty it when it closes. Calls rest_command.hermes_moment; the assistant's gate decides
+    whether the phone buzzes.
+  domain: automation
+  source_url: https://github.com/h-wb/home-ops/blob/main/kubernetes/apps/main/llm/hermes/blueprints/scroll-moment.yaml
+  input:
+    app_helper:
+      name: App helper
+      description: The text helper the Shortcuts set to the open app, and empty when it closes.
+      selector:
+        entity:
+          filter:
+            domain: input_text
+    focus_sensors:
+      name: Focus sensors
+      description: The companion apps' Focus sensors. Any one on holds the moment.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: binary_sensor
+            integration: mobile_app
+    minutes:
+      name: Minutes
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: min
+    after:
+      name: From
+      default: "08:00:00"
+      selector:
+        time:
+    before:
+      name: Until
+      default: "23:00:00"
+      selector:
+        time:
+
+mode: single
+triggers:
+  # The same app for the whole time: a close empties the helper and cancels the wait.
+  - trigger: state
+    entity_id: !input app_helper
+    not_to: ["", unknown, unavailable]
+    for:
+      minutes: !input minutes
+conditions:
+  - condition: time
+    after: !input after
+    before: !input before
+  - condition: state
+    entity_id: !input focus_sensors
+    state: "off"
+actions:
+  - action: rest_command.hermes_moment
+    data:
+      kind: scroll
+      app: "{{ trigger.to_state.state }}"
+      minutes: !input minutes
