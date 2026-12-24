@@ -143,6 +143,13 @@ install or update the plugin itself; the mount is read-only, so the pin here sta
 With relay access, scheduled jobs push only when they fail (`notify_cron`), and a
 routine's reply pushes as a Bot Chat reply.
 
+The official Hermes app (Hermes Agent by Nous Research, iOS 26+) pairs through
+`hermes-mobile-app-connector` (`plugin-sync/`, pinned, enabled in `app/config.yaml`), on
+trial next to Vory. Its previews are AES-256-GCM sealed on the pod. The relay address
+comes from the app when it pairs, so its push has the same gap as Vory's until that
+host gets an egress rule. The connector's phone tools (`mobile_device`: calendar,
+health, contacts, location) are disabled.
+
 ### Voice and images
 
 Voice notes are transcribed by Voxtral through the internal LiteLLM proxy, in English,
@@ -452,7 +459,16 @@ deprecated in v1, stays off. Away from home the phone reaches it
 over the VPN, and resolves the name only because the router forwards the domain to
 k8s-gateway.
 
-The password is an admin login: the dashboard edits Hermes's own settings and
+Two sign-ins: **Kanidm** and the **password**. Kanidm is a public PKCE client
+named `hermes` (the `oidc` component in `ks.yaml`, `dashboard.oauth` in
+`app/config.yaml`). Use it for the browser and the official Hermes app, whose Browser
+method goes through the gateway's own sign-in page. The password stays for Vory.
+Hermes checks Kanidm's discovery, keys and token endpoints itself. In the cluster
+`idm.${SECRET_DOMAIN}` resolves to Cloudflare, so `hostAliases` in
+`app/helmrelease.yaml` points it at envoy-external, and the NetworkPolicy allows
+that one hop.
+
+Both sign-ins are admin logins: the dashboard edits Hermes's own settings and
 runs chats with the assistant's tools. The managed config (`/etc/hermes`) still
 wins over anything set there.
 

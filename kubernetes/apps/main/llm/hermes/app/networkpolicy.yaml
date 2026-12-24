@@ -50,6 +50,18 @@ spec:
           protocol: UDP
         - port: 53
           protocol: TCP
+    # Kanidm's discovery, token and keys endpoints for the dashboard sign-in, through
+    # envoy-external (hostAliases in helmrelease.yaml).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-external
+      ports:
+        - port: 10443
+          protocol: TCP
     - to:
         - podSelector:
             matchLabels:

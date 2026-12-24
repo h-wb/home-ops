@@ -43,6 +43,10 @@ spec:
               value: faeb2c64f095be5d1c5310eb34db05608553df7bfe6120b9887c8dd0d402ce2d
             - name: VORY_PUSH_YAML_SHA256
               value: 90dde28d62c9a7ab098bad748254f5f925c7b4e02162a0826f3644ff18fb3d3e
+            # NousResearch/hermes-official-plugins, hermes-mobile-app-connector 2.0.4: the catalog's
+            # pin in hermes-agent v1.1.0. Each file's checksum is in mobile-connector.sha256.
+            - name: MOBILE_CONNECTOR_REF
+              value: 104633dfa7e0f3a8e9fe20462ddc7dd3f16c0060
           resources:
             requests:
               cpu: 10m

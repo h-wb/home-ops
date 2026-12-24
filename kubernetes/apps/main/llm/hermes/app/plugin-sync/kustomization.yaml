@@ -9,3 +9,4 @@ configMapGenerator:
   - name: hermes-plugin-sync
     files:
       - ./sync.sh
+      - ./mobile-connector.sha256

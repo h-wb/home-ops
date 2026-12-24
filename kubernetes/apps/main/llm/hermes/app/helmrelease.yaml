@@ -18,6 +18,12 @@ spec:
         options:
           - name: ndots
             value: "1"
+      # Kanidm's address resolves to Cloudflare in the cluster; the dashboard's OIDC
+      # back-channel goes to envoy-external instead (SVC_GATEWAY_EXTERNAL, network/envoy-gateway).
+      hostAliases:
+        - ip: 192.168.1.201
+          hostnames:
+            - idm.${SECRET_DOMAIN}
       securityContext:
         # The image's s6 init starts as root and drops to its hermes user (10000).
         fsGroup: 10000
@@ -76,7 +82,7 @@ spec:
               HTTP_PROXY: http://127.0.0.1:9
               https_proxy: http://127.0.0.1:9
               http_proxy: http://127.0.0.1:9
-              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1
+              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN}
               no_proxy: *no-proxy
               HERMES_DASHBOARD_BASIC_AUTH_USERNAME: hermes
               LITELLM_API_KEY:
@@ -135,7 +141,8 @@ spec:
           webhook:
             port: &webhook 8644
     # The dashboard, for the iOS apps and the browser: LAN and tailnet only.
-    # No gateway OIDC: native clients can't follow a login redirect.
+    # No gateway OIDC: native clients can't follow a login redirect. Hermes signs in
+    # through Kanidm itself (config.yaml, dashboard.oauth).
     # One path goes to the wake-up route instead, which checks its own secret.
     route:
       main:
@@ -165,7 +172,7 @@ spec:
           - path: /etc/hermes/config.yaml
             subPath: config.yaml
             readOnly: true
-      # The Memini and Vory push plugins (plugin-sync/).
+      # The Memini, Vory push and Hermes Mobile plugins (plugin-sync/).
       plugins:
         existingClaim: hermes-plugins
         globalMounts:
@@ -174,6 +181,9 @@ spec:
             readOnly: true
           - path: /data/hermes/plugins/vory-push
             subPath: vory-push
+            readOnly: true
+          - path: /data/hermes/plugins/hermes-mobile-app-connector
+            subPath: hermes-mobile-app-connector
             readOnly: true
       # Project ConfigMap keys into the directory layout Hermes discovers.
       shared-skills:

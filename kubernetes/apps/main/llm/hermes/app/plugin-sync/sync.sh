@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes the Memini and Vory push Hermes plugins, both pinned, to the shared volume
+# Writes the Memini, Vory push and Hermes Mobile plugins, all pinned, to the shared volume
 # that each Hermes pod mounts read-only ($HERMES_HOME/plugins/<name>). The
 # agent pods never fetch them themselves: their egress has no GitHub.
 # Flux substitutes dollar-brace references in this file, so it uses only plain $VAR forms.
@@ -31,6 +31,21 @@ find /plugins/vory-push -mindepth 1 -delete
 cp /tmp/vory-push/__init__.py /tmp/vory-push/hermes_push.py /tmp/vory-push/plugin.yaml /plugins/vory-push/
 chmod -R a+rX,go-w /plugins/vory-push
 echo "vory-push plugin $VORY_PUSH_REF written"
+
+# hermes-mobile-app-connector, the official Hermes Mobile app's pairing and push: every file
+# listed in mobile-connector.sha256 (the plugin without its tests), checked, then swapped in.
+base="https://raw.githubusercontent.com/NousResearch/hermes-official-plugins/$MOBILE_CONNECTOR_REF/hermes-mobile-app-connector"
+mkdir /tmp/mobile
+while read -r _sum path; do
+  mkdir -p "/tmp/mobile/$(dirname "$path")"
+  curl -fsSLo "/tmp/mobile/$path" "$base/$path"
+done < /scripts/mobile-connector.sha256
+(cd /tmp/mobile && sha256sum -c /scripts/mobile-connector.sha256)
+mkdir -p /plugins/hermes-mobile-app-connector
+find /plugins/hermes-mobile-app-connector -mindepth 1 -delete
+cp -R /tmp/mobile/. /plugins/hermes-mobile-app-connector/
+chmod -R a+rX,go-w /plugins/hermes-mobile-app-connector
+echo "hermes-mobile-app-connector $MOBILE_CONNECTOR_REF written"
 
 # Plugins no longer shipped (hermex-push, and vibe-acp, 450 MB), cleared from the volume.
 rm -rf /plugins/hermex-push /plugins/vibe-acp
