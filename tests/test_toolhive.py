@@ -659,12 +659,12 @@ class HermesIsPrivateOnly(unittest.TestCase):
                     self.assertGreater(cost["credits"], start["spend_limit"])
                 self.assertGreater(start["spend_limit"], 0)
                 for server in (status, start):
-                    self.assertEqual(f"Bearer $${{PASEO_{scope.upper()}_PASSWORD}}", server["headers"]["Authorization"])
+                    self.assertEqual(f"Bearer $${{PASEO_{scope.upper()}_MCP_TOKEN}}", server["headers"]["Authorization"])
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
         env = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]["env"]
         for scope in ("GENERAL", "PRIVATE"):
-            self.assertEqual({"name": "hermes-workshops", "key": f"PASEO_{scope}_PASSWORD"},
-                             env[f"PASEO_{scope}_PASSWORD"]["valueFrom"]["secretKeyRef"])
+            self.assertEqual({"name": "hermes-workshops", "key": f"PASEO_{scope}_MCP_TOKEN"},
+                             env[f"PASEO_{scope}_MCP_TOKEN"]["valueFrom"]["secretKeyRef"])
         ks = (ROOT / "kubernetes/apps/main/llm/paseo/ks.yaml").read_text()
         for host in ("paseo.llm.svc.cluster.local", "paseo-private.llm.svc.cluster.local"):
             self.assertIn("," + host + "\n", ks)  # the daemon refuses a Host it does not know

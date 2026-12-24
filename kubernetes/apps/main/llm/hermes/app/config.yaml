@@ -348,7 +348,7 @@ mcp_servers:
   general_workshop_status:
     url: http://paseo.llm.svc.cluster.local:6767/mcp/agents
     headers:
-      Authorization: Bearer $${PASEO_GENERAL_PASSWORD}
+      Authorization: Bearer $${PASEO_GENERAL_MCP_TOKEN}
     tools:
       include:
         [
@@ -364,7 +364,7 @@ mcp_servers:
   general_workshop:
     url: http://paseo.llm.svc.cluster.local:6767/mcp/agents
     headers:
-      Authorization: Bearer $${PASEO_GENERAL_PASSWORD}
+      Authorization: Bearer $${PASEO_GENERAL_MCP_TOKEN}
     trust: untrusted
     tool_costs:
       create_agent: &general-handoff
@@ -379,7 +379,7 @@ mcp_servers:
   private_workshop_status:
     url: http://paseo-private.llm.svc.cluster.local:6767/mcp/agents
     headers:
-      Authorization: Bearer $${PASEO_PRIVATE_PASSWORD}
+      Authorization: Bearer $${PASEO_PRIVATE_MCP_TOKEN}
     tools:
       include:
         [
@@ -395,7 +395,7 @@ mcp_servers:
   private_workshop:
     url: http://paseo-private.llm.svc.cluster.local:6767/mcp/agents
     headers:
-      Authorization: Bearer $${PASEO_PRIVATE_PASSWORD}
+      Authorization: Bearer $${PASEO_PRIVATE_MCP_TOKEN}
     trust: untrusted
     tool_costs:
       create_agent: &private-handoff

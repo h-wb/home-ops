@@ -63,6 +63,22 @@ mounted read-only at `/etc/paseo/config`:
   Its `VIBE_MCP_SERVERS` is blank because an older config left one in the
   merged file, which would replace those servers; Vibe ignores an empty one.
 
+### MCP Server
+
+Since Paseo 0.22, `/mcp` and `/mcp/agents` answer only when
+`daemon.mcpServer.enabled` is true, and they take their own Bearer tokens, not
+the daemon password. Both `paseo.json` files turn it on. Each caller has its own
+token, made in the app (Settings, MCP Server) and kept in the daemon's
+Bitwarden item:
+
+| Field              | Item                             | Caller                             | Permissions                                        |
+| ------------------ | -------------------------------- | ---------------------------------- | -------------------------------------------------- |
+| `MCP_TOKEN_CHASKI` | `paseo-general`                  | Chaski `alert-start`, `task-start` | `workspace.write`                                  |
+| `MCP_TOKEN_HERMES` | `paseo-general`, `paseo-private` | Hermes workshop servers            | `daemon.read`, `workspace.read`, `workspace.write` |
+
+A missing field leaves the header empty, so Paseo refuses the call; nothing
+else in those Secrets breaks.
+
 ## Profiles
 
 A profile is a saved provider, model and mode with a "when to use" note. You
