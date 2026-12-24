@@ -27,5 +27,6 @@ resources:
   - ./nextcloud/ks.yaml
   - ./obsidian-vault/ks.yaml
   - ./opentodo/ks.yaml
+  - ./opentodo-read/ks.yaml
   - ./smart-life-webapp/ks.yaml
   - ./vikunja/ks.yaml
