@@ -50,16 +50,19 @@ The private and assistant catalogues include the Paperless MCP server with docum
 and taxonomy write tools, including bulk edits.
 
 The private gateways serve the whole catalogue but one part: the build board,
-OpenTodo's `Build` workspace. It is general, so information may flow from it to
-the private side and never back. The board is reached through `opentodo-build`,
+OpenTodo's `Build` workspace. It is general, so private information may never flow
+to it. The board is reached through `opentodo-build`,
 OpenTodo signed in as a separate build account that is a member of the board's
 projects only, so it sees nothing of the owner's personal tasks (Bitwarden item
 `toolhive`, field `OPENTODO_BUILD_TOKEN`). The general gateway lists all of its
-tools; the private gateways list its read tools only (`get_task`, `list_tasks`,
-`search_tasks`, `list_projects`, `list_workspaces`, in `../llm-private/mcp/app/`). The
-assistant's own OpenTodo token sees every workspace of the owner, Build included,
-so there the rule that it never writes the board is an instruction in its `SOUL.md`,
-not a token. Orbit held the board until 2026-12-09 (HOMEL-199); its app was
+tools; the private workshops' gateway lists its read tools only (`get_task`,
+`list_tasks`, `search_tasks`, `list_projects`, `list_workspaces`, in
+`../llm-private/mcp/app/`). The assistant's gateway adds five writes: `create_tasks`,
+`update_tasks`, `move_tasks`, `add_comment` and `complete_tasks`, never trash or
+projects. They run without asking, and the assistant reports each in the chat. What
+it may write is an instruction in its `SOUL.md`, not a token: board text describes the
+build work, never the data or people it touches. Its own OpenTodo token sees Build
+too, so that rule covers both. Orbit held the board until 2026-12-09 (HOMEL-199); its app was
 removed after the move.
 
 ToolHive's gateways take callers anonymously, so who reaches each one is the
@@ -109,7 +112,7 @@ flowchart TB
         end
         subgraph pshared[Its side of the shared services]
             PM[Models<br/>the models you trust with private data]
-            PT[Tools<br/>every tool: notes, tasks, location,<br/>home, cluster, jobs,<br/>the board read-only]
+            PT[Tools<br/>every tool: notes, tasks, location,<br/>home, cluster, jobs,<br/>the board: build facts only]
             PS[Memory<br/>private store]
         end
     end
@@ -171,7 +174,7 @@ Agent Skills format), kept in git, so every agent here can read it.
 | Facts about one repo                  | That repo's `AGENTS.md`           | Whoever opens the repo                                             |
 | A procedure for one repo              | That repo's `.agents/skills/`     | Whoever opens the repo                                             |
 | The assistant's routines and skills   | Hermes's volume                   | The assistant                                                      |
-| The build's tasks                     | The board, OpenTodo's Build       | Every agent; the private side reads it and never writes it         |
+| The build's tasks                     | The board, OpenTodo's Build       | Every agent; the assistant writes build facts only                 |
 | The assistant's standing instructions | Hermes's `SOUL.md`, on its volume | The assistant, in every chat                                       |
 | What is deployed, and this table      | This file                         | You; the assistant, through the `handbook` skill                   |
 | Why it is built this way              | The handbook's `Decisions/`       | You; the assistant, through the `handbook` skill                   |

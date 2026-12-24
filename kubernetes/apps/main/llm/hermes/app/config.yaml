@@ -247,7 +247,7 @@ mcp_servers:
         ]
       resources: false
       prompts: false
-  # The assistant's own gateway (llm/toolhive/config/assistant-gateway.yaml): the
+  # The assistant's own gateway (llm-private/mcp/app/assistant-gateway.yaml): the
   # private catalogue with real tool names, which Hermes searches itself. This
   # pod's egress (networkpolicy.yaml) pins it there.
   # Two entries, one gateway: `tools` runs reads and additive writes freely; `tools_ask`
@@ -292,6 +292,17 @@ mcp_servers:
         - opentodo_start_timer
         - opentodo_stop_timer
         - opentodo_run_routine
+        # The build board's writes (the gateway lists no others); the content rule is in SOUL.md.
+        - opentodo-build_create_tasks
+        - opentodo-build_update_tasks
+        - opentodo-build_move_tasks
+        - opentodo-build_add_comment
+        - opentodo-build_complete_tasks
+        - opentodo_build_create_tasks
+        - opentodo_build_update_tasks
+        - opentodo_build_move_tasks
+        - opentodo_build_add_comment
+        - opentodo_build_complete_tasks
         - vault-inbox_create_note
         - vault_inbox_create_note
         - karakeep_create-bookmark

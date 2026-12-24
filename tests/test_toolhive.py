@@ -224,17 +224,26 @@ class ToolHiveScopes(unittest.TestCase):
                 self.assertEqual({"name": "tools"}, gateway["spec"]["groupRef"])
                 self.assertEqual("inline", gateway["spec"]["outgoingAuth"]["source"])
 
-    def test_the_private_side_reads_the_board_and_cannot_write_it(self):
+    def test_private_workshops_read_the_board_and_the_assistant_also_writes_steps(self):
         # The build board is OpenTodo's Build workspace, reached as the build account.
         read_only = ["get_task", "list_tasks", "search_tasks", "list_projects", "list_workspaces"]
-        for gateway in ("assistant", "mcp"):
+        # No trash and no projects: those stay the owner's.
+        writes = ["create_tasks", "update_tasks", "move_tasks", "add_comment", "complete_tasks"]
+        for gateway, tools in (("mcp", read_only), ("assistant", read_only + writes)):
             with self.subTest(gateway=gateway):
                 config = self.gateway(gateway, self.private)["spec"]["config"]
                 # Hidden tools stay callable from composite tools, so there must be none.
                 self.assertNotIn("compositeTools", config)
                 self.assertNotIn("compositeToolRefs", self.gateway(gateway, self.private)["spec"])
                 build = [t for t in config["aggregation"]["tools"] if t["workload"] == "opentodo-build"]
-                self.assertEqual([{"workload": "opentodo-build", "filter": read_only}], build)
+                self.assertEqual([{"workload": "opentodo-build", "filter": tools}], build)
+        # The assistant's board writes run free and report in the chat.
+        free = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]["tools"]["tools"]["include"]
+        for prefix in ("opentodo-build", "opentodo_build"):
+            for write in writes:
+                self.assertIn(f"{prefix}_{write}", free)
+            for risky in ["trash_tasks", "create_project", "update_project", "archive_projects"]:
+                self.assertFalse([p for p in free if fnmatch.fnmatchcase(f"{prefix}_{risky}", p)], risky)
         # General lists every tool of the build account's entry.
         build_entry = self.resource("MCPServerEntry", "opentodo-build", self.shared)["spec"]
         self.assertEqual("http://opentodo.default.svc.cluster.local:8080/mcp", build_entry["remoteUrl"])

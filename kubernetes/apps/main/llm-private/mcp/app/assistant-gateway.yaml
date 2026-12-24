@@ -18,6 +18,7 @@ spec:
       conflictResolutionConfig:
         prefixFormat: "{workload}_"
       tools:
+        # Steps, comments and moves only: no trash, no projects.
         - workload: opentodo-build
           filter:
             - get_task
@@ -25,6 +26,11 @@ spec:
             - search_tasks
             - list_projects
             - list_workspaces
+            - create_tasks
+            - update_tasks
+            - move_tasks
+            - add_comment
+            - complete_tasks
         - workload: github
           filter:
             - get_file_contents

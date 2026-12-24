@@ -246,7 +246,7 @@ flowchart LR
   C -->|"/opt/shared-skills, read-only"| H[Hermes]
 ```
 
-- `handbook` covers finding documentation; `board` covers reading the build board; `tool-gateway` covers using the gateway. Hermes's gateway exposes the board read-only ([Models, tools and memory](../README.md)).
+- `handbook` covers finding documentation; `board` covers reading and updating the build board; `tool-gateway` covers using the gateway. Hermes's gateway exposes the board's reads and five writes, never trash or projects ([Models, tools and memory](../README.md)).
 - Kustomize fetches the files listed in `app/kustomization.yaml` at their pinned commit. Renovate follows `main` of h-wb/skills and opens pin updates. Reloader handles ConfigMap changes. The Hermes pod itself cannot reach GitHub. If GitHub is unavailable during a build, Flux retries and keeps the last applied ConfigMap.
 - To change the skill list, update the ConfigMap generator and the projected paths in `app/helmrelease.yaml` together.
 - A routine is a skill only the assistant runs, kept on its volume; a skill other agents use goes to h-wb/skills.
