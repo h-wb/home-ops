@@ -23,8 +23,10 @@ touch "$own"
 # its own scripts folder.
 cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/" || failed=1
 
-# The Firecrawl client for web_extract, from PyPI (lazy installs are off); a no-op once current.
-$hermes pm install --extra firecrawl || failed=1
+# Drops the Firecrawl client this used to install: web_extract fails on the self-hosted server
+# (firecrawl/firecrawl#6133, HOMEL-228), and pages come through the Firecrawl MCP tools. Runs
+# once before PyPI egress goes, so a later image upgrade does not rebuild it.
+$hermes pm install --without firecrawl || failed=1
 
 # On an empty volume, the two plugins Hermes needs before its first start. Memini with
 # --no-enable: the managed memory.provider selects it and --enable would write that locked key.

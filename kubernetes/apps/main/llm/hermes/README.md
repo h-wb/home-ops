@@ -23,7 +23,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/helmrelease.yaml`    | The pod, its environment and the dashboard                     |
 | `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                    |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)       |
-| `app/init.sh`             | The init container: skills, scripts, Firecrawl, plugin seeds   |
+| `app/init.sh`             | The init container: skills, scripts, plugin seeds              |
 | `app/scripts/`            | The reminders script and the wake-up route's gate              |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
 
