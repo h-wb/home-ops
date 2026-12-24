@@ -33,11 +33,12 @@ spec:
             headers:
               Authorization: 'Bearer {{ env "OPENTODO_BUILD_TOKEN" }}'
               Content-Type: application/json
+        # Paseo's MCP Server token (workspace.write), not the daemon password.
         paseo-general:
           http:
             url: http://paseo.llm.svc.cluster.local:6767/mcp/agents
             headers:
-              Authorization: 'Bearer {{ env "PASEO_GENERAL_PASSWORD" }}'
+              Authorization: 'Bearer {{ env "PASEO_GENERAL_MCP_TOKEN" }}'
               Content-Type: application/json
               Accept: application/json, text/event-stream
               MCP-Protocol-Version: "2025-06-18"

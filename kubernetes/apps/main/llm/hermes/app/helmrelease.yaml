@@ -18,6 +18,12 @@ spec:
         options:
           - name: ndots
             value: "1"
+      # Kanidm's address resolves to Cloudflare in the cluster; the dashboard's OIDC
+      # back-channel goes to envoy-external instead (SVC_GATEWAY_EXTERNAL, network/envoy-gateway).
+      hostAliases:
+        - ip: 192.168.1.201
+          hostnames:
+            - idm.${SECRET_DOMAIN}
       securityContext:
         # The image's s6 init starts as root and drops to its hermes user (10000).
         fsGroup: 10000
@@ -76,7 +82,8 @@ spec:
               HTTP_PROXY: http://127.0.0.1:9
               https_proxy: http://127.0.0.1:9
               http_proxy: http://127.0.0.1:9
-              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1
+              # github.com: plugin installs and updates (init.sh, the apps); networkpolicy.yaml.
+              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com
               no_proxy: *no-proxy
               HERMES_DASHBOARD_BASIC_AUTH_USERNAME: hermes
               LITELLM_API_KEY:
@@ -102,17 +109,6 @@ spec:
               # only, so the NO_PROXY above keeps them off the fail-fast proxy.
               SEARXNG_URL: http://searxng.llm.svc.cluster.local:8080
               FIRECRAWL_API_URL: http://firecrawl-api.llm.svc.cluster.local:3002
-              # The workshop daemons (config.yaml, the four workshop servers).
-              PASEO_GENERAL_PASSWORD:
-                valueFrom:
-                  secretKeyRef:
-                    name: hermes-workshops
-                    key: PASEO_GENERAL_PASSWORD
-              PASEO_PRIVATE_PASSWORD:
-                valueFrom:
-                  secretKeyRef:
-                    name: hermes-workshops
-                    key: PASEO_PRIVATE_PASSWORD
             envFrom:
               - secretRef:
                   name: hermes-dashboard
@@ -135,7 +131,8 @@ spec:
           webhook:
             port: &webhook 8644
     # The dashboard, for the iOS apps and the browser: LAN and tailnet only.
-    # No gateway OIDC: native clients can't follow a login redirect.
+    # No gateway OIDC: native clients can't follow a login redirect. Hermes signs in
+    # through Kanidm itself (config.yaml, dashboard.oauth).
     # One path goes to the wake-up route instead, which checks its own secret.
     route:
       main:
@@ -164,16 +161,6 @@ spec:
         globalMounts:
           - path: /etc/hermes/config.yaml
             subPath: config.yaml
-            readOnly: true
-      # The Memini and Vory push plugins (plugin-sync/).
-      plugins:
-        existingClaim: hermes-plugins
-        globalMounts:
-          - path: /data/hermes/plugins/memini
-            subPath: memini
-            readOnly: true
-          - path: /data/hermes/plugins/vory-push
-            subPath: vory-push
             readOnly: true
       # Project ConfigMap keys into the directory layout Hermes discovers.
       shared-skills:

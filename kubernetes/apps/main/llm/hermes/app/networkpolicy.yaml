@@ -1,7 +1,7 @@
 ---
 # Hermes may reach DNS, LiteLLM (its key picks the models), both Memini stores (the
-# general one read-only), its own ToolHive gateway, browser MCP, the web search/extraction
-# backends (SearXNG, Firecrawl API) and the workshop daemons.
+# general one read-only), its own ToolHive gateway (which also fronts the workshop daemons),
+# browser MCP and the web search/extraction backends (SearXNG, Firecrawl API).
 # Its only internet is PyPI, for the init container (below). Who may connect is its
 # `ingress.home.arpa/envoy-internal` label (Paseo uses the API server's exec).
 apiVersion: networking.k8s.io/v1
@@ -50,6 +50,18 @@ spec:
           protocol: UDP
         - port: 53
           protocol: TCP
+    # Kanidm's discovery, token and keys endpoints for the dashboard sign-in, through
+    # envoy-external (hostAliases in helmrelease.yaml).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-external
+      ports:
+        - port: 10443
+          protocol: TCP
     - to:
         - podSelector:
             matchLabels:
@@ -74,17 +86,6 @@ spec:
       ports:
         - port: 4483
           protocol: TCP
-    # The two workshop daemons, to start agents there (config.yaml).
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: paseo
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: paseo-private
-      ports:
-        - port: 6767
-          protocol: TCP
     # The sandbox pod, for the terminal and file tools over SSH (config.yaml, `terminal`).
     - to:
         - podSelector:
@@ -94,13 +95,13 @@ spec:
         - port: 2222
           protocol: TCP
 ---
-# PyPI only, for the init container's Firecrawl client install (init.sh). The agent's own
-# requests still go through the fail-fast proxy (helmrelease.yaml), which these names are not
-# exempt from.
+# PyPI for the init container's Firecrawl client install, GitHub for plugin installs and
+# updates (init.sh, the apps through the dashboard). The proxy (helmrelease.yaml) exempts
+# GitHub, not PyPI. The agent cannot install plugins itself (the catalog toolset is off).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: hermes-private-pypi
+  name: hermes-private-installs
 spec:
   endpointSelector:
     matchLabels:
@@ -121,6 +122,7 @@ spec:
     - toFQDNs:
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
+        - matchName: github.com
       toPorts:
         - ports:
             - port: "443"

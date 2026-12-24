@@ -161,3 +161,38 @@ spec:
   allowPrivateEndpoint: true
   groupRef:
     name: tools
+---
+# The workshop daemons (../../../llm/paseo/): the assistant gateway only; the workshop one hides them.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: paseo-general
+spec:
+  remoteUrl: http://paseo.llm.svc.cluster.local:6767/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-paseo-general
+          key: authorization
+  groupRef:
+    name: tools
+---
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: paseo-private
+spec:
+  remoteUrl: http://paseo-private.llm.svc.cluster.local:6767/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: Authorization
+        valueSecretRef:
+          name: toolhive-paseo-private
+          key: authorization
+  groupRef:
+    name: tools

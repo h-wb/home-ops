@@ -27,7 +27,7 @@ spec:
       APP: *app
       NAMESPACE: media
       KOPIUR_SCHEDULE: "37 * * * *"
-      KOPIUR_CAPACITY: 30Gi
+      KOPIUR_CAPACITY: 40Gi
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1

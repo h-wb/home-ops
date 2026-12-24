@@ -120,9 +120,15 @@ webapp:
   port: 9119
   public_url: https://hermes.${SECRET_DOMAIN}
 # Reached through envoy-internal; forwarded headers are trusted from pod addresses only.
+# Two sign-ins: Kanidm (a public PKCE client, ../ks.yaml) for the official Hermes app and
+# the browser, and the basic auth Vory still uses (externalsecret.yaml).
 dashboard:
   trusted_proxies:
     - 10.42.0.0/16
+  oauth:
+    self_hosted:
+      issuer: https://idm.${SECRET_DOMAIN}/oauth2/openid/hermes
+      client_id: hermes
 security:
   redact_secrets: true
   # No egress for catalog plugins or SDKs: fail at once instead of trying at every start.
@@ -159,6 +165,8 @@ agent:
     - code_execution
     - browser
     - computer_use
+    # The Hermes app connector's phone tools (calendar, health, contacts, location): push only.
+    - mobile_device
 # The shared skills from h-wb/skills are mounted read-only. Its routines are
 # skills of its own on the data volume (skills/routines/);
 # one it writes or changes waits for a yes in chat (/skills pending). Schedules are its own
@@ -170,10 +178,14 @@ skills:
   # How much of each skill's description the model sees in the skill index. The
   # default, 60 characters, cuts off the part that says when to use a skill.
   index_desc_limit: 1024
-# Push to the Vory app (plugin-sync/). Memory plugins need no entry.
+# Hermes owns its plugins, on its data volume: the apps install and update theirs over the
+# dashboard, init.sh seeds Memini and the Hermes app connector on an empty volume. An update
+# only applies when you tap it. Memory plugins need no entry.
 plugins:
+  auto_apply: false
   enabled:
     - vory-push
+    - hermes-mobile-app-connector
 tools:
   tool_search:
     enabled: "on"
@@ -199,10 +211,6 @@ platform_toolsets:
     - tools
     - tools_ask
     - general_memory
-    - general_workshop_status
-    - general_workshop
-    - private_workshop_status
-    - private_workshop
 mcp_servers:
   # Standalone Playwright MCP app, shared by every Hermes chat. Not named
   # `browser`: that name aliases the built-in toolset disabled above, which would drop it.
@@ -247,7 +255,7 @@ mcp_servers:
         ]
       resources: false
       prompts: false
-  # The assistant's own gateway (llm/toolhive/config/assistant-gateway.yaml): the
+  # The assistant's own gateway (llm-private/mcp/app/assistant-gateway.yaml): the
   # private catalogue with real tool names, which Hermes searches itself. This
   # pod's egress (networkpolicy.yaml) pins it there.
   # Two entries, one gateway: `tools` runs reads and additive writes freely; `tools_ask`
@@ -263,6 +271,8 @@ mcp_servers:
         - "*_get_*"
         - "*_get-*"
         - "*_search_*"
+        - "paseo-*_inspect_workspace"
+        - "paseo_*_inspect_workspace"
         - "*_search-*"
         - "vault-ro_*"
         # Metrics through Grafana's Viewer account, e.g. OpenCode Go usage.
@@ -292,6 +302,17 @@ mcp_servers:
         - opentodo_start_timer
         - opentodo_stop_timer
         - opentodo_run_routine
+        # The build board's writes (the gateway lists no others); the content rule is in SOUL.md.
+        - opentodo-build_create_tasks
+        - opentodo-build_update_tasks
+        - opentodo-build_move_tasks
+        - opentodo-build_add_comment
+        - opentodo-build_complete_tasks
+        - opentodo_build_create_tasks
+        - opentodo_build_update_tasks
+        - opentodo_build_move_tasks
+        - opentodo_build_add_comment
+        - opentodo_build_complete_tasks
         - vault-inbox_create_note
         - vault_inbox_create_note
         - karakeep_create-bookmark
@@ -320,9 +341,27 @@ mcp_servers:
         - dawarich_ops_day_plan
         - dawarich_ops_day_apply
         - dawarich_ops_day_change
+  # The workshops (llm/paseo, through the gateway): starting work asks every time with no
+  # "always": each call costs more than the chat's limit, and an answer to an over-limit
+  # call covers that call only. The prompt is on the approval card (its first 1200 characters).
   tools_ask:
     url: *assistant-gateway
     trust: untrusted
+    tool_costs:
+      # Both spellings, as for vault-ro and proton-mail above.
+      paseo-general_create_agent: &general-handoff
+        credits: 2
+        note: the prompt leaves the private side, read it first
+      paseo-general_send_agent_prompt: *general-handoff
+      paseo_general_create_agent: *general-handoff
+      paseo_general_send_agent_prompt: *general-handoff
+      paseo-private_create_agent: &private-handoff
+        credits: 2
+        note: it starts an agent with a shell on private data
+      paseo-private_send_agent_prompt: *private-handoff
+      paseo_private_create_agent: *private-handoff
+      paseo_private_send_agent_prompt: *private-handoff
+    spend_limit: 1
     tools:
       exclude: *free-tools
   # General memory, to read only: the key is read-only on the server, and only the
@@ -334,76 +373,5 @@ mcp_servers:
       Authorization: Bearer $${MEMINI_GENERAL_API_KEY}
     tools:
       include: [memory_recall, memory_briefing, memory_get, memory_list, memory_history]
-      resources: false
-      prompts: false
-  # The workshops (llm/paseo): where coding work goes. Each daemon appears twice,
-  # because its tools carry no read-only mark and trust is set per server: the
-  # `_status` entry has the lookups and runs freely, the other has the two tools
-  # that start work and asks. The daemon serves many more tools (terminals, a
-  # browser, schedules); only the ones listed are registered, so still no shell.
-  #
-  # Starting work asks every time, with no "always": each call costs more than
-  # the chat's limit, and an answer to an over-limit call covers that call only.
-  # The prompt is on the approval card (its first 1200 characters).
-  general_workshop_status:
-    url: http://paseo.llm.svc.cluster.local:6767/mcp/agents
-    headers:
-      Authorization: Bearer $${PASEO_GENERAL_PASSWORD}
-    tools:
-      include:
-        [
-          list_profiles,
-          list_workspaces,
-          inspect_workspace,
-          list_agents,
-          get_agent_status,
-          get_agent_activity,
-        ]
-      resources: false
-      prompts: false
-  general_workshop:
-    url: http://paseo.llm.svc.cluster.local:6767/mcp/agents
-    headers:
-      Authorization: Bearer $${PASEO_GENERAL_PASSWORD}
-    trust: untrusted
-    tool_costs:
-      create_agent: &general-handoff
-        credits: 2
-        note: the prompt leaves the private side, read it first
-      send_agent_prompt: *general-handoff
-    spend_limit: 1
-    tools:
-      include: [create_agent, send_agent_prompt]
-      resources: false
-      prompts: false
-  private_workshop_status:
-    url: http://paseo-private.llm.svc.cluster.local:6767/mcp/agents
-    headers:
-      Authorization: Bearer $${PASEO_PRIVATE_PASSWORD}
-    tools:
-      include:
-        [
-          list_profiles,
-          list_workspaces,
-          inspect_workspace,
-          list_agents,
-          get_agent_status,
-          get_agent_activity,
-        ]
-      resources: false
-      prompts: false
-  private_workshop:
-    url: http://paseo-private.llm.svc.cluster.local:6767/mcp/agents
-    headers:
-      Authorization: Bearer $${PASEO_PRIVATE_PASSWORD}
-    trust: untrusted
-    tool_costs:
-      create_agent: &private-handoff
-        credits: 2
-        note: it starts an agent with a shell on private data
-      send_agent_prompt: *private-handoff
-    spend_limit: 1
-    tools:
-      include: [create_agent, send_agent_prompt]
       resources: false
       prompts: false

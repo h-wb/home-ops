@@ -23,7 +23,7 @@ SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "ov
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
 TEMPORARY_TOOLS = {"dawarich-ops"}
 PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless",
-                 "metabase", "proton-mail", "vault-inbox", "vault-ro"}
+                 "metabase", "paseo-general", "paseo-private", "proton-mail", "vault-inbox", "vault-ro"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -194,6 +194,8 @@ class ToolHiveScopes(unittest.TestCase):
             endpoints[name] = (f"mcp-{name}-proxy.default", server["spec"]["proxyPort"], "/mcp")
         mail = yaml_of(ROOT / APPS / "llm-private/proton-mail/app/mcpserver.yaml")
         endpoints["proton-mail"] = (f"mcp-{mail['metadata']['name']}-proxy.llm-private", mail["spec"]["proxyPort"], "/mcp")
+        endpoints["paseo-general"] = ("paseo.llm", 6767, "/mcp")
+        endpoints["paseo-private"] = ("paseo-private.llm", 6767, "/mcp")
         for name in SHARED_PROXIES | {"firecrawl", "karakeep", "paperless"}:
             server = yaml_of(ROOT / SERVERS / name / "mcpserver.yaml")
             self.assertEqual(name, server["metadata"]["name"])
@@ -224,17 +226,26 @@ class ToolHiveScopes(unittest.TestCase):
                 self.assertEqual({"name": "tools"}, gateway["spec"]["groupRef"])
                 self.assertEqual("inline", gateway["spec"]["outgoingAuth"]["source"])
 
-    def test_the_private_side_reads_the_board_and_cannot_write_it(self):
+    def test_private_workshops_read_the_board_and_the_assistant_also_writes_steps(self):
         # The build board is OpenTodo's Build workspace, reached as the build account.
         read_only = ["get_task", "list_tasks", "search_tasks", "list_projects", "list_workspaces"]
-        for gateway in ("assistant", "mcp"):
+        # No trash and no projects: those stay the owner's.
+        writes = ["create_tasks", "update_tasks", "move_tasks", "add_comment", "complete_tasks"]
+        for gateway, tools in (("mcp", read_only), ("assistant", read_only + writes)):
             with self.subTest(gateway=gateway):
                 config = self.gateway(gateway, self.private)["spec"]["config"]
                 # Hidden tools stay callable from composite tools, so there must be none.
                 self.assertNotIn("compositeTools", config)
                 self.assertNotIn("compositeToolRefs", self.gateway(gateway, self.private)["spec"])
                 build = [t for t in config["aggregation"]["tools"] if t["workload"] == "opentodo-build"]
-                self.assertEqual([{"workload": "opentodo-build", "filter": read_only}], build)
+                self.assertEqual([{"workload": "opentodo-build", "filter": tools}], build)
+        # The assistant's board writes run free and report in the chat.
+        free = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]["tools"]["tools"]["include"]
+        for prefix in ("opentodo-build", "opentodo_build"):
+            for write in writes:
+                self.assertIn(f"{prefix}_{write}", free)
+            for risky in ["trash_tasks", "create_project", "update_project", "archive_projects"]:
+                self.assertFalse([p for p in free if fnmatch.fnmatchcase(f"{prefix}_{risky}", p)], risky)
         # General lists every tool of the build account's entry.
         build_entry = self.resource("MCPServerEntry", "opentodo-build", self.shared)["spec"]
         self.assertEqual("http://opentodo.default.svc.cluster.local:8080/mcp", build_entry["remoteUrl"])
@@ -488,9 +499,13 @@ class HermesIsPrivateOnly(unittest.TestCase):
         reach = {(next(iter(peer["podSelector"]["matchLabels"].values())), port["port"])
                  for rule in policy["egress"] for peer in rule["to"] for port in rule["ports"]}
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080),
-                          ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
+                          ("assistant", 4483),
                           ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002),
-                          ("hermes-sandbox", 2222)}, reach)
+                          ("hermes-sandbox", 2222), ("envoy-external", 10443)}, reach)
+        # envoy-external only for Kanidm, the dashboard sign-in's back-channel.
+        values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
+        self.assertEqual([{"ip": "192.168.1.201", "hostnames": ["idm.${SECRET_DOMAIN}"]}],
+                         values["defaultPodOptions"]["hostAliases"])
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]
         self.assertEqual([{**namespace("llm-private"), **pods(**{"app.kubernetes.io/instance": "assistant"})}],
                          assistant["to"])
@@ -641,33 +656,59 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse([d for d in self.docs if d["metadata"]["name"] in {"hermes-browser", "playwright"}])
 
     def test_workshop_handoffs_ask_every_time_and_bring_no_shell(self):
-        # The daemons serve terminals, a browser and schedules too. The assistant registers
-        # only lookups, and the two tools that start work, which must ask on every call.
-        config = self.docs_config()["mcp_servers"]
+        # The daemons serve terminals, a browser and schedules too. The assistant gateway
+        # passes only lookups and the two tools that start work, which must ask on every call.
+        private = build(PRIVATE)
         lookups = ["list_profiles", "list_workspaces", "inspect_workspace", "list_agents", "get_agent_status", "get_agent_activity"]
-        for scope, host in (("general", "paseo"), ("private", "paseo-private")):
+        starts = ["create_agent", "send_agent_prompt"]
+        gateways = {d["metadata"]["name"]: d["spec"]["config"]["aggregation"]["tools"]
+                    for d in private if d["kind"] == "VirtualMCPServer"}
+        servers = self.docs_config()["mcp_servers"]
+        free = servers["tools"]["tools"]["include"]
+        ask = servers["tools_ask"]
+        for scope in ("general", "private"):
+            workload = f"paseo-{scope}"
             with self.subTest(scope=scope):
-                status, start = config[f"{scope}_workshop_status"], config[f"{scope}_workshop"]
-                url = f"http://{host}.llm.svc.cluster.local:6767/mcp/agents"
-                self.assertEqual([url, url], [status["url"], start["url"]])
-                self.assertEqual(lookups, status["tools"]["include"])
-                self.assertEqual(["create_agent", "send_agent_prompt"], start["tools"]["include"])
-                self.assertEqual("untrusted", start["trust"])
-                # Over the chat's limit from the first call: the answer covers one call, no "always".
-                self.assertEqual({"create_agent", "send_agent_prompt"}, set(start["tool_costs"]))
-                for cost in start["tool_costs"].values():
-                    self.assertGreater(cost["credits"], start["spend_limit"])
-                self.assertGreater(start["spend_limit"], 0)
-                for server in (status, start):
-                    self.assertEqual(f"Bearer $${{PASEO_{scope.upper()}_PASSWORD}}", server["headers"]["Authorization"])
-        release = next(d for d in self.docs if d["kind"] == "HelmRelease")
-        env = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]["env"]
-        for scope in ("GENERAL", "PRIVATE"):
-            self.assertEqual({"name": "hermes-workshops", "key": f"PASEO_{scope}_PASSWORD"},
-                             env[f"PASEO_{scope}_PASSWORD"]["valueFrom"]["secretKeyRef"])
+                [assistant] = [t for t in gateways["assistant"] if t["workload"] == workload]
+                self.assertEqual(lookups + starts, assistant["filter"])
+                # The private workshops' own gateway must not start agents.
+                self.assertEqual([{"workload": workload, "excludeAll": True}],
+                                 [t for t in gateways["mcp"] if t["workload"] == workload])
+                for prefix in (workload, workload.replace("-", "_")):
+                    for tool in lookups:
+                        self.assertTrue([p for p in free if fnmatch.fnmatchcase(f"{prefix}_{tool}", p)], tool)
+                    for tool in starts:
+                        self.assertFalse([p for p in free if fnmatch.fnmatchcase(f"{prefix}_{tool}", p)], tool)
+                        # Over the chat's limit from the first call: the answer covers one call, no "always".
+                        self.assertGreater(ask["tool_costs"][f"{prefix}_{tool}"]["credits"], ask["spend_limit"])
+        self.assertEqual("untrusted", ask["trust"])
+        self.assertGreater(ask["spend_limit"], 0)
+        # Only through the gateway: no direct server, token or route to the daemons.
+        self.assertFalse([s for s in servers.values() if ":6767" in s.get("url", "")])
+        self.assertFalse([d for d in self.docs if d["metadata"]["name"] == "hermes-workshops"])
+        policy = self.resource_policy(private, "assistant-egress")
+        self.assertEqual({"matchLabels": {"app.kubernetes.io/instance": "assistant"}}, policy["podSelector"])
+        [rule] = policy["egress"]
+        self.assertEqual([6767], [port["port"] for port in rule["ports"]])
+        self.assertEqual(["paseo", "paseo-private"], rule["to"][0]["podSelector"]["matchExpressions"][0]["values"])
         ks = (ROOT / "kubernetes/apps/main/llm/paseo/ks.yaml").read_text()
         for host in ("paseo.llm.svc.cluster.local", "paseo-private.llm.svc.cluster.local"):
             self.assertIn("," + host + "\n", ks)  # the daemon refuses a Host it does not know
+        for scope in ("general", "private"):
+            paseo = yaml_of(ROOT / f"kubernetes/apps/main/llm/paseo/{scope}/config/paseo.json")
+            self.assertTrue(paseo["daemon"]["mcpServer"]["enabled"])
+
+    @staticmethod
+    def resource_policy(docs, name):
+        return next(d["spec"] for d in docs if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == name)
+
+    def test_internet_is_pypi_and_github_only(self):
+        # Installs only: the Firecrawl client (PyPI) and plugins (GitHub), which the chat cannot start.
+        policy = next(d for d in self.docs if d["kind"] == "CiliumNetworkPolicy")["spec"]
+        hosts = {name["matchName"] for rule in policy["egress"] for name in rule.get("toFQDNs", [])}
+        self.assertEqual({"pypi.org", "files.pythonhosted.org", "github.com"}, hosts)
+        self.assertIn("catalog", self.docs_config()["agent"]["disabled_toolsets"])
+        self.assertFalse(self.docs_config()["plugins"]["auto_apply"])
 
     def test_messaging_adapters_are_disabled_and_proxy_is_closed(self):
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
@@ -678,7 +719,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
             self.assertEqual("http://127.0.0.1:9", env[name])
         for name in ("NO_PROXY", "no_proxy"):
-            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1", env[name])
+            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com",
+                             env[name])
         self.assertNotIn("hermes-matrix", {source["secretRef"]["name"] for source in container["envFrom"]})
         self.assertNotIn("hermes-matrix", {d["metadata"]["name"] for d in self.docs if d["kind"] == "ExternalSecret"})
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
@@ -746,7 +788,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertNotIn("${", data["init.sh"])  # Flux would substitute it
         for hermes_owns in ("cron create", "cron remove", "$HERMES_HOME/SOUL.md", "skills/routines"):
             self.assertNotIn(hermes_owns, data["init.sh"])
-        self.assertIn('"$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/"', data["init.sh"])
+        self.assertIn('cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"',
+                      data["init.sh"])
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):
         names = {"board", "handbook", "tool-gateway"}

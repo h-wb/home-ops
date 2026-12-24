@@ -242,3 +242,28 @@ spec:
       ports:
         - port: 8080
           protocol: TCP
+---
+# Only the assistant gateway reaches the workshop daemons.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: assistant-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: assistant
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: llm
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [paseo, paseo-private]
+      ports:
+        - port: 6767
+          protocol: TCP
