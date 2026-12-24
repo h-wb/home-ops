@@ -61,12 +61,13 @@ spec:
               allowPrivilegeEscalation: false
               capabilities:
                 drop: ["ALL"]
+            # pm install rebuilds the venv after an image upgrade; 512Mi OOMs.
             resources:
               requests:
                 cpu: 10m
                 memory: 128Mi
               limits:
-                memory: 512Mi
+                memory: 2Gi
         containers:
           hermes:
             image: *image
