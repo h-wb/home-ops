@@ -35,6 +35,28 @@ cp "$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/" || fai
 # reaches, networkpolicy.yaml); a no-op once current, rebuilt after an image upgrade.
 $hermes pm install --extra firecrawl || failed=1
 
+# Hermes owns its plugins (config.yaml, `plugins`). On an empty volume, seed the two it needs
+# before its first start: Memini, the memory provider, and the Hermes app connector (its catalog
+# pin, which moves with the image). Vory installs its own. rmdir clears the empty mount points
+# the old read-only plugin volume left; it removes no folder that holds a file.
+plugins="$HERMES_HOME/plugins"
+mkdir -p "$plugins"
+if [ -w "$plugins" ]; then
+  rmdir "$plugins"/* 2>/dev/null
+  set -- memini https://github.com/eleboucher/memini-hermes \
+    hermes-mobile-app-connector hermes-mobile-app-connector
+  while [ $# -gt 1 ]; do
+    name=$1 source=$2
+    shift 2
+    [ -f "$plugins/$name/plugin.yaml" ] && continue
+    $hermes plugins install "$source" --enable --yes-deps || failed=1
+  done
+else
+  echo "$plugins is not writable by $(id -u): run chown 10000:10000 on it as root"
+  failed=1
+fi
+$hermes plugins list || failed=1
+
 # The markers of the one-time install that used to live here; nothing reads them.
 rm -f "$HERMES_HOME/.seeded-files" "$HERMES_HOME/.seeded-jobs"
 

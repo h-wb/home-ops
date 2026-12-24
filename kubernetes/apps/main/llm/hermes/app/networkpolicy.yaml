@@ -106,13 +106,13 @@ spec:
         - port: 2222
           protocol: TCP
 ---
-# PyPI only, for the init container's Firecrawl client install (init.sh). The agent's own
-# requests still go through the fail-fast proxy (helmrelease.yaml), which these names are not
-# exempt from.
+# PyPI for the init container's Firecrawl client install, GitHub for plugin installs and
+# updates (init.sh, the apps through the dashboard). The proxy (helmrelease.yaml) exempts
+# GitHub, not PyPI. The agent cannot install plugins itself (the catalog toolset is off).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: hermes-private-pypi
+  name: hermes-private-installs
 spec:
   endpointSelector:
     matchLabels:
@@ -133,6 +133,7 @@ spec:
     - toFQDNs:
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
+        - matchName: github.com
       toPorts:
         - ports:
             - port: "443"

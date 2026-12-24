@@ -178,8 +178,11 @@ skills:
   # How much of each skill's description the model sees in the skill index. The
   # default, 60 characters, cuts off the part that says when to use a skill.
   index_desc_limit: 1024
-# Push to the Vory app and to the official Hermes app (plugin-sync/). Memory plugins need no entry.
+# Hermes owns its plugins, on its data volume: the apps install and update theirs over the
+# dashboard, init.sh seeds Memini and the Hermes app connector on an empty volume. An update
+# only applies when you tap it. Memory plugins need no entry.
 plugins:
+  auto_apply: false
   enabled:
     - vory-push
     - hermes-mobile-app-connector

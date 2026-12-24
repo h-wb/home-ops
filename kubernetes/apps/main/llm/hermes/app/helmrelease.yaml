@@ -82,7 +82,8 @@ spec:
               HTTP_PROXY: http://127.0.0.1:9
               https_proxy: http://127.0.0.1:9
               http_proxy: http://127.0.0.1:9
-              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN}
+              # github.com: plugin installs and updates (init.sh, the apps); networkpolicy.yaml.
+              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com
               no_proxy: *no-proxy
               HERMES_DASHBOARD_BASIC_AUTH_USERNAME: hermes
               LITELLM_API_KEY:
@@ -171,19 +172,6 @@ spec:
         globalMounts:
           - path: /etc/hermes/config.yaml
             subPath: config.yaml
-            readOnly: true
-      # The Memini, Vory push and Hermes Mobile plugins (plugin-sync/).
-      plugins:
-        existingClaim: hermes-plugins
-        globalMounts:
-          - path: /data/hermes/plugins/memini
-            subPath: memini
-            readOnly: true
-          - path: /data/hermes/plugins/vory-push
-            subPath: vory-push
-            readOnly: true
-          - path: /data/hermes/plugins/hermes-mobile-app-connector
-            subPath: hermes-mobile-app-connector
             readOnly: true
       # Project ConfigMap keys into the directory layout Hermes discovers.
       shared-skills:

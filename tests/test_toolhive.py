@@ -682,6 +682,14 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for host in ("paseo.llm.svc.cluster.local", "paseo-private.llm.svc.cluster.local"):
             self.assertIn("," + host + "\n", ks)  # the daemon refuses a Host it does not know
 
+    def test_internet_is_pypi_and_github_only(self):
+        # Installs only: the Firecrawl client (PyPI) and plugins (GitHub), which the chat cannot start.
+        policy = next(d for d in self.docs if d["kind"] == "CiliumNetworkPolicy")["spec"]
+        hosts = {name["matchName"] for rule in policy["egress"] for name in rule.get("toFQDNs", [])}
+        self.assertEqual({"pypi.org", "files.pythonhosted.org", "github.com"}, hosts)
+        self.assertIn("catalog", self.docs_config()["agent"]["disabled_toolsets"])
+        self.assertFalse(self.docs_config()["plugins"]["auto_apply"])
+
     def test_messaging_adapters_are_disabled_and_proxy_is_closed(self):
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
         container = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]
@@ -691,7 +699,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
             self.assertEqual("http://127.0.0.1:9", env[name])
         for name in ("NO_PROXY", "no_proxy"):
-            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN}", env[name])
+            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com",
+                             env[name])
         self.assertNotIn("hermes-matrix", {source["secretRef"]["name"] for source in container["envFrom"]})
         self.assertNotIn("hermes-matrix", {d["metadata"]["name"] for d in self.docs if d["kind"] == "ExternalSecret"})
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
