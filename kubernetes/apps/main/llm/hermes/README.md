@@ -23,7 +23,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/helmrelease.yaml`    | The pod, its environment and the dashboard                     |
 | `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                    |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)       |
-| `app/init.sh`             | The init container: skills settings and the scripts            |
+| `app/init.sh`             | The init container: skills, scripts, Firecrawl, plugin seeds   |
 | `app/scripts/`            | The reminders script and the wake-up route's gate              |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
 
@@ -165,12 +165,13 @@ load is `plugins.enabled` there, and the chat cannot install any (the `catalog` 
 
 On an empty volume `app/init.sh` installs Memini (from `main` of
 [memini-hermes](https://github.com/eleboucher/memini-hermes)) and the connector before Hermes
-starts. Without Memini the assistant runs with no memory, so after a restore or a failed
-init, check `hermes plugins list` in the init log. To install one by hand:
+starts, and skips any already there. Without Memini the assistant runs with no memory, so
+if the init log ends with `HERMES INIT FAILED`, install it by hand (`--no-enable`: the managed
+`memory.provider` already selects it):
 
 ```sh
 kubectl -n llm exec -it hermes-private-0 -c hermes -- \
-  s6-setuidgid hermes /opt/hermes/bin/hermes plugins install https://github.com/eleboucher/memini-hermes --enable
+  s6-setuidgid hermes /opt/hermes/bin/hermes plugins install https://github.com/eleboucher/memini-hermes --no-enable
 ```
 
 Installs reach GitHub directly: `github.com` is in `NO_PROXY` (`app/helmrelease.yaml`) and in

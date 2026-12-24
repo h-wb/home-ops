@@ -768,7 +768,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertNotIn("${", data["init.sh"])  # Flux would substitute it
         for hermes_owns in ("cron create", "cron remove", "$HERMES_HOME/SOUL.md", "skills/routines"):
             self.assertNotIn(hermes_owns, data["init.sh"])
-        self.assertIn('"$src/task-reminders.py" "$src/moment-gate.py" "$HERMES_HOME/scripts/"', data["init.sh"])
+        self.assertIn('cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"',
+                      data["init.sh"])
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):
         names = {"board", "handbook", "tool-gateway"}
