@@ -499,7 +499,11 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual({("kube-dns", 53), ("litellm", 4000), ("memini", 8080),
                           ("assistant", 4483), ("paseo", 6767), ("paseo-private", 6767),
                           ("playwright", 8931), ("searxng", 8080), ("firecrawl", 3002),
-                          ("hermes-sandbox", 2222)}, reach)
+                          ("hermes-sandbox", 2222), ("envoy-external", 10443)}, reach)
+        # envoy-external only for Kanidm, the dashboard sign-in's back-channel.
+        values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
+        self.assertEqual([{"ip": "192.168.1.201", "hostnames": ["idm.${SECRET_DOMAIN}"]}],
+                         values["defaultPodOptions"]["hostAliases"])
         [assistant] = [rule for rule in policy["egress"] if rule["ports"][0]["port"] == 4483]
         self.assertEqual([{**namespace("llm-private"), **pods(**{"app.kubernetes.io/instance": "assistant"})}],
                          assistant["to"])
@@ -687,7 +691,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
             self.assertEqual("http://127.0.0.1:9", env[name])
         for name in ("NO_PROXY", "no_proxy"):
-            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1", env[name])
+            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN}", env[name])
         self.assertNotIn("hermes-matrix", {source["secretRef"]["name"] for source in container["envFrom"]})
         self.assertNotIn("hermes-matrix", {d["metadata"]["name"] for d in self.docs if d["kind"] == "ExternalSecret"})
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
