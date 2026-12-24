@@ -120,9 +120,15 @@ webapp:
   port: 9119
   public_url: https://hermes.${SECRET_DOMAIN}
 # Reached through envoy-internal; forwarded headers are trusted from pod addresses only.
+# Two sign-ins: Kanidm (a public PKCE client, ../ks.yaml) for the official Hermes app and
+# the browser, and the basic auth Vory still uses (externalsecret.yaml).
 dashboard:
   trusted_proxies:
     - 10.42.0.0/16
+  oauth:
+    self_hosted:
+      issuer: https://idm.${SECRET_DOMAIN}/oauth2/openid/hermes
+      client_id: hermes
 security:
   redact_secrets: true
   # No egress for catalog plugins or SDKs: fail at once instead of trying at every start.
@@ -159,6 +165,8 @@ agent:
     - code_execution
     - browser
     - computer_use
+    # The Hermes app connector's phone tools (calendar, health, contacts, location): push only.
+    - mobile_device
 # The shared skills from h-wb/skills are mounted read-only. Its routines are
 # skills of its own on the data volume (skills/routines/);
 # one it writes or changes waits for a yes in chat (/skills pending). Schedules are its own
@@ -170,10 +178,14 @@ skills:
   # How much of each skill's description the model sees in the skill index. The
   # default, 60 characters, cuts off the part that says when to use a skill.
   index_desc_limit: 1024
-# Push to the Vory app (plugin-sync/). Memory plugins need no entry.
+# Hermes owns its plugins, on its data volume: the apps install and update theirs over the
+# dashboard, init.sh seeds Memini and the Hermes app connector on an empty volume. An update
+# only applies when you tap it. Memory plugins need no entry.
 plugins:
+  auto_apply: false
   enabled:
     - vory-push
+    - hermes-mobile-app-connector
 tools:
   tool_search:
     enabled: "on"

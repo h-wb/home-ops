@@ -26,7 +26,6 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/init.sh`             | The init container: skills settings and the scripts            |
 | `app/scripts/`            | The reminders script and the wake-up route's gate              |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
-| `app/plugin-sync/`        | The Memini and Vory push plugins, pinned, and their Job        |
 
 ## Model
 
@@ -132,16 +131,21 @@ it; to have it at once:
 kubectl -n llm exec -it hermes-private-0 -c hermes -- hermes cron run daily-briefing
 ```
 
-Push comes from Vory's `vory-push` plugin (`plugin-sync/`, pinned, enabled in
-`app/config.yaml`), which seals each notification on the pod and posts it to Vory's relay, a
+Push comes from Vory's `vory-push` plugin (enabled in `app/config.yaml`), which seals each notification on the pod and posts it to Vory's relay, a
 Cloudflare Worker that forwards it to Apple: the relay sees device tokens, session ids and
 timing, never the text. The app writes the relay's address into its device file
 (`push/devices/` on the data volume) when you pair it, and its settings
 (`push/hermes-push.conf`) too. Until the relay's name is in `NO_PROXY` and an egress policy
-(`app/networkpolicy.yaml`), the pod cannot reach it and nothing pushes. The app offers to
-install or update the plugin itself; the mount is read-only, so the pin here stays in charge.
+(`app/networkpolicy.yaml`), the pod cannot reach it and nothing pushes. The app installs
+and updates the plugin itself ([Plugins](#plugins)).
 With relay access, scheduled jobs push only when they fail (`notify_cron`), and a
 routine's reply pushes as a Bot Chat reply.
+
+The official Hermes app (Hermes Agent by Nous Research, iOS 26+) pairs through
+`hermes-mobile-app-connector` (enabled in `app/config.yaml`), on trial next to Vory. Its previews are AES-256-GCM sealed on the pod. The relay address
+comes from the app when it pairs, so its push has the same gap as Vory's until that
+host gets an egress rule. The connector's phone tools (`mobile_device`: calendar,
+health, contacts, location) are disabled.
 
 ### Voice and images
 
@@ -149,6 +153,28 @@ Voice notes are transcribed by Voxtral through the internal LiteLLM proxy, in En
 with no silence trim. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
 through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
+
+## Plugins
+
+Hermes owns its plugins, as it owns its routines: they live in `plugins/` on its data volume,
+whose backups are their only copy, and Hermes records where each came from. The apps install
+and update their own over the dashboard. Vory pushes `vory-push`; the Hermes app's connector
+comes from Hermes's catalog, at the pin of the running image. `plugins.auto_apply: false` in
+`app/config.yaml`: an update waits until you tap it in an app or the dashboard. Which plugins
+load is `plugins.enabled` there, and the chat cannot install any (the `catalog` toolset is off).
+
+On an empty volume `app/init.sh` installs Memini (from `main` of
+[memini-hermes](https://github.com/eleboucher/memini-hermes)) and the connector before Hermes
+starts. Without Memini the assistant runs with no memory, so after a restore or a failed
+init, check `hermes plugins list` in the init log. To install one by hand:
+
+```sh
+kubectl -n llm exec -it hermes-private-0 -c hermes -- \
+  s6-setuidgid hermes /opt/hermes/bin/hermes plugins install https://github.com/eleboucher/memini-hermes --enable
+```
+
+Installs reach GitHub directly: `github.com` is in `NO_PROXY` (`app/helmrelease.yaml`) and in
+the `hermes-private-installs` policy (`app/networkpolicy.yaml`), next to PyPI.
 
 ## Web search
 
@@ -159,9 +185,9 @@ no API key: `USE_DB_AUTHENTICATION=false`, reachable only by this pod). `web.key
 false`, so nothing ever falls back to the anonymous SaaS tiers. The Firecrawl client
 (`firecrawl-py`, the `firecrawl` extra) is not in the image and lazy installs are off, so
 `app/init.sh` installs it with `hermes pm install --extra firecrawl` into a package
-generation on the data volume; Hermes rebuilds it at boot after an image upgrade. That
-install is the pod's only internet: `app/networkpolicy.yaml` admits the two services and
-PyPI, and the agent's own requests still go through the fail-fast proxy. A query still leaves
+generation on the data volume; Hermes rebuilds it at boot after an image upgrade. PyPI, and
+GitHub for [plugins](#plugins), are the pod's only internet: `app/networkpolicy.yaml` admits
+the two services and those hosts, and the agent's own requests still go through the fail-fast proxy. A query still leaves
 to SearXNG's upstream engines, so Paseo (ACP) sessions keep the web toolsets off —
 `platform_toolsets.acp` in `app/config.yaml` lists no web toolset, which is what keeps the
 Location chat's lookups off.
@@ -247,7 +273,7 @@ flowchart LR
 ```
 
 - `handbook` covers finding documentation; `board` covers reading and updating the build board; `tool-gateway` covers using the gateway. Hermes's gateway exposes the board's reads and five writes, never trash or projects ([Models, tools and memory](../README.md)).
-- Kustomize fetches the files listed in `app/kustomization.yaml` at their pinned commit. Renovate follows `main` of h-wb/skills and opens pin updates. Reloader handles ConfigMap changes. The Hermes pod itself cannot reach GitHub. If GitHub is unavailable during a build, Flux retries and keeps the last applied ConfigMap.
+- Kustomize fetches the files listed in `app/kustomization.yaml` at their pinned commit. Renovate follows `main` of h-wb/skills and opens pin updates. Reloader handles ConfigMap changes. The Hermes pod reaches GitHub for its plugins only ([Plugins](#plugins)). If GitHub is unavailable during a build, Flux retries and keeps the last applied ConfigMap.
 - To change the skill list, update the ConfigMap generator and the projected paths in `app/helmrelease.yaml` together.
 - A routine is a skill only the assistant runs, kept on its volume; a skill other agents use goes to h-wb/skills.
 
@@ -452,7 +478,16 @@ deprecated in v1, stays off. Away from home the phone reaches it
 over the VPN, and resolves the name only because the router forwards the domain to
 k8s-gateway.
 
-The password is an admin login: the dashboard edits Hermes's own settings and
+Two sign-ins: **Kanidm** and the **password**. Kanidm is a public PKCE client
+named `hermes` (the `oidc` component in `ks.yaml`, `dashboard.oauth` in
+`app/config.yaml`). Use it for the browser and the official Hermes app, whose Browser
+method goes through the gateway's own sign-in page. The password stays for Vory.
+Hermes checks Kanidm's discovery, keys and token endpoints itself. In the cluster
+`idm.${SECRET_DOMAIN}` resolves to Cloudflare, so `hostAliases` in
+`app/helmrelease.yaml` points it at envoy-external, and the NetworkPolicy allows
+that one hop.
+
+Both sign-ins are admin logins: the dashboard edits Hermes's own settings and
 runs chats with the assistant's tools. The managed config (`/etc/hermes`) still
 wins over anything set there.
 
