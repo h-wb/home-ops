@@ -149,5 +149,25 @@ spec:
                       in the pod (`mise doctor project` reports the same). To revert
                       or hold every pod on a known-good commit, see "When dotfiles
                       goes bad" in components/dotfiles/README.md.
+
+            - name: toolhive-stdio
+              type: vlogs
+              interval: 5m
+              rules:
+                - alert: ToolHiveStdioProxyDetached
+                  # A stdio proxy that gives up re-attaching stays Ready and only logs this.
+                  expr: |-
+                    _time:15m kubernetes.container_name:=toolhive "error sending message to container" error:"closed pipe" | stats by (kubernetes.pod_namespace, kubernetes.pod_labels.toolhive-name) count() as errs | filter errs:>=2
+                  labels:
+                    severity: warning
+                  annotations:
+                    summary: >-
+                      MCP server {{ index .Labels "kubernetes.pod_namespace" }}/{{ index .Labels "kubernetes.pod_labels.toolhive-name" }}
+                      lost its stdio backend; its proxy stays Ready but every call fails.
+                    description: >-
+                      It does not recover by itself. Restart the backend and the proxy:
+                      kubectl -n {{ index .Labels "kubernetes.pod_namespace" }} rollout restart
+                      sts/{{ index .Labels "kubernetes.pod_labels.toolhive-name" }}
+                      deploy/{{ index .Labels "kubernetes.pod_labels.toolhive-name" }}
     serviceMonitor:
       enabled: true
