@@ -26,6 +26,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/init.sh`             | The init container: skills, scripts, Firecrawl, plugin seeds   |
 | `app/scripts/`            | The reminders script and the wake-up route's gate              |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
+| `blueprints/`             | Home Assistant blueprints for the wake-up route, not deployed  |
 
 ## Model
 
@@ -286,7 +287,7 @@ platform, `moment` in `app/config.yaml` (`platforms.webhook`):
 `POST https://hermes.${SECRET_DOMAIN}/webhooks/moment` with `{kind, ...details}`, for example
 `{"kind": "scroll", "app": "<app>", "minutes": 12}`. That one path goes to the route's port,
 8644; the rest of the host stays the dashboard. Kinds are open-ended: what decides that a
-moment happened is a Home Assistant automation, kept by hand in Home Assistant.
+moment happened is a Home Assistant automation, made from a blueprint in `blueprints/`.
 
 ```mermaid
 sequenceDiagram
@@ -296,8 +297,8 @@ sequenceDiagram
     participant H as Hermes
     participant J as moment job
     participant N as Bot Chat
-    P->>HA: Fire Event phone_app_opened / closed {app}, over the tailnet
-    Note over HA: an automation decides a moment happened
+    P->>HA: input_text.phone_app = the app, or empty on close, over the tailnet
+    Note over HA: the blueprint: the same app for ten minutes
     HA->>E: POST {kind, details} + secret, over the tailnet
     E->>H: /webhooks/moment only
     Note over H: moment-gate.py: cooldown per kind, daily budget
@@ -332,23 +333,25 @@ sequenceDiagram
 
 ### Setup
 
+Home Assistant cannot make a helper from a blueprint or a `rest_command` outside YAML, so
+those two steps stay by hand; the automation is the blueprint in this folder.
+
 1. In the Bitwarden item `hermes`, a field `WEBHOOK_SECRET`: a long random string.
 2. On the iPhone: Tailscale with VPN On Demand, then the Home Assistant app, signed in to
-   the edge Home Assistant, with the location, motion (activity) and Focus sensors on. On
-   the Mac, the Home Assistant app too.
+   the edge Home Assistant, with the Focus sensor on. On the Mac, the Home Assistant app too.
 3. In Home Assistant's `secrets.yaml`, the address of main's internal gateway (the one its
-   Tailscale router advertises), the host and the secret:
+   Tailscale router advertises), the host and the secret; in `configuration.yaml`, the call.
+   Then restart Home Assistant:
 
    ```yaml
+   # secrets.yaml
    hermes_moment_url: https://<internal gateway address>/webhooks/moment
    hermes_host: hermes.<your domain>
    hermes_webhook_secret: <WEBHOOK_SECRET from the hermes item>
    ```
 
-4. In `configuration.yaml`, the call and the helpers the scroll automation keeps its
-   session in, then restart Home Assistant:
-
    ```yaml
+   # configuration.yaml
    rest_command:
      hermes_moment:
        url: !secret hermes_moment_url
@@ -361,97 +364,27 @@ sequenceDiagram
        payload: >-
          {{ {"kind": kind, "app": app | default(""), "minutes": minutes | default(""),
              "place": place | default(""), "mode": mode | default("")} | to_json }}
-
-   input_datetime:
-     scroll_started:
-       name: Scroll session started
-       has_date: true
-       has_time: true
-     scroll_closed:
-       name: Scroll session last closed
-       has_date: true
-       has_time: true
-
-   input_text:
-     scroll_app:
-       name: Scroll session app
    ```
 
+4. In Settings, Devices & services, Helpers, a Text helper named `Phone app`
+   (`input_text.phone_app`).
 5. In Shortcuts, Automation, two personal automations on the apps to watch, each with Run
    Immediately on and Notify When Run off:
-   - App, the apps, Is Opened. Action: Home Assistant, Fire Event, event type
-     `phone_app_opened`, event data `{"app": "<Shortcut Input>"}` (the variable, as text).
-   - The same with Is Closed and `phone_app_closed`.
-6. In Home Assistant, Settings, Automations, two new automations, each pasted in Edit in
-   YAML. The scroll moment: ten minutes in one app with no close (the same app back within
-   a minute is the same session), between 08:00 and 23:00, with no Focus on. The companion
-   apps report whether a Focus is on, not which one, so any Focus holds it.
+   - App, the apps, Is Opened. Action: Home Assistant, Perform action,
+     `input_text.set_value` on `input_text.phone_app`, value the Shortcut Input (as text).
+   - App, the same apps, Is Closed. The same action with an empty value.
+6. In Settings, Automations & scenes, Blueprints, Import Blueprint, the URL of
+   [`blueprints/scroll-moment.yaml`](blueprints/scroll-moment.yaml) on GitHub. Create an
+   automation from it with the `Phone app` helper and the phone's and the Mac's Focus
+   sensors. To update it after a change here, import the same URL again and overwrite.
 
-   ```yaml
-   alias: Scroll, a watched app closed
-   mode: queued
-   triggers:
-     - trigger: event
-       event_type: phone_app_closed
-   actions:
-     - action: input_datetime.set_datetime
-       target:
-         entity_id: input_datetime.scroll_closed
-       data:
-         timestamp: "{{ now().timestamp() }}"
-   ```
+The scroll moment fires when one app has stayed open for ten minutes, between 08:00 and
+23:00, with no Focus on (the companion apps report whether a Focus is on, not which one).
+A Home Assistant restart drops a wait in progress, and a close the phone missed leaves the
+old app in the helper, so opening that same app again starts no new wait.
 
-   ```yaml
-   alias: Scroll, ten minutes in a watched app
-   mode: restart
-   triggers:
-     - trigger: event
-       event_type: phone_app_opened
-   variables:
-     app: "{{ trigger.event.data.app | default('An app', true) }}"
-     started: "{{ state_attr('input_datetime.scroll_started', 'timestamp') | float(0) }}"
-     closed: "{{ state_attr('input_datetime.scroll_closed', 'timestamp') | float(0) }}"
-     same: >-
-       {{ app == states('input_text.scroll_app')
-          and (closed < started or now().timestamp() - closed < 60) }}
-   actions:
-     - if: "{{ not same }}"
-       then:
-         - action: input_datetime.set_datetime
-           target:
-             entity_id: input_datetime.scroll_started
-           data:
-             timestamp: "{{ now().timestamp() }}"
-         - action: input_text.set_value
-           target:
-             entity_id: input_text.scroll_app
-           data:
-             value: "{{ app }}"
-     - variables:
-         since: "{{ started if same else now().timestamp() }}"
-     - wait_for_trigger:
-         - trigger: event
-           event_type: phone_app_closed
-       timeout: "{{ [0, 600 - (now().timestamp() - since)] | max | int }}"
-       continue_on_timeout: true
-     - condition: template
-       value_template: "{{ wait.trigger is none }}"
-     - condition: time
-       after: "08:00:00"
-       before: "23:00:00"
-     - condition: template
-       value_template: >-
-         {{ integration_entities('mobile_app') | select('match', 'binary_sensor\\..*_focus$')
-            | select('is_state', 'on') | list | count == 0 }}
-     - action: rest_command.hermes_moment
-       data:
-         kind: scroll
-         app: "{{ app }}"
-         minutes: "{{ ((now().timestamp() - since) / 60) | round(0) | int }}"
-   ```
-
-To try it, fire `phone_app_opened` with `{"app": "Test"}` from the developer tools and read
-the automation's trace, or call the action `rest_command.hermes_moment` with `kind: test`:
+To try it, set `input_text.phone_app` to `Test` from the developer tools and wait the minutes
+(or call `rest_command.hermes_moment` with `kind: test`):
 the route answers `202` when it starts a run and `200` with `ignored` when the gate holds
 it. Another moment is another automation that calls `rest_command.hermes_moment` with its
 own `kind` and details; the skill handles kinds it does not know from their name.
