@@ -84,7 +84,7 @@ sequenceDiagram
     H->>Y: the briefing
 ```
 
-In step 1 the assistant is the one acting: it reads the board's steps assigned to you that are in Todo, so the briefing covers the build too. They move from general to private, which is the allowed direction; its gateway gives it the board's read tools only, so nothing goes back. Tasks and calendar events come from the task service today; mail is planned.
+In step 1 the assistant is the one acting: it reads the board's steps assigned to you that are in Todo, so the briefing covers the build too. They move from general to private, which is the allowed direction; what it writes back to the board is build facts only, never this briefing's content. Tasks and calendar events come from the task service today; mail is planned.
 
 - Why it is safe: No prompt and no data cross to the general side.
 - What it costs: Mail needs a tool the catalogue does not have yet, and the calendar is only what the task service shows.
