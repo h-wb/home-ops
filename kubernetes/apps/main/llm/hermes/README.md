@@ -23,7 +23,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/helmrelease.yaml`    | The pod, its environment and the dashboard                     |
 | `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                    |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)       |
-| `app/init.sh`             | The init container: skills, scripts, Firecrawl, plugin seeds   |
+| `app/init.sh`             | The init container: skills, scripts, plugin seeds              |
 | `app/scripts/`            | The reminders script and the wake-up route's gate              |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
 | `blueprints/`             | Home Assistant blueprints for the wake-up route, not deployed  |
@@ -184,20 +184,19 @@ The `web`/`search` toolsets are on: `web_search` goes to the in-cluster [SearXNG
 (`web.search_backend: searxng`, `SEARXNG_URL` in `app/helmrelease.yaml`), `web_extract` to the
 self-hosted [Firecrawl](../firecrawl/) (`web.extract_backend: firecrawl`, `FIRECRAWL_API_URL`,
 no API key: `USE_DB_AUTHENTICATION=false`, reachable only by this pod). `web.keyless_fallback:
-false`, so nothing ever falls back to the anonymous SaaS tiers. The Firecrawl client
-(`firecrawl-py`, the `firecrawl` extra) is not in the image and lazy installs are off, so
-`app/init.sh` installs it with `hermes pm install --extra firecrawl` into a package
-generation on the data volume; Hermes rebuilds it at boot after an image upgrade. PyPI, and
+false`, so nothing ever falls back to the anonymous SaaS tiers. PyPI, and
 GitHub for [plugins](#plugins), are the pod's only internet: `app/networkpolicy.yaml` admits
 the two services and those hosts, and the agent's own requests still go through the fail-fast proxy. A query still leaves
 to SearXNG's upstream engines, so Paseo (ACP) sessions keep the web toolsets off —
 `platform_toolsets.acp` in `app/config.yaml` lists no web toolset, which is what keeps the
 Location chat's lookups off.
 
-`web_extract` fails against the current self-hosted Firecrawl: every firecrawl-py version
-sends `storeInCache` and `maxAge`, which the server's strict request schema rejects
-([firecrawl#6133](https://github.com/firecrawl/firecrawl/issues/6133)). Until that is
-fixed, pages come through the Firecrawl MCP server in the tool gateway
+`web_extract` does not work: every firecrawl-py version sends `storeInCache` and `maxAge`,
+which the self-hosted server's strict request schema rejects
+([firecrawl#6133](https://github.com/firecrawl/firecrawl/issues/6133)). So the client
+(`firecrawl-py`, the `firecrawl` extra, not in the image) is left out of Hermes's package set
+(`hermes pm install --without firecrawl` in `app/init.sh`). HOMEL-228 brings it back once
+the issue is fixed. Until then, pages come through the Firecrawl MCP server in the tool gateway
 (`firecrawl_firecrawl_scrape`, `_map`, `_search`, [mcp-servers/firecrawl](../toolhive/mcp-servers/firecrawl/)),
 which uses the JS SDK and runs without asking, or through the browser.
 
