@@ -1,0 +1,87 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app imagemaid
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  dependsOn: []
+  values:
+    controllers:
+      imagemaid:
+        type: cronjob
+        annotations:
+          reloader.stakater.com/auto: "true"
+        cronjob:
+          # After Plex maintenance (02:00-05:00) and Kometa (04:00)
+          schedule: "0 7 * * *"
+          timeZone: &timeZone Europe/Paris
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+        containers:
+          app:
+            image:
+              repository: kometateam/imagemaid
+              tag: v1.3.0@sha256:82d5928bbc6c3e6b0c7e3ba2aa69b930f09b7c91ed4c89ff6d073ed2a1c49077
+            env:
+              TZ: *timeZone
+              PLEX_URL: http://plex.media.svc.cluster.local:32400
+              PLEX_PATH: /plex
+              MODE: remove
+              PHOTO_TRANSCODER: "true"
+            envFrom:
+              - secretRef:
+                  name: plex-secret
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      # The Plex volumes are ReadWriteOnce
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: plex
+              topologyKey: kubernetes.io/hostname
+    persistence:
+      plex-config:
+        existingClaim: plex
+        globalMounts:
+          - path: /plex
+      plex-cache:
+        existingClaim: plex-cache
+        globalMounts:
+          - path: /plex/Cache
+      tmpfs:
+        type: emptyDir
+        advancedMounts:
+          imagemaid:
+            app:
+              - path: /config
+                subPath: config
+              - path: /tmp
+                subPath: tmp
