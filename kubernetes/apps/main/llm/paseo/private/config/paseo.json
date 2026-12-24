@@ -1,5 +1,6 @@
 {
   "daemon": {
+    "mcpServer": { "enabled": true },
     "agentProfiles": [
       {
         "id": "plan",

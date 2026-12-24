@@ -103,16 +103,16 @@ spec:
               SEARXNG_URL: http://searxng.llm.svc.cluster.local:8080
               FIRECRAWL_API_URL: http://firecrawl-api.llm.svc.cluster.local:3002
               # The workshop daemons (config.yaml, the four workshop servers).
-              PASEO_GENERAL_PASSWORD:
+              PASEO_GENERAL_MCP_TOKEN:
                 valueFrom:
                   secretKeyRef:
                     name: hermes-workshops
-                    key: PASEO_GENERAL_PASSWORD
-              PASEO_PRIVATE_PASSWORD:
+                    key: PASEO_GENERAL_MCP_TOKEN
+              PASEO_PRIVATE_MCP_TOKEN:
                 valueFrom:
                   secretKeyRef:
                     name: hermes-workshops
-                    key: PASEO_PRIVATE_PASSWORD
+                    key: PASEO_PRIVATE_MCP_TOKEN
             envFrom:
               - secretRef:
                   name: hermes-dashboard
