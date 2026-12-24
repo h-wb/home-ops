@@ -479,7 +479,7 @@ over the VPN, and resolves the name only because the router forwards the domain 
 k8s-gateway.
 
 Two sign-ins: **Kanidm** and the **password**. Kanidm is a public PKCE client
-named `hermes` (the `oidc` component in `ks.yaml`, `dashboard.oauth` in
+named `hermes`, open to the `admins` group only (the `oidc` component in `ks.yaml`, `dashboard.oauth` in
 `app/config.yaml`). Use it for the browser and the official Hermes app, whose Browser
 method goes through the gateway's own sign-in page. The password stays for Vory.
 Hermes checks Kanidm's discovery, keys and token endpoints itself. In the cluster
