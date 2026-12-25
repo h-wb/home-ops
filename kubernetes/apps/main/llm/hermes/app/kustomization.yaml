@@ -20,9 +20,9 @@ configMapGenerator:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
     files:
-      - board=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/board/SKILL.md
-      - handbook=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/handbook/SKILL.md
-      - tool-gateway=https://raw.githubusercontent.com/h-wb/skills/f7ef7a65f3e47666bd61d011373e3b9392107fd4/skills/tool-gateway/SKILL.md
+      - board=https://raw.githubusercontent.com/h-wb/skills/fd670f1ccb524a3786baff9731b28b405f54555f/skills/board/SKILL.md
+      - handbook=https://raw.githubusercontent.com/h-wb/skills/fd670f1ccb524a3786baff9731b28b405f54555f/skills/handbook/SKILL.md
+      - tool-gateway=https://raw.githubusercontent.com/h-wb/skills/fd670f1ccb524a3786baff9731b28b405f54555f/skills/tool-gateway/SKILL.md
   - name: hermes-config-private
     options:
       disableNameSuffixHash: true
