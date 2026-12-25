@@ -2,7 +2,7 @@
 # Hermes may reach DNS, LiteLLM (its key picks the models), both Memini stores (the
 # general one read-only), its own ToolHive gateway (which also fronts the workshop daemons),
 # browser MCP and the web search/extraction backends (SearXNG, Firecrawl API).
-# Its only internet is PyPI, for the init container (below). Who may connect is its
+# Its only internet is GitHub, for plugin installs (below). Who may connect is its
 # `ingress.home.arpa/envoy-internal` label (Paseo uses the API server's exec).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -95,9 +95,8 @@ spec:
         - port: 2222
           protocol: TCP
 ---
-# PyPI for the init container's Firecrawl client install, GitHub for plugin installs and
-# updates (init.sh, the apps through the dashboard). The proxy (helmrelease.yaml) exempts
-# GitHub, not PyPI. The agent cannot install plugins itself (the catalog toolset is off).
+# GitHub for plugin installs and updates (init.sh, the apps through the dashboard). The proxy
+# (helmrelease.yaml) exempts it. The agent cannot install plugins itself (the catalog toolset is off).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -120,8 +119,6 @@ spec:
             dns:
               - matchPattern: "*"
     - toFQDNs:
-        - matchName: pypi.org
-        - matchName: files.pythonhosted.org
         - matchName: github.com
       toPorts:
         - ports:
