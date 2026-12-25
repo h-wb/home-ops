@@ -430,6 +430,13 @@ Both sign-ins are admin logins: the dashboard edits Hermes's own settings and
 runs chats with the assistant's tools. The managed config (`/etc/hermes`) still
 wins over anything set there.
 
+## Logs
+
+Hermes writes its logs to files under `$HERMES_HOME/logs`, not to stdout. The `logs` sidecar
+(`app/helmrelease.yaml`) follows `errors.log` and `gateway.log` there, so they reach
+VictoriaLogs with the pod's other output (container `logs`). `agent.log` stays on the volume:
+it carries tool calls and message text. Read it in the pod with `hermes logs`.
+
 ## Credentials
 
 All in the Bitwarden item `hermes`. The dashboard and wake-up route are optional and

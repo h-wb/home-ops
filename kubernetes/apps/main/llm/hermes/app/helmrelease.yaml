@@ -122,6 +122,27 @@ spec:
                 memory: 1Gi
               limits:
                 memory: 2Gi
+          # Hermes logs to files only; this puts errors.log and gateway.log in VictoriaLogs.
+          # Not agent.log: it carries tool calls and message text.
+          logs:
+            image:
+              repository: mirror.gcr.io/library/busybox
+              tag: "1.38"
+            command: ["tail", "-n", "0", "-F", "/logs/errors.log", "/logs/gateway.log"]
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 10000
+              runAsGroup: 10000
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 5m
+                memory: 8Mi
+              limits:
+                memory: 32Mi
     service:
       main:
         controller: main
@@ -214,3 +235,13 @@ spec:
             readOnly: true
       data:
         existingClaim: hermes
+        advancedMounts:
+          main:
+            init:
+              - path: /data
+            hermes:
+              - path: /data
+            logs:
+              - path: /logs
+                subPath: hermes/logs
+                readOnly: true
