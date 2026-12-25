@@ -38,7 +38,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/h-wb/hermes-sandbox
-              tag: 1.1.0@sha256:53e47b9a953de32c9f8a41c2ad3db55366c2d91ab29b26545807f03b2711afd3
+              tag: 1.1.1@sha256:32380d100acae388fdf2b0518bec3daeae84429a7549b4781ff2be3a3479c52b
             env:
               TZ: America/New_York
             securityContext:
