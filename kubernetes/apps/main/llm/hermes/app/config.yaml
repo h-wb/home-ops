@@ -186,6 +186,8 @@ plugins:
   enabled:
     - vory-push
     - hermes-mobile-app-connector
+    # The official app's main mic sends audio only (upstream #171166); this transcribes it.
+    - hermes-mobile-voice
 tools:
   tool_search:
     enabled: "on"
