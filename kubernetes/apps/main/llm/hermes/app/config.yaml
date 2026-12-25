@@ -125,7 +125,7 @@ webapp:
   public_url: https://hermes.${SECRET_DOMAIN}
 # Reached through envoy-internal; forwarded headers are trusted from pod addresses only.
 # Two sign-ins: Kanidm (a public PKCE client, ../ks.yaml) for the official Hermes app and
-# the browser, and the basic auth Vory still uses (externalsecret.yaml).
+# the browser, and the basic auth (externalsecret.yaml).
 dashboard:
   trusted_proxies:
     - 10.42.0.0/16
@@ -188,7 +188,6 @@ skills:
 plugins:
   auto_apply: false
   enabled:
-    - vory-push
     - hermes-mobile-app-connector
     # workaround: NousResearch/hermes-agent#171166
     # The official app's main mic sends audio only; this transcribes it.

@@ -206,7 +206,7 @@ Chat, where the assistant runs it (see the
 assistant loads when the task fits, or one a webhook route fires through its job, which
 Home Assistant starts (`moment`, [wake-up route](hermes/README.md#wake-up-route)).
 
-To add or change one, ask the assistant, in chat or Vory: it writes the skill, which waits
+To add or change one, ask the assistant in its chat: it writes the skill, which waits
 for your yes (`/skills pending`), and makes the schedule. Nothing here changes.
 
 ## Agent model gateway
