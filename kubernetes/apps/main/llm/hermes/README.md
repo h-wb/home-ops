@@ -59,7 +59,9 @@ flowchart LR
   only (`model_group_settings` in `litellm/app/litellmproxy.yaml`). The model, its key
   (`OPENCODE_GO_API_KEY` in the Bitwarden item `litellm`) and its user agent are in
   `litellm/app/models/opencode.yaml`. Without the header Go refuses every call and the
-  fallback fails the same way, so check LiteLLM's logs after a change.
+  fallback fails the same way, so check LiteLLM's logs after a change. A call with no
+  conversation id (image reading, other background calls) sends the fixed `hermes-oneshot`
+  instead (`extra_headers`): Hermes v1.1.1 leaves the header out there.
 - **Rotate the Go key.** Create the replacement in the OpenCode Go console with
   **Models: Request**, then replace `OPENCODE_GO_API_KEY` in the Bitwarden item
   `litellm`. Wait for the `litellm-secret` ExternalSecret to refresh (up to 15
