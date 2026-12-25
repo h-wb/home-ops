@@ -42,7 +42,7 @@ spec:
           labels:
             assistant.scope: private
             ingress.home.arpa/envoy-internal: allow
-        # Copies the skills settings and refreshes the scripts (init.sh). As the image's own
+        # Sets up what Hermes cannot read from the managed config (init.sh). As the image's own
         # user, which s6 drops to below.
         initContainers:
           init:
