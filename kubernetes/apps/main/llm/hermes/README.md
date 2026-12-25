@@ -3,7 +3,7 @@ area: "[[Homelab]]"
 categories:
   - "[[Resources]]"
 reviewed: 2026-12-08
-summary: Describes the Hermes deployment, Vory Bot Chat, dashboard and media processing boundaries.
+summary: Describes the Hermes deployment, the Bot Chat, dashboard and media processing boundaries.
 topics:
   - "[[Assistant]]"
   - "[[Messaging app]]"
@@ -76,8 +76,8 @@ flowchart LR
 
 ## Messaging
 
-Use the Bot Chat in Vory for conversations and scheduled messages. Vory connects to
-the [dashboard](#dashboard) over the LAN or tailnet. Matrix and Telegram are explicitly
+Use the Bot Chat in the official Hermes app for conversations and scheduled messages. The
+app connects to the [dashboard](#dashboard) over the LAN or tailnet. Matrix and Telegram are explicitly
 disabled in `app/config.yaml`, even if credentials remain on the data volume.
 The [Continuwuity homeserver](../../default/continuwuity/) is offline. To bring it
 back, uncomment `./continuwuity/ks.yaml` in the [default namespace kustomization](../../default/kustomization.yaml).
@@ -92,12 +92,12 @@ count against the same 3.
 
 ### Routines in the Bot Chat
 
-You talk to the assistant in the Vory app, in the assistant's Bot Chat: one
+You talk to the assistant in the Hermes app, in the assistant's Bot Chat: one
 conversation read like texts. Its three rituals arrive there: the briefing at 07:00, the
 evening check-in at 21:30, which closes the day, and the weekly review on Sunday at 18:00.
 Each is a job with no model that posts "Run the <name> routine." into the Bot Chat
-(`--deliver bot-chat`), Hermes's own ([Skills](#skills)); change its time in Hermes (Vory's
-settings, or ask the assistant). The
+(`--deliver bot-chat`), Hermes's own ([Skills](#skills)); change its time in Hermes (ask the
+assistant). The
 assistant runs the routine there as one turn of the conversation, on the chat's own model, so
 your reply has its context. With push set up (below), its reply can buzz your phone. The message asks
 in words, since nobody is there when it is sent; once you reply, what is still open comes as
@@ -107,10 +107,10 @@ block, opened with View. The format is in Hermes's SOUL.md.
 Location questions have a conversation of their own, the Location chat (`location-review`):
 one Hermes (private) agent in the private Paseo, where the map of a day is drawn as a card
 (the genui plugin draws ` ```ui ` blocks; SOUL.md, "Paseo cards"), with its web lookups
-off so no private place or query leaves through them. It is the same conversation in Vory.
+off so no private place or query leaves through them. It is the same conversation in the Hermes app.
 Paseo prompts it every morning at 06:45 with "Run the location-review routine." It fixes
 what needs no one and asks the rest there. The briefing and the evening check-in only add a
-line linking to it (`vory://chat/<session id>`, found by that prompt with `session_search`);
+line linking to it (found by that prompt with `session_search`);
 today's answers given there in the evening are saved and applied the next morning.
 
 The prompt is a Paseo heartbeat, which keeps one agent and so one Hermes session; a Paseo
@@ -134,22 +134,14 @@ it; to have it at once:
 kubectl -n llm exec -it hermes-private-0 -c hermes -- hermes cron run daily-briefing
 ```
 
-Push comes from Vory's `vory-push` plugin (enabled in `app/config.yaml`), which seals each notification on the pod and posts it to Vory's relay, a
-Cloudflare Worker that forwards it to Apple: the relay sees device tokens, session ids and
-timing, never the text. The app writes the relay's address into its device file
-(`push/devices/` on the data volume) when you pair it, and its settings
-(`push/hermes-push.conf`) too. Until the relay's name is in `NO_PROXY` and an egress policy
-(`app/networkpolicy.yaml`), the pod cannot reach it and nothing pushes. The app installs
-and updates the plugin itself ([Plugins](#plugins)).
-With relay access, scheduled jobs push only when they fail (`notify_cron`), and a
-routine's reply pushes as a Bot Chat reply.
-
 The official Hermes app (Hermes Agent by Nous Research, iOS 26+) pairs through
-`hermes-mobile-app-connector` (enabled in `app/config.yaml`), on trial next to Vory. Its previews are AES-256-GCM sealed on the pod. The app names its
-relay when it pairs (`plugin-data/hermes-mobile-push/pairing.json`):
-`mobile-push-relay.nousresearch.com`, which is in `NO_PROXY` and the egress policy. A
-pairing that names another relay pushes nothing until that host is added too. The connector's phone tools (`mobile_device`: calendar,
-health, contacts, location) are disabled.
+`hermes-mobile-app-connector` (enabled in `app/config.yaml`), and pushes through it: finished
+turns, questions and Bot Chat deliveries. Its previews are AES-256-GCM sealed on the pod, so
+the relay sees device tokens and timing, never the text. The app names its relay when it
+pairs (`plugin-data/hermes-mobile-push/pairing.json`): `mobile-push-relay.nousresearch.com`,
+which is in `NO_PROXY` and the egress policy. A pairing that names another relay pushes
+nothing until that host is added too. The connector's phone tools (`mobile_device`:
+calendar, health, contacts, location) are disabled.
 
 ### Voice and images
 
@@ -166,8 +158,7 @@ Answers are text. Audio goes to Mistral's API and images to OpenCode Go to proce
 
 Hermes owns its plugins, as it owns its routines: they live in `plugins/` on its data volume,
 whose backups are their only copy, and Hermes records where each came from. The apps install
-and update their own over the dashboard. Vory pushes `vory-push`; the Hermes app's connector
-comes from Hermes's catalog, at the pin of the running image. `plugins.auto_apply: false` in
+and update their own over the dashboard. The Hermes app's connector comes from Hermes's catalog, at the pin of the running image. `plugins.auto_apply: false` in
 `app/config.yaml`: an update waits until you tap it in an app or the dashboard. Which plugins
 load is `plugins.enabled` there, and the chat cannot install any (the `catalog` toolset is off).
 
@@ -270,7 +261,7 @@ and Office attachments up to 10 MiB. Scanned PDFs have no text to extract. See
 
 ## Skills
 
-Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat, Vory or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The two scripts its jobs run, `task-reminders.py` and `moment-gate.py`, stay versioned in `app/scripts/`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config.
+Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The two scripts its jobs run, `task-reminders.py` and `moment-gate.py`, stay versioned in `app/scripts/`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config.
 
 Workarounds for upstream bugs carry a `workaround: <owner>/<repo>#<n>` line (`app/init.sh`,
 `app/acp-shim.py`, `app/config.yaml`). The Renovate review of a Hermes upgrade looks them up and
@@ -415,8 +406,8 @@ subnet route.
 ## Dashboard
 
 `https://hermes.${SECRET_DOMAIN}` on `envoy-internal`: LAN and tailnet only,
-username `hermes`. It serves the browser Webapp and the iOS clients (Hermes
-Mobile, Vory), which connect to the same address. The gateway serves it itself
+username `hermes`. It serves the browser Webapp and the Hermes Mobile app,
+which connects to the same address. The gateway serves it itself
 (`webapp` in `app/config.yaml`, port 9119); the image's separate dashboard service,
 deprecated in v1, stays off. Away from home the phone reaches it
 over the VPN, and resolves the name only because the router forwards the domain to
@@ -425,7 +416,7 @@ k8s-gateway.
 Two sign-ins: **Kanidm** and the **password**. Kanidm is a public PKCE client
 named `hermes`, open to the `admins` group only (the `oidc` component in `ks.yaml`, `dashboard.oauth` in
 `app/config.yaml`). Use it for the browser and the official Hermes app, whose Browser
-method goes through the gateway's own sign-in page. The password stays for Vory.
+method goes through the gateway's own sign-in page.
 Hermes checks Kanidm's discovery, keys and token endpoints itself. In the cluster
 `idm.${SECRET_DOMAIN}` resolves to Cloudflare, so `hostAliases` in
 `app/helmrelease.yaml` points it at envoy-external, and the NetworkPolicy allows

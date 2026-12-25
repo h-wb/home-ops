@@ -61,7 +61,7 @@ flowchart LR
     T["Assistant's tool gateway<br/>every tool, real names"]:::private
     M["Private memory<br/>Memini"]:::private
     G["General memory<br/>Memini"]:::general
-    D["Dashboard and Vory<br/>LAN and tailnet"]:::private
+    D["Dashboard and Hermes app<br/>LAN and tailnet"]:::private
     GW["General workshop<br/>Paseo"]:::general
     PW["Private workshop<br/>Paseo"]:::private
     A -->|"own key: trusted models only"| L
@@ -88,7 +88,7 @@ flowchart LR
   screen, not in what is sent. The gateway passes eight tools per daemon and
   nothing else: no terminal, no browser, no schedules. The private workshops' own
   gateway hides them, so agents cannot start agents.
-- Messaging: the Bot Chat in Vory receives scheduled messages. Matrix and Telegram
+- Messaging: the Bot Chat in the Hermes app receives scheduled messages. Matrix and Telegram
   are disabled. The pod's network rules allow no destination on the internet.
 - Dashboard: `hermes.${SECRET_DOMAIN}` on `envoy-internal`, password sign-in. The iOS apps
   use the same address. Envoy-internal is the only way in the pod's rules allow.
