@@ -17,16 +17,17 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 `hermes-private-0` in `llm`. Surrounding services, scopes and routines are in
 [Models, tools and memory](../README.md); how it connects, in [wiring](../docs/wiring.md#the-assistant).
 
-| Path                      | What it holds                                                   |
-| ------------------------- | --------------------------------------------------------------- |
-| `app/config.yaml`         | Models, tools, approvals, dashboard; read-only                  |
-| `app/helmrelease.yaml`    | The pod, its environment and the dashboard                      |
-| `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                     |
-| `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)        |
-| `app/init.sh`             | The init container: scripts, plugin seeds, upstream workarounds |
-| `app/scripts/`            | The reminders script and the wake-up route's gate               |
-| `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills  |
-| `blueprints/`             | Home Assistant blueprints for the wake-up route, not deployed   |
+| Path                        | What it holds                                                   |
+| --------------------------- | --------------------------------------------------------------- |
+| `app/config.yaml`           | Models, tools, approvals, dashboard; read-only                  |
+| `app/helmrelease.yaml`      | The pod, its environment and the dashboard                      |
+| `app/externalsecret.yaml`   | Dashboard, workshop and wake-up credentials                     |
+| `app/networkpolicy.yaml`    | What the pod may reach (who may reach it: its pod label)        |
+| `app/init.sh`               | The init container: scripts, plugin seeds, upstream workarounds |
+| `app/scripts/`              | The reminders script and the wake-up route's gate               |
+| `app/cron-scripts-skill.md` | The skill that tells Hermes how to write job scripts            |
+| `app/kustomization.yaml`    | Generates ConfigMaps, including shared skills from h-wb/skills  |
+| `blueprints/`               | Home Assistant blueprints for the wake-up route, not deployed   |
 
 ## Model
 
@@ -269,7 +270,9 @@ and Office attachments up to 10 MiB. Scanned PDFs have no text to extract. See
 
 ## Skills
 
-Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat, Vory or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). The two scripts its jobs run, `task-reminders.py` and `moment-gate.py`, stay versioned in `app/scripts/`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config.
+Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat, Vory or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`).
+
+Job scripts live in the `cron-scripts` skill (`skills/cron-scripts/scripts/`, with `scripts/` a symlink to it), on the data volume and in its backups. The assistant writes them with the skill tool, so each change waits for a yes like any skill write. File tools write in the sandbox, and nothing syncs back. Two scripts, `task-reminders.py` and `moment-gate.py`, stay versioned in `app/scripts/`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config. The assistant's own scripts (three `routine-*.py` today) live only on the volume.
 
 Workarounds for upstream bugs carry a `workaround: <owner>/<repo>#<n>` line (`app/init.sh`,
 `app/acp-shim.py`, `app/config.yaml`). The Renovate review of a Hermes upgrade looks them up and

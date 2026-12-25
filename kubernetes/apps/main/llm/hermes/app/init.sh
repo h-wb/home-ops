@@ -23,11 +23,32 @@ no_bundled_skills() {
   $hermes skills opt-out --remove --yes
 }
 
-# The task-reminders and moment jobs' scripts, versioned here: Hermes runs scripts only from its
-# own scripts folder.
+# The skill tool writes in the gateway after approval; cron reads only $HERMES_HOME/scripts,
+# so link that path to the skill's scripts directory.
 copy_scripts() {
-  mkdir -p "$HERMES_HOME/scripts" &&
-    cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"
+  skill="$HERMES_HOME/skills/cron-scripts"
+  mkdir -p "$skill/scripts" || return 1
+  if [ ! -e "$skill/SKILL.md" ] && [ ! -L "$skill/SKILL.md" ]; then
+    cp /opt/hermes-init/cron-scripts-skill.md "$skill/SKILL.md" || return 1
+  fi
+
+  scripts="$HERMES_HOME/scripts"
+  if [ -d "$scripts" ] && [ ! -L "$scripts" ]; then
+    for entry in "$scripts"/* "$scripts"/.[!.]* "$scripts"/..?*; do
+      [ -e "$entry" ] || [ -L "$entry" ] || continue
+      target="$skill/scripts/$(basename "$entry")"
+      [ -e "$target" ] || [ -L "$target" ] || mv "$entry" "$target" || return 1
+    done
+    if ! rmdir "$scripts" 2>/dev/null; then
+      backup="$HERMES_HOME/scripts.pre-skill.$(date +%s)"
+      mv "$scripts" "$backup" || return 1
+      echo "init: kept remaining scripts in $backup"
+    fi
+  fi
+  if [ ! -e "$scripts" ] && [ ! -L "$scripts" ]; then
+    ln -s skills/cron-scripts/scripts "$HERMES_HOME/scripts" || return 1
+  fi
+  cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"
 }
 
 # Installs a plugin missing from the volume (a new volume); the apps install and update the rest.

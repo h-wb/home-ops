@@ -784,12 +784,13 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual(10000, init["securityContext"]["runAsUser"])
         self.assertFalse(init["securityContext"]["allowPrivilegeEscalation"])
         data = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-init")["data"]
-        self.assertEqual({"init.sh", "task-reminders.py", "moment-gate.py"}, set(data))
+        self.assertEqual({"init.sh", "cron-scripts-skill.md", "task-reminders.py", "moment-gate.py"}, set(data))
         self.assertNotIn("${", data["init.sh"])  # Flux would substitute it
         for hermes_owns in ("cron create", "cron remove", "$HERMES_HOME/SOUL.md", "skills/routines"):
             self.assertNotIn(hermes_owns, data["init.sh"])
         self.assertIn('cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"',
                       data["init.sh"])
+        self.assertIn("ln -s skills/cron-scripts/scripts", data["init.sh"])
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):
         names = {"board", "handbook", "tool-gateway"}
