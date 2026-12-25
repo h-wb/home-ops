@@ -129,6 +129,9 @@ flowchart LR
   write tools. Message bodies are fenced as untrusted; supported PDF and Office attachments
   can be parsed for text up to 10 MiB, without OCR for scans
   ([Proton Mail](../../llm-private/proton-mail/README.md)).
+- YNAB is on the private and assistant gateways, not general. ToolHive proxies
+  `ynab-mcp` in `llm-private` in read-only mode; its personal access token could write,
+  so the server's read-only mode is the guard ([YNAB](../../llm-private/ynab/README.md)).
 - The video analyzer (`mcp-servers/video-analyzer`) is on every gateway, general included:
   it reads public videos by link (key frames, on-screen text, metadata) and no private data.
 - Its memory plugin recalls before a turn and records after it, like the

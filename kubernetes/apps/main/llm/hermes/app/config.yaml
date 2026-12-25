@@ -286,6 +286,8 @@ mcp_servers:
         # Read-only mail; the gateway registers only the read tools.
         - "proton-mail_*"
         - "proton_mail_*"
+        # Read-only budget; the server lists and runs no write tools.
+        - "ynab_*"
         # Adds or logs; nothing existing is lost. Trashing, editing notes, projects,
         # labels, sections, events and time entries still ask.
         - opentodo_create_tasks
