@@ -180,7 +180,7 @@ spec:
                 "name": "create_agent",
                 "arguments": {
                   "title": {{ printf "Alert: %s" (.payload.data.task.title | default .payload.data.task.id) | ellipsis 55 | toJSON }},
-                  "provider": "claude/claude-opus-5-5",
+                  "provider": "claude/claude-opus-5-6",
                   "settings": {"modeId": "auto"},
                   "workspaceId": "wks_08625c0a0f801a5a",
                   "labels": {"alert-card": {{ .payload.data.task.id | toJSON }}},
@@ -212,7 +212,7 @@ spec:
                 "name": "create_agent",
                 "arguments": {
                   "title": {{ printf "Task: %s" (.payload.data.task.title | default .payload.data.task.id) | ellipsis 55 | toJSON }},
-                  "provider": "claude/claude-opus-5-5",
+                  "provider": "claude/claude-opus-5-6",
                   "settings": {"modeId": "auto", "thinkingOptionId": "high"},
                   "workspaceId": "wks_779c958f1a822d58",
                   "labels": {"board-task": {{ .payload.data.task.id | toJSON }}},
