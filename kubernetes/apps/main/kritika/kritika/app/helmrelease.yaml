@@ -86,12 +86,15 @@ spec:
             model: litellm/chatgpt/gpt-6-luna-medium
             when:
               - { name: renovate, expr: pr.headRef.startsWith("renovate/") }
+              - { name: dotfiles-bump, expr: pr.headRef == "bot/bump-locks" }
         approve:
           when:
             - name: home-ops-renovate
               expr: pr.url.startsWith("https://github.com/h-wb/home-ops/") && pr.author.startsWith("bot-dupond") && pr.headRef.startsWith("renovate/")
             - name: sento-renovate
               expr: pr.url.startsWith("https://github.com/h-wb/sento/") && pr.author.startsWith("renovate") && pr.headRef.startsWith("renovate/")
+            - name: dotfiles-bump
+              expr: pr.url.startsWith("https://github.com/h-wb/dotfiles/") && pr.author.startsWith("bot-dupond") && pr.headRef == "bot/bump-locks"
       trigger:
         # Big generated diffs aren't worth the context; `@<bot> review` still forces one.
         exclude:
@@ -146,6 +149,26 @@ spec:
             mappings, client payloads) must not be bypassed. Report a violation
             of any of those as blocking, a missing doc update or weak test as
             important, and say so when the linked issue is missing.
+        # The bump workflow's PR in dotfiles: only lockfiles move, so the
+        # versions are in the diff and the risk is in their release notes.
+        - id: dotfiles-bump-gate
+          when:
+            - expr: pr.url.startsWith("https://github.com/h-wb/dotfiles/") && pr.headRef == "bot/bump-locks"
+          rule: >-
+            This is the weekly mise lockfile bump and your review decides whether
+            it auto-merges onto every machine and pod. List each tool whose
+            locked version moves in mise*.lock. For each, fetch the upstream
+            release notes or changelog for every version in between (use gh;
+            the backend in the lockfile names the source), and read how the
+            dotfiles use the tool: its module under conf.d, rendered config,
+            tasks and doctor checks. Report as blocking a breaking change,
+            removal or required migration that affects something configured
+            here, any change outside mise*.lock and locks/, and a failed check.
+            Report as important a deprecation of something used here or a
+            changed default that alters behaviour here. A moved skills commit
+            from github:h-wb/skills is our own and needs no release notes. If
+            you could not find or read a tool's notes or commits, report that
+            as important rather than approving unverified.
       egress:
         # Where the agent's curl/gh and the .kritika.yaml tools' downloads may go.
         # github.com and api.github.com are allowed by the app itself.
