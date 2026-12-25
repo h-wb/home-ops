@@ -26,6 +26,10 @@ providers:
     # A stable id per conversation, which Go requires. LiteLLM forwards it to Go's models
     # only (model_group_settings in litellm/app/litellmproxy.yaml).
     session_affinity_header: x-opencode-session
+    # Sent only when a call has no conversation id (image reading, other background calls):
+    # Hermes v1.1.1 then drops the header above and Go answers 400.
+    extra_headers:
+      x-opencode-session: hermes-oneshot
 # "openai" is the wire protocol only; the model is Voxtral on Mistral's API behind LiteLLM. Voice is English.
 stt:
   enabled: true
