@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: ghcr.io/cenodude/crosswatch
-              tag: 0.17.1@sha256:8dfd0eb8fbb183cb0437ccd89ba41e72868014771d2cf97b10f407f3f9298568
+              tag: 0.17.2@sha256:b1360a5dc77010fd338efe6c6610f577b0eb72cb8d0c86e6a8feab1988c7e2b4
             env:
               TZ: Europe/Paris
             securityContext:
