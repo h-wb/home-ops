@@ -23,7 +23,7 @@ touch "$own"
 # its own scripts folder.
 cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/" || failed=1
 
-# On an empty volume, the two plugins Hermes needs before its first start. Memini with
+# On an empty volume, the plugins Hermes needs before its first start. Memini with
 # --no-enable: the managed memory.provider selects it and --enable would write that locked key.
 seed() {
   [ -f "$HERMES_HOME/plugins/$1/plugin.yaml" ] && return 0
@@ -31,6 +31,7 @@ seed() {
 }
 seed memini https://github.com/eleboucher/memini-hermes --no-enable
 seed hermes-mobile-app-connector hermes-mobile-app-connector --enable
+seed hermes-mobile-voice hermes-mobile-voice --no-enable
 
 if [ "$failed" = 1 ]; then echo "HERMES INIT FAILED: see the errors above"; fi
 exit 0

@@ -151,7 +151,11 @@ health, contacts, location) are disabled.
 ### Voice and images
 
 Voice notes are transcribed by Voxtral through the internal LiteLLM proxy, in English,
-with no silence trim. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
+with no silence trim. The official app's always-visible mic sends a voice note
+as a plain audio file and never asks for a transcript
+([#171166](https://github.com/NousResearch/hermes-agent/issues/171166)); the community
+plugin `hermes-mobile-voice` (Hermes's catalog, installed by `app/init.sh`) transcribes
+that file with the same Voxtral setup before the model answers. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
 through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
 
@@ -165,7 +169,7 @@ comes from Hermes's catalog, at the pin of the running image. `plugins.auto_appl
 load is `plugins.enabled` there, and the chat cannot install any (the `catalog` toolset is off).
 
 On an empty volume `app/init.sh` installs Memini (from `main` of
-[memini-hermes](https://github.com/eleboucher/memini-hermes)) and the connector before Hermes
+[memini-hermes](https://github.com/eleboucher/memini-hermes)), the connector and `hermes-mobile-voice` before Hermes
 starts, and skips any already there. Without Memini the assistant runs with no memory, so
 if the init log ends with `HERMES INIT FAILED`, install it by hand (`--no-enable`: the managed
 `memory.provider` already selects it):
