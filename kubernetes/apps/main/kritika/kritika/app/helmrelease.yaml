@@ -86,7 +86,10 @@ spec:
             model: litellm/chatgpt/gpt-6-luna-medium
             when:
               - { name: renovate, expr: pr.headRef.startsWith("renovate/") }
-              - { name: dotfiles-bump, expr: pr.headRef == "bot/bump-locks" }
+              - {
+                  name: dotfiles-bump,
+                  expr: pr.url.startsWith("https://github.com/h-wb/dotfiles/") && pr.headRef == "bot/bump-locks",
+                }
         approve:
           when:
             - name: home-ops-renovate
