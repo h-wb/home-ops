@@ -1,23 +1,23 @@
-lockfileVersion: "9.0"
+lockfileVersion: '9.0'
 
 settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
 importers:
+
   .:
     dependencies:
-      "@karakeep/cli":
+      '@karakeep/cli':
         specifier: 0.36.0
         version: 0.36.0
 
 packages:
-  "@karakeep/cli@0.36.0":
-    resolution:
-      {
-        integrity: sha512-AZQwz5mOuPluFhsk9kI/palNMl1pc/1Yas8V8/wq9/TixNIIdTP7BsbZ6FOOCQV2ozG3UmcduRQde+zSTaPa3w==,
-      }
+
+  '@karakeep/cli@0.36.0':
+    resolution: {integrity: sha512-AZQwz5mOuPluFhsk9kI/palNMl1pc/1Yas8V8/wq9/TixNIIdTP7BsbZ6FOOCQV2ozG3UmcduRQde+zSTaPa3w==}
     hasBin: true
 
 snapshots:
-  "@karakeep/cli@0.36.0": {}
+
+  '@karakeep/cli@0.36.0': {}

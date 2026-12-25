@@ -48,6 +48,29 @@ url = "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-da
 url_api = "https://api.github.com/repos/FiloSottile/age/releases/assets/817765288"
 provenance = "github-attestations"
 
+[[tools."aqua:bitwarden/sdk-sm"]]
+version = "2.1.0"
+backend = "aqua:bitwarden/sdk-sm"
+specifiers = ["2.1.0"]
+
+[tools."aqua:bitwarden/sdk-sm"."platforms.linux-arm64"]
+checksum = "sha256:18253757286e119d450133a87eb463bf8c1ce418ce24c834f4f250d60cba6f9e"
+checksum_source = "mise-versions"
+url = "https://github.com/bitwarden/sdk-sm/releases/download/bws-v2.1.0/bws-aarch64-unknown-linux-gnu-2.1.0.zip"
+url_api = "https://api.github.com/repos/bitwarden/sdk-sm/releases/assets/426507287"
+
+[tools."aqua:bitwarden/sdk-sm"."platforms.linux-x64"]
+checksum = "sha256:ba8233c3a4aee5d43e3c73bbd04d99e9bc5aba13bbbfd06d89b073abe732b860"
+checksum_source = "mise-versions"
+url = "https://github.com/bitwarden/sdk-sm/releases/download/bws-v2.1.0/bws-x86_64-unknown-linux-gnu-2.1.0.zip"
+url_api = "https://api.github.com/repos/bitwarden/sdk-sm/releases/assets/426507282"
+
+[tools."aqua:bitwarden/sdk-sm"."platforms.macos-arm64"]
+checksum = "sha256:9cb1c1c6e6164d83b2e339883ba02b4cbb37188ce9a484b1ce8249443163e066"
+checksum_source = "mise-versions"
+url = "https://github.com/bitwarden/sdk-sm/releases/download/bws-v2.1.0/bws-aarch64-apple-darwin-2.1.0.zip"
+url_api = "https://api.github.com/repos/bitwarden/sdk-sm/releases/assets/426507211"
+
 [[tools."aqua:budimanjojo/talhelper"]]
 version = "3.1.17"
 backend = "aqua:budimanjojo/talhelper"
@@ -292,6 +315,29 @@ checksum = "sha256:0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362
 url = "https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-macos-arm64"
 url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/140521010"
 
+[[tools."aqua:kopia/kopia"]]
+version = "0.23.1"
+backend = "aqua:kopia/kopia"
+specifiers = ["0.23.1"]
+
+[tools."aqua:kopia/kopia"."platforms.linux-arm64"]
+checksum = "sha256:a4ffbc019e0b0f932e2632054e73ec521dc1e80172a00095369c53ecf4e5a6cb"
+checksum_source = "mise-versions"
+url = "https://github.com/kopia/kopia/releases/download/v0.23.1/kopia-0.23.1-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/kopia/kopia/releases/assets/448730939"
+
+[tools."aqua:kopia/kopia"."platforms.linux-x64"]
+checksum = "sha256:416d0f84a3dbb321a8b2d8f0997b1a0a6e915babe79ee76fa6e4d2bd1e1c5178"
+checksum_source = "mise-versions"
+url = "https://github.com/kopia/kopia/releases/download/v0.23.1/kopia-0.23.1-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/kopia/kopia/releases/assets/448730944"
+
+[tools."aqua:kopia/kopia"."platforms.macos-arm64"]
+checksum = "sha256:19e6ed637221f4dfd46a46e978ec4c509c386b522d746db2cd6762b217478111"
+checksum_source = "mise-versions"
+url = "https://github.com/kopia/kopia/releases/download/v0.23.1/kopia-0.23.1-macOS-arm64.tar.gz"
+url_api = "https://api.github.com/repos/kopia/kopia/releases/assets/448730947"
+
 [[tools."aqua:kubernetes-sigs/kustomize"]]
 version = "5.6.0"
 backend = "aqua:kubernetes-sigs/kustomize"
@@ -396,6 +442,29 @@ provenance = "cosign"
 checksum = "sha256:36d7d40bed75ce03e9a8e78b782b7d56b75d819fe2fe27447388149e4ab83c84"
 url = "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-darwin-arm64"
 url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/855010427"
+provenance = "cosign"
+
+[[tools."aqua:siderolabs/talos"]]
+version = "1.15.0-beta.1"
+backend = "aqua:siderolabs/talos"
+specifiers = ["1.15.0-beta.1"]
+
+[tools."aqua:siderolabs/talos"."platforms.linux-arm64"]
+checksum = "sha256:7f85d2d37da3886ad40e8b933dc2cafeac6aea06955838ed954915fdfffd3f01"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-beta.1/talosctl-linux-arm64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/796879476"
+provenance = "cosign"
+
+[tools."aqua:siderolabs/talos"."platforms.linux-x64"]
+checksum = "sha256:254f9d003bdf0a72b59f285cdebc4d246365771e99019dd0f70b8028d821b8a3"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-beta.1/talosctl-linux-amd64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/796879454"
+provenance = "cosign"
+
+[tools."aqua:siderolabs/talos"."platforms.macos-arm64"]
+checksum = "sha256:3de6e65e85b8d4348ef58a11d738405705557f48a4a7981058e3b292d6bd11a4"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-beta.1/talosctl-darwin-arm64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/796879470"
 provenance = "cosign"
 
 [[tools."aqua:yannh/kubeconform"]]
@@ -581,7 +650,7 @@ repository = "github.com/oxc-project/oxc"
 version = "2.9.2"
 backend = "pipx:makejinja"
 specifiers = ["2.9.2"]
-uv = { path = ".mise/locks/pipx-makejinja/2.9.2", digest = "sha256:3c277c4e3762f604e2171b11401b5910ab4ff5fa703318e8b98f92649da68690" }
+uv = { path = ".mise/locks/pipx-makejinja/2.9.2", digest = "sha256:2c3ded1a9ef9e0cc46b314b80cd6b0a2234794cba41e6ce47a03a23b5fa5f7dc" }
 
 [[tools.pkl]]
 version = "0.33.2"
