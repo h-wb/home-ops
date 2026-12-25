@@ -702,11 +702,11 @@ class HermesIsPrivateOnly(unittest.TestCase):
     def resource_policy(docs, name):
         return next(d["spec"] for d in docs if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == name)
 
-    def test_internet_is_pypi_and_github_only(self):
-        # Installs only: the Firecrawl client (PyPI) and plugins (GitHub), which the chat cannot start.
+    def test_internet_is_github_only(self):
+        # Plugin installs only, which the chat cannot start.
         policy = next(d for d in self.docs if d["kind"] == "CiliumNetworkPolicy")["spec"]
         hosts = {name["matchName"] for rule in policy["egress"] for name in rule.get("toFQDNs", [])}
-        self.assertEqual({"pypi.org", "files.pythonhosted.org", "github.com"}, hosts)
+        self.assertEqual({"github.com"}, hosts)
         self.assertIn("catalog", self.docs_config()["agent"]["disabled_toolsets"])
         self.assertFalse(self.docs_config()["plugins"]["auto_apply"])
 
