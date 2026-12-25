@@ -21,7 +21,7 @@ spec:
             image:
               # Same image as ../app/helmrelease.yaml; Renovate bumps both.
               repository: docker.io/freikin/dawarich
-              tag: 1.26.2@sha256:f9415476500c12605c3d0cd619d50feb652896fa9430917d4c08a17ad410732f
+              tag: 1.26.3@sha256:b9408d0b6b633edc1ed2c5a68550b54c6a6d8aba92e5b6893e11b91a3bdaf1c4
             command: ["bundle", "exec", "ruby", "/ops/server.rb"]
             env:
               # The day link on the MAP line the location cards draw.
