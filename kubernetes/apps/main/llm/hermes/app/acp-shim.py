@@ -1,4 +1,6 @@
-"""`hermes acp` behind Paseo: Paseo sends its own workspace path as each session's cwd, which
+"""workaround: NousResearch/hermes-agent#156693 (also #95994)
+
+`hermes acp` behind Paseo: Paseo sends its own workspace path as each session's cwd, which
 does not exist in this pod, and Hermes rejects it (invalid_params). Relay stdin line by line,
 replacing every params.cwd with the Hermes workspace; stdout is Hermes's own, untouched.
 """

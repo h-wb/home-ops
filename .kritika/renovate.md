@@ -105,6 +105,14 @@ upgraded component's internals, compare the functions and modules it imports or 
 against what the release changed. Report a changed or removed one as **important (p1)**,
 naming the patch file.
 
+Check the workarounds waiting on this upstream too. Each is marked with a `workaround:` line
+naming an issue or pull request: `git grep -n 'workaround: <owner>/<repo>#'` for the upgraded
+component's repository (for a wrapper, the wrapped one as well). For each, read the issue
+(`gh issue view <n> --repo <owner>/<repo> --json state,closedByPullRequestsReferences`, or
+`gh pr view` for a pull request) and check whether the fix is in a version this upgrade reaches.
+When it is, report a **nit (p2)** naming the file and the step to delete. A fix not released
+yet, or an issue still open, is not a finding.
+
 konflate renders the pull request's Flux manifests before and after and reports the
 result on the pull request: a comment from `bot-dupond[bot]`
 (`gh pr view <number> --comments`) and the `Konflate (main)` commit
