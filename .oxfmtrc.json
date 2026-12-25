@@ -4,6 +4,8 @@
     "**/*.sops.*",
     "**/resources/**",
     "**/dashboard/*.json",
-    "kubernetes/apps/main/llm/open-webui/presets/homelab.md"
+    "kubernetes/apps/main/llm/open-webui/presets/homelab.md",
+    "mise.lock",
+    ".mise/locks/**"
   ]
 }

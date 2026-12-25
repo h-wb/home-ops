@@ -20,6 +20,11 @@
   rebaseWhen: "conflicted",
   suppressNotifications: ["prEditedNotification", "prIgnoreNotification"],
   ignorePaths: ["**/resources/**", "**/*.sops.*"],
+  // Weekly `mise lock --bump` moves the "latest" tools; it auto-merges through
+  // the same Kritika approval as every other Renovate PR.
+  mise: {
+    lockFileMaintenance: { enabled: true },
+  },
   customManagers: [
     {
       customType: "regex",

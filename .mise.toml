@@ -2,8 +2,12 @@ monorepo_root = true
 
 [settings]
 experimental = true
+# Same hold as Renovate's mise rule, so the weekly lock bump waits too
+minimum_release_age = "3d"
 
 [monorepo]
+# One root mise.lock for every config root (the default from mise 2027.6.0)
+lockfile = true
 config_roots = ["bootstrap", "docker/truenas", "hosts/edge-mac", "kubernetes", "talos", "talos/*"]
 
 [env]
