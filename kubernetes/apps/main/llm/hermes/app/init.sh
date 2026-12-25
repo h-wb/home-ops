@@ -10,15 +10,19 @@ mkdir -p "$HERMES_HOME/scripts"
 # No bundled skills: writes the marker that stops seeding and removes the untouched ones.
 $hermes skills opt-out --remove --yes || failed=1
 
-# Hermes reads the skills and stt blocks from its own config file only (stt since v1.1: without
-# it, speech-to-text asks for a Nous sign-in), so copy them from the managed one.
+# Hermes reads the skills block from its own config file only, so copy it from the managed one
+# (upstream #90040). Drops any stt block an older version of this script copied there.
 # Plain awk: the image's Python has no YAML module outside the hermes command.
 own="$HERMES_HOME/config.yaml"
 touch "$own"
 {
   awk '/^(skills|stt):/ {skip = 1; next} skip && /^[^ \t]/ {skip = 0} !skip' "$own"
-  awk '/^(skills|stt):/ {keep = 1; print; next} keep && /^[^ \t]/ {keep = 0} keep' /etc/hermes/config.yaml
+  awk '/^skills:/ {keep = 1; print; next} keep && /^[^ \t]/ {keep = 0} keep' /etc/hermes/config.yaml
 } > "$own.new" && cat "$own.new" > "$own" && rm "$own.new" || failed=1
+
+# Without a speech-to-text choice in its own config, Hermes ignores the managed stt block and asks
+# for a Nous sign-in (upstream #171794). One unlocked key; the settings stay managed.
+$hermes config set stt.backend openai || failed=1
 
 # The task-reminders and moment jobs' scripts, versioned here: Hermes runs scripts only from
 # its own scripts folder.
