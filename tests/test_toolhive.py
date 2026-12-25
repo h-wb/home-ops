@@ -702,11 +702,11 @@ class HermesIsPrivateOnly(unittest.TestCase):
     def resource_policy(docs, name):
         return next(d["spec"] for d in docs if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == name)
 
-    def test_internet_is_github_only(self):
-        # Plugin installs only, which the chat cannot start.
+    def test_internet_is_github_and_the_push_relay_only(self):
+        # Plugin installs, which the chat cannot start, and the official app's push relay.
         policy = next(d for d in self.docs if d["kind"] == "CiliumNetworkPolicy")["spec"]
         hosts = {name["matchName"] for rule in policy["egress"] for name in rule.get("toFQDNs", [])}
-        self.assertEqual({"github.com"}, hosts)
+        self.assertEqual({"github.com", "mobile-push-relay.nousresearch.com"}, hosts)
         self.assertIn("catalog", self.docs_config()["agent"]["disabled_toolsets"])
         self.assertFalse(self.docs_config()["plugins"]["auto_apply"])
 
@@ -719,8 +719,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
             self.assertEqual("http://127.0.0.1:9", env[name])
         for name in ("NO_PROXY", "no_proxy"):
-            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com",
-                             env[name])
+            self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com,"
+                             "mobile-push-relay.nousresearch.com", env[name])
         self.assertNotIn("hermes-matrix", {source["secretRef"]["name"] for source in container["envFrom"]})
         self.assertNotIn("hermes-matrix", {d["metadata"]["name"] for d in self.docs if d["kind"] == "ExternalSecret"})
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")

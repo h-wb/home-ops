@@ -145,9 +145,10 @@ With relay access, scheduled jobs push only when they fail (`notify_cron`), and 
 routine's reply pushes as a Bot Chat reply.
 
 The official Hermes app (Hermes Agent by Nous Research, iOS 26+) pairs through
-`hermes-mobile-app-connector` (enabled in `app/config.yaml`), on trial next to Vory. Its previews are AES-256-GCM sealed on the pod. The relay address
-comes from the app when it pairs, so its push has the same gap as Vory's until that
-host gets an egress rule. The connector's phone tools (`mobile_device`: calendar,
+`hermes-mobile-app-connector` (enabled in `app/config.yaml`), on trial next to Vory. Its previews are AES-256-GCM sealed on the pod. The app names its
+relay when it pairs (`plugin-data/hermes-mobile-push/pairing.json`):
+`mobile-push-relay.nousresearch.com`, which is in `NO_PROXY` and the egress policy. A
+pairing that names another relay pushes nothing until that host is added too. The connector's phone tools (`mobile_device`: calendar,
 health, contacts, location) are disabled.
 
 ### Voice and images

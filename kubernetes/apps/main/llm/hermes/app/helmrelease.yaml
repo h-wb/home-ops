@@ -82,8 +82,9 @@ spec:
               HTTP_PROXY: http://127.0.0.1:9
               https_proxy: http://127.0.0.1:9
               http_proxy: http://127.0.0.1:9
-              # github.com: plugin installs and updates (init.sh, the apps); networkpolicy.yaml.
-              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com
+              # github.com: plugin installs and updates (init.sh, the apps); mobile-push-relay: the
+              # official app's push relay. Both in networkpolicy.yaml.
+              NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com,mobile-push-relay.nousresearch.com
               no_proxy: *no-proxy
               HERMES_DASHBOARD_BASIC_AUTH_USERNAME: hermes
               LITELLM_API_KEY:
