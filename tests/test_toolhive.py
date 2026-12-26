@@ -306,7 +306,6 @@ class ToolHiveScopes(unittest.TestCase):
     def test_the_assistant_works_in_opentodo(self):
         # TickTick is gone from the gateways; nothing of the assistant calls it.
         hermes = ROOT / "kubernetes/apps/main/llm/hermes/app"
-        self.assertNotIn("ticktick_", (hermes / "scripts/task-reminders.py").read_text())
         self.assertFalse((ROOT / "kubernetes/apps/main/llm/toolhive/mcp-servers/ticktick").exists())
         self.assertNotIn("mcp-ticktick", (ROOT / "kubernetes/apps/main/llm/toolhive/ks.yaml").read_text())
         config = yaml_of(hermes / "config.yaml")
@@ -774,7 +773,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse((app / "SOUL.md").exists())
         self.assertFalse((app / "routines").exists())
         self.assertFalse({"routine-skills", "soul", "routines"} & set(values["persistence"]))
-        # The init script reaches the init container only, read-only, with the two scripts.
+        # The init script and moment gate reach the init container only, read-only.
         self.assertEqual({"main": {"init": [{"path": "/opt/hermes-init", "readOnly": True}]}},
                          values["persistence"]["init"]["advancedMounts"])
         main = values["controllers"]["main"]
@@ -784,11 +783,11 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual(10000, init["securityContext"]["runAsUser"])
         self.assertFalse(init["securityContext"]["allowPrivilegeEscalation"])
         data = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-init")["data"]
-        self.assertEqual({"init.sh", "task-reminders.py", "moment-gate.py"}, set(data))
+        self.assertEqual({"init.sh", "moment-gate.py"}, set(data))
         self.assertNotIn("${", data["init.sh"])  # Flux would substitute it
         for hermes_owns in ("cron create", "cron remove", "$HERMES_HOME/SOUL.md", "skills/routines"):
             self.assertNotIn(hermes_owns, data["init.sh"])
-        self.assertIn('cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"',
+        self.assertIn('cp /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"',
                       data["init.sh"])
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):
@@ -854,11 +853,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         init = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-init")
         self.assertIn("moment-gate.py", init["data"])
 
-    def test_the_gate_cools_each_kind_and_shares_the_now_budget(self):
+    def test_the_gate_cools_each_kind_and_limits_the_daily_budget(self):
         script = ROOT / "kubernetes/apps/main/llm/hermes/app/scripts/moment-gate.py"
-        reminders = (ROOT / "kubernetes/apps/main/llm/hermes/app/scripts/task-reminders.py").read_text()
-        self.assertIn('STATE = Path(os.environ.get("HERMES_HOME", "/data/hermes")) / "reminders.json"', reminders)
-        self.assertIn("\nBUDGET = 3\n", reminders)
         with tempfile.TemporaryDirectory() as home:
             budget, cooldown = Path(home) / "reminders.json", Path(home) / "moments.json"
             budget.write_text(json.dumps({"day": "2000-01-01", "sent": 3, "keys": ["old"]}))
