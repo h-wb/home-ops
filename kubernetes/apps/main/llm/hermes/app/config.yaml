@@ -172,13 +172,13 @@ agent:
     # The Hermes app connector's phone tools (calendar, health, contacts, location): push only.
     - mobile_device
 # The shared skills from h-wb/skills are mounted read-only. Its routines are
-# skills of its own on the data volume (skills/routines/);
-# one it writes or changes waits for a yes in chat (/skills pending). Schedules are its own
-# too: the cronjob tool is on, and a scheduled run still cannot do what needs a yes (cron_mode).
+# skills of its own on the data volume (skills/routines/). Skill writes apply directly
+# for all profiles. The cronjob tool is on, and scheduled commands that require
+# terminal approval are still denied (cron_mode).
 skills:
   external_dirs:
     - /opt/shared-skills
-  write_approval: true
+  write_approval: false
   # How much of each skill's description the model sees in the skill index. The
   # default, 60 characters, cuts off the part that says when to use a skill.
   index_desc_limit: 1024
