@@ -38,5 +38,4 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - init.sh=./init.sh
-      - task-reminders.py=./scripts/task-reminders.py
       - moment-gate.py=./scripts/moment-gate.py

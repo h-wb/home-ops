@@ -24,7 +24,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                     |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)        |
 | `app/init.sh`             | The init container: scripts, plugin seeds, upstream workarounds |
-| `app/scripts/`            | The reminders script and the wake-up route's gate               |
+| `app/scripts/`            | The wake-up route's gate, `moment-gate.py`                      |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills  |
 | `blueprints/`             | Home Assistant blueprints for the wake-up route, not deployed   |
 
@@ -83,13 +83,6 @@ The [Continuwuity homeserver](../../default/continuwuity/) is offline. To bring 
 back, uncomment `./continuwuity/ks.yaml` in the [default namespace kustomization](../../default/kustomization.yaml).
 Flux recreates the data volume and kopiur restores it from the latest available backup.
 
-Reminders use no model: `app/scripts/task-reminders.py` runs every half hour
-as a no-agent job, reads OpenTodo's timed tasks and calendar events through the
-tool gateway and prints what starts in the next half hour, each item once, into the
-Bot Chat, where the assistant passes it on in a line. Over 3 a day it holds the rest
-for the briefing and the evening check-in. Moments ([Wake-up route](#wake-up-route))
-count against the same 3.
-
 ### Routines in the Bot Chat
 
 You talk to the assistant in the Hermes app, in the assistant's Bot Chat: one
@@ -123,7 +116,7 @@ PASEO_AGENT_ID=<the agent's id> paseo heartbeat create --cron "45 6 * * *" \
   --timezone America/Toronto --name location-review "Run the location-review routine."
 ```
 
-OpenTodo's own notifications are off, so reminders come from the assistant's Bot Chat.
+OpenTodo's own notifications are off.
 
 The Bot Chat must exist before the first delivery reaches it, and only a delivery may create
 it: one made with `hermes chat -c "Bot Chat" --create-if-missing` belongs to the command
@@ -261,7 +254,7 @@ and Office attachments up to 10 MiB. Scanned PDFs have no text to extract. See
 
 ## Skills
 
-Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). Cron runs job scripts from `scripts/` on the data volume, in this pod. Two are versioned in `app/scripts/`, `task-reminders.py` and `moment-gate.py`: the `init` container (`app/init.sh`) copies them on every start, with the skills settings Hermes reads only from its own config. Three more, `routine-*.py`, live only on the volume and its backups. They are a stopgap until those jobs run as agent routines again; until then, edit them with `kubectl exec`.
+Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. A routine it writes or changes waits for a yes in chat (`/skills pending`). The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); a scheduled run still cannot do what needs a yes (`cron_mode: deny`). Cron runs job scripts from `scripts/` on the data volume, in this pod. One script is versioned in `app/scripts/`: `moment-gate.py`. The `init` container (`app/init.sh`) copies it on every start, with the skills settings Hermes reads only from its own config. Three more, `routine-*.py`, live only on the volume and its backups. They are a stopgap until those jobs run as agent routines again; until then, edit them with `kubectl exec`.
 
 The assistant cannot add or change a script itself, by design. Its file tools write in the sandbox, which cron never reads, and nothing syncs back. A new recurring job should be a routine that runs as an agent, or a webhook route with `--deliver-only` for a fixed message, rather than a script.
 
@@ -321,8 +314,8 @@ sequenceDiagram
   the host as a header and does not check the certificate; the tailnet carries it
   encrypted.
 - **The gate**, `app/scripts/moment-gate.py`, with no model: one moment of a kind per 90
-  minutes, and the daily budget shared with the reminders (`reminders.json`, 3 a day
-  together). A moment that passes counts, even if the skill then finds nothing to offer.
+  minutes, with a daily budget of 3 stored in `reminders.json`.
+  A moment that passes counts, even if the skill then finds nothing to offer.
   It keeps the kind, a short slug, and only the details `app`, `place`, `mode` (names, 40
   characters at most) and `minutes`; everything else is dropped.
 - **The run.** The route fires the `moment` job by name (`cron_job`, a job of Hermes's own; keep its name),

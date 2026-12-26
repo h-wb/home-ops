@@ -23,11 +23,10 @@ no_bundled_skills() {
   $hermes skills opt-out --remove --yes
 }
 
-# The task-reminders and moment jobs' scripts, versioned here: Hermes runs scripts only from its
-# own scripts folder.
+# Hermes runs the versioned moment gate only from its own scripts folder.
 copy_scripts() {
   mkdir -p "$HERMES_HOME/scripts" &&
-    cp /opt/hermes-init/task-reminders.py /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"
+    cp /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"
 }
 
 # Installs a plugin missing from the volume (a new volume); the apps install and update the rest.
