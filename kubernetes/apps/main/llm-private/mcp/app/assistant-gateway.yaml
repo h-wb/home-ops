@@ -13,6 +13,8 @@ spec:
       timeouts:
         perWorkload:
           video-analyzer: 3m
+          # Its calls wait up to 50s before answering "still running".
+          dawarich-ops: 90s
     aggregation:
       conflictResolution: prefix
       conflictResolutionConfig:
