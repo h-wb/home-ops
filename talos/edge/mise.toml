@@ -9,7 +9,7 @@ TALOSCONFIG = "{{config_root}}/talosconfig"
 
 [tools]
 # The node's Talos version: the main cluster's talosctl rejects its config.
-"aqua:siderolabs/talos" = "1.15.0-beta.1"
+"aqua:siderolabs/talos" = "1.15.0"
 # fnox reaches Bitwarden through the bws CLI.
 "aqua:bitwarden/sdk-sm" = "2.1.0"
 
