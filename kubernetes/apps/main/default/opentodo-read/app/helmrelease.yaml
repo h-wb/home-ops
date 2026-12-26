@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: ghcr.io/opentodoapp/opentodoread
-              tag: 0.7.0@sha256:4237e68248d99ca068e3d4e2c3abc4c6bf66b56421dcc55f33e2fd411ed7fab0
+              tag: 0.8.0@sha256:3e4f201aa7359788ed509bb499b376c86535f81ead2613a1fd982d9557cf35a6
             # No OTR_SETUP_CODE: the account code is printed in the log at each start.
             env:
               OTR_ADDR: :8080
