@@ -48,6 +48,22 @@ second half needs two owner settings, both under **Settings → Integrations →
 `http://chaski.default.svc.cluster.local:8080/hooks/alert-start` for `task.updated` on the
 Alerts project. `networkpolicy.yaml` lets the pod reach Chaski.
 
+## The pull requests board
+
+The Build workspace's **Pull requests** project holds the pull requests Kritika did not approve
+([flow J](../../llm/docs/flows.md#j-a-pull-request-kritika-held-back)). Kritika's review makes the
+card in Kritika findings, through a signed GitHub webhook to Chaski; a card moved to In progress
+starts an agent that fixes the findings and moves the card to Done when the pull request closes.
+Owner settings:
+
+- Share the project with yourself (the build account created it), signed in as bot-tintin.
+- **Settings → Integrations → Webhooks**: a webhook to
+  `http://chaski.default.svc.cluster.local:8080/hooks/pr-start` for `task.updated` on the Pull
+  requests project.
+- On each GitHub repository Kritika reviews: a webhook to `https://chaski.${SECRET_DOMAIN}/hooks/github-review`,
+  content type JSON, the secret from the Bitwarden item `chaski` (`GITHUB_WEBHOOK_SECRET`), and
+  only the **Pull request reviews** event.
+
 ## Reminders on the phone
 
 Reminders reach Pushover through Chaski ([notifications](../../../../../docs/notifications.md)): a **Webhook** delivery channel (Settings → Notifications → Delivery channels) to `http://chaski.default.svc.cluster.local:8080/hooks/opentodo`, with the events you want on the phone.
