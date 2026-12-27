@@ -237,8 +237,10 @@ class PaseoRendering(unittest.TestCase):
             if doc.get("kind") in ("RoleBinding", "ClusterRoleBinding"):
                 self.assertFalse(any(subject.get("name") == "paseo" for subject in doc.get("subjects", [])))
         self.assertEqual({"automation/miroir/app": ["postgres-miroir-app", "prefect-secret", "miroir-operator"],
-                          "downloads/sento/app": ["sento-secret"]},
-                         self.secrets_granted_to("paseo", ("automation/miroir/app", "downloads/sento/app")))
+                          "downloads/sento/app": ["sento-secret"],
+                          "default/dawarich/ops": ["dawarich-ops-secret"]},
+                         self.secrets_granted_to("paseo", ("automation/miroir/app", "downloads/sento/app",
+                                                            "default/dawarich/ops")))
 
     def secrets_granted_to(self, account, apps):
         granted = {}
