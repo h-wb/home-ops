@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/doezer/questarr
-              tag: dev@sha256:1dc70b9c9678d58ca0170ea58cbb9dfb27f032db245b040b8a2be1e014e8ca7e
+              tag: dev@sha256:3da17349a4d23d032f114cadcb4a352d9f34b83f64de5723d07d559b0b05cf3c
             env:
               TZ: Europe/Paris
               PUID: "1000"
