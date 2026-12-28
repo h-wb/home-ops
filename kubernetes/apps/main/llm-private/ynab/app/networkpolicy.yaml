@@ -24,8 +24,11 @@ spec:
               protocol: ANY
           rules:
             dns:
+              # The SDK calls api.ynab.com; the old name stays allowed.
+              - matchName: api.ynab.com
               - matchName: api.youneedabudget.com
     - toFQDNs:
+        - matchName: api.ynab.com
         - matchName: api.youneedabudget.com
       toPorts:
         - ports:
