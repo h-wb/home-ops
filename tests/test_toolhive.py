@@ -299,7 +299,15 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertEqual({"app": "ynab", "toolhive-transport": "stdio"}, policy["endpointSelector"]["matchLabels"])
         self.assertEqual({"ingress": True, "egress": True}, policy["enableDefaultDeny"])
         self.assertNotIn("ingress", policy)
-        self.assertEqual([[{"matchName": "api.ynab.com"}]], [r["toFQDNs"] for r in policy["egress"] if "toFQDNs" in r])
+        expected_host = [{"matchName": "api.youneedabudget.com"}]
+        self.assertEqual([expected_host], [r["toFQDNs"] for r in policy["egress"] if "toFQDNs" in r])
+        dns_rules = [
+            port_rule["rules"]["dns"]
+            for rule in policy["egress"]
+            for port_rule in rule.get("toPorts", [])
+            if "dns" in port_rule.get("rules", {})
+        ]
+        self.assertEqual([expected_host], dns_rules)
         proxy = self.resource("NetworkPolicy", "ynab-proxy", docs)["spec"]
         [source] = proxy["ingress"][0]["from"]
         self.assertEqual({"app.kubernetes.io/name": "virtualmcpserver"}, source["podSelector"]["matchLabels"])
