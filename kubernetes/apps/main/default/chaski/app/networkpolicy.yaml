@@ -1,5 +1,6 @@
 ---
-# Chaski cannot check webhook signatures, so only its senders may reach the hooks.
+# Most routes are unsigned, so only their senders may reach the hooks. Envoy forwards only
+# the signed GitHub route (httproute.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -29,6 +30,12 @@ spec:
               - key: app.kubernetes.io/name
                 operator: In
                 values: [radarr, radarr-uhd, sonarr-tv, sonarr-anm]
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/managed-by: envoy-gateway
       ports:
         - port: 8080
           protocol: TCP

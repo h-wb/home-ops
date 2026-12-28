@@ -282,3 +282,32 @@ Flow G's shape: the build account's webhook (`task.updated`) reaches Chaski's `t
 
 - Why it is safe: the webhook and the agent's `opentodo-build` tools use the build account, which sees only the Build workspace and its own empty one, so no personal task reaches the general side. Your own account's token is on the private gateways only.
 - What it costs: each assignment is an Opus chat. Chaski cannot check OpenTodo's signature, so only its senders may reach its hooks (flow G); the agent stops unless the task is still assigned to bot-tintin.
+
+## J. A pull request Kritika held back
+
+Status: built, waiting on its setup (opentodo README, [The pull requests board](../../default/opentodo/README.md#the-pull-requests-board))
+
+When Kritika reviews a pull request and does not approve it, a card appears on the OpenTodo Pull requests board. Pull requests it approves never show up there. Moving a card to In progress starts an agent that fixes the findings, hands the pull request back to you, and moves the card to Done once the pull request closes.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Y as You<br/>OpenTodo, GitHub
+    box rgba(120,174,252,0.18) General scope
+        participant K as Kritika
+        participant C as Chaski
+        participant G as General workshop<br/>any model
+    end
+    K->>C: review with findings<br/>(signed GitHub webhook)
+    C->>Y: one card per pull request
+    Y->>C: move the card to In progress
+    C->>G: a chat in the Pull requests workspace<br/>with the card id
+    G->>Y: fixes pushed to the branch, replies on each finding,<br/>card to Review, assigned to you
+    Y->>Y: merge the pull request
+    G->>Y: card to Done, completed
+```
+
+GitHub's repository webhook (Pull request reviews only) reaches Chaski's `github-review` route, the only path Envoy forwards to Chaski (`default/chaski/app/httproute.yaml`). The route checks GitHub's signature and passes only a review by `bot-dupont` in the `commented` state on an open pull request from a branch of the same repository. The card's `Idempotency-Key` comes from the repository and number, so later rounds add no card. The owner's OpenTodo webhook (`task.updated`, project Pull requests) reaches the `pr-start` route, which calls `create_agent` in the Pull requests workspace (`wks_777b994191c911d2`). The agent watches its pull request with Paseo's `subscribe_change_request` until it closes.
+
+- Why it is safe: the public route accepts only signed requests, and the agent gets only the card id. It pushes to the pull request's own branch, never force-pushes and never merges.
+- What it costs: each card you start is an Opus chat that stays open until the pull request closes. A pull request you merge without starting its card stays in Kritika findings; complete it by hand.
