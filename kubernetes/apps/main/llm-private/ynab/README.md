@@ -13,8 +13,8 @@ created: 2026-12-21T12:00
 ToolHive runs [auzroz/ynab-mcp](https://github.com/auzroz/ynab-mcp) as a stdio `MCPServer`
 in `llm-private`, with `YNAB_READ_ONLY=true`. Both private gateways list it: Hermes through
 the assistant gateway, private Paseo through the workshop one. The general gateway does not.
-Only the private gateways reach the ToolHive proxy on `8080`, and the server pod reaches
-`api.youneedabudget.com` and nothing else.
+Only the private gateways reach the ToolHive proxy on `8080`. The server pod reaches only
+`api.ynab.com`, which the YNAB SDK calls, and its old name `api.youneedabudget.com`.
 
 ```mermaid
 flowchart LR
@@ -23,7 +23,7 @@ flowchart LR
   A --> X[mcp-ynab-proxy :8080]
   M --> X
   X -->|stdio| S[ynab-mcp, read-only]
-  S -->|HTTPS| Y[api.youneedabudget.com]
+  S -->|HTTPS| Y[api.ynab.com]
 ```
 
 ## Why not YNAB's own MCP
