@@ -24,6 +24,9 @@ spec:
     limits:
       memory: 384Mi
   podTemplateSpec:
+    metadata:
+      labels:
+        policy.home.arpa/egress: internet
     spec:
       automountServiceAccountToken: false
       securityContext:

@@ -285,7 +285,7 @@ class ToolHiveScopes(unittest.TestCase):
         free = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]["tools"]["tools"]["include"]
         self.assertTrue(all(any(fnmatch.fnmatch(f"proton-mail_{t}", p) for p in free) for t in reads))
 
-    def test_ynab_is_read_only_and_reaches_ynab_only(self):
+    def test_ynab_is_read_only_and_uses_shared_internet_egress(self):
         for gateway in ("assistant", "mcp"):
             with self.subTest(gateway=gateway):
                 tools = self.gateway(gateway, self.private)["spec"]["config"]["aggregation"]["tools"]
@@ -295,19 +295,8 @@ class ToolHiveScopes(unittest.TestCase):
         self.assertEqual([{"name": "YNAB_READ_ONLY", "value": "true"}], server["env"])
         self.assertEqual([{"name": "ynab", "key": "YNAB_ACCESS_TOKEN", "targetEnvName": "YNAB_ACCESS_TOKEN"}],
                          server["secrets"])
-        policy = self.resource("CiliumNetworkPolicy", "ynab", docs)["spec"]
-        self.assertEqual({"app": "ynab", "toolhive-transport": "stdio"}, policy["endpointSelector"]["matchLabels"])
-        self.assertEqual({"ingress": True, "egress": True}, policy["enableDefaultDeny"])
-        self.assertNotIn("ingress", policy)
-        expected_host = [{"matchName": "api.ynab.com"}, {"matchName": "api.youneedabudget.com"}]
-        self.assertEqual([expected_host], [r["toFQDNs"] for r in policy["egress"] if "toFQDNs" in r])
-        dns_rules = [
-            port_rule["rules"]["dns"]
-            for rule in policy["egress"]
-            for port_rule in rule.get("toPorts", [])
-            if "dns" in port_rule.get("rules", {})
-        ]
-        self.assertEqual([[{"matchPattern": "*"}]], dns_rules)
+        self.assertEqual("internet", server["podTemplateSpec"]["metadata"]["labels"]["policy.home.arpa/egress"])
+        self.assertFalse([doc for doc in docs if doc["kind"] == "CiliumNetworkPolicy"])
         proxy = self.resource("NetworkPolicy", "ynab-proxy", docs)["spec"]
         [source] = proxy["ingress"][0]["from"]
         self.assertEqual({"app.kubernetes.io/name": "virtualmcpserver"}, source["podSelector"]["matchLabels"])
