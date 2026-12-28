@@ -8,3 +8,4 @@ components:
 resources:
   - ./mcp/ks.yaml
   - ./proton-mail/ks.yaml
+  - ./ynab/ks.yaml

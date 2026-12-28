@@ -1,0 +1,25 @@
+---
+# ToolHive's proxy pod: only the private gateways reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ynab-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcpserver
+      app.kubernetes.io/instance: ynab
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: virtualmcpserver
+            matchExpressions:
+              - key: app.kubernetes.io/instance
+                operator: In
+                values: [mcp, assistant]
+      ports:
+        - port: 8080
+          protocol: TCP

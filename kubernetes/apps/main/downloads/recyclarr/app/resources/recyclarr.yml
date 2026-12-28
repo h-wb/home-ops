@@ -221,18 +221,10 @@ sonarr:
           allowed: true
           until_quality: WEB 1080p
           until_score: 300
-        # guide list minus remux (6.5 GB/episode)
+        # 1080p only: any allowed quality outranks the disabled remux, so a DVD would replace one
         qualities:
           - name: Bluray-1080p
           - name: WEB 1080p
             qualities: [WEBDL-1080p, WEBRip-1080p, HDTV-1080p]
-          - name: Bluray-720p
-          - name: WEB 720p
-            qualities: [WEBDL-720p, WEBRip-720p, HDTV-720p]
-          - name: Bluray-480p
-          - name: WEB 480p
-            qualities: [WEBDL-480p, WEBRip-480p]
-          - name: DVD
-          - name: SDTV
           - name: Bluray-1080p Remux
             enabled: false

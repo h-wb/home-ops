@@ -196,3 +196,15 @@ spec:
           key: authorization
   groupRef:
     name: tools
+---
+# Read-only budget data (../../ynab/): both private gateways.
+apiVersion: toolhive.stacklok.dev/v1alpha1
+kind: MCPServerEntry
+metadata:
+  name: ynab
+spec:
+  remoteUrl: http://mcp-ynab-proxy.llm-private.svc.cluster.local:8080/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  groupRef:
+    name: tools

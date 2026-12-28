@@ -252,6 +252,12 @@ Message bodies are fenced as untrusted, and Hermes can extract text from support
 and Office attachments up to 10 MiB. Scanned PDFs have no text to extract. See
 [Proton Mail for Hermes](../../llm-private/proton-mail/README.md#risks-and-limits).
 
+## YNAB
+
+Hermes reads YNAB through the assistant gateway and ToolHive's `ynab` proxy. The
+`ynab_*` tools run without asking; the server is in read-only mode and lists no write
+tools. See [YNAB for Hermes](../../llm-private/ynab/README.md#risks-and-limits).
+
 ## Skills
 
 Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. Skill writes apply directly in every profile because `app/config.yaml` sets `skills.write_approval: false` in the shared managed config. The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); scheduled commands that require terminal approval are still denied (`cron_mode: deny`). Cron runs job scripts from `scripts/` on the data volume, in this pod. One script is versioned in `app/scripts/`: `moment-gate.py`. The `init` container (`app/init.sh`) copies it on every start, along with the managed skills block for settings that Hermes reads only from its own config. Three more, `routine-*.py`, live only on the volume and its backups. They are a stopgap until those jobs run as agent routines again; until then, edit them with `kubectl exec`.

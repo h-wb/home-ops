@@ -422,49 +422,26 @@ url = "https://github.com/mitsuhiko/minijinja/releases/download/3.1.0/minijinja-
 url_api = "https://api.github.com/repos/mitsuhiko/minijinja/releases/assets/721736720"
 
 [[tools."aqua:siderolabs/talos"]]
-version = "1.14.8"
+version = "1.15.0"
 backend = "aqua:siderolabs/talos"
-specifiers = ["1.14.8"]
+specifiers = ["1.15.0"]
 
 [tools."aqua:siderolabs/talos"."platforms.linux-arm64"]
-checksum = "sha256:8ccbb38dce92262f72f1f520b19c64c1f74cae9f21e3419f86aaf170cb0083b0"
-url = "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-linux-arm64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/855010445"
+checksum = "sha256:039f7b831dabb96a7811d9e7330a974e9cbf16d6e6f81406a54b1a47ec146399"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0/talosctl-linux-arm64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/927952077"
 provenance = "cosign"
 
 [tools."aqua:siderolabs/talos"."platforms.linux-x64"]
-checksum = "sha256:cb13f4841d9c41763bf5e95a8a069bfac5d5e914bb99d4d0f3d53ce3b63a7ece"
-url = "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-linux-amd64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/855010468"
+checksum = "sha256:609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0/talosctl-linux-amd64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/927952055"
 provenance = "cosign"
 
 [tools."aqua:siderolabs/talos"."platforms.macos-arm64"]
-checksum = "sha256:36d7d40bed75ce03e9a8e78b782b7d56b75d819fe2fe27447388149e4ab83c84"
-url = "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-darwin-arm64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/855010427"
-provenance = "cosign"
-
-[[tools."aqua:siderolabs/talos"]]
-version = "1.15.0-beta.1"
-backend = "aqua:siderolabs/talos"
-specifiers = ["1.15.0-beta.1"]
-
-[tools."aqua:siderolabs/talos"."platforms.linux-arm64"]
-checksum = "sha256:7f85d2d37da3886ad40e8b933dc2cafeac6aea06955838ed954915fdfffd3f01"
-url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-beta.1/talosctl-linux-arm64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/796879476"
-provenance = "cosign"
-
-[tools."aqua:siderolabs/talos"."platforms.linux-x64"]
-checksum = "sha256:254f9d003bdf0a72b59f285cdebc4d246365771e99019dd0f70b8028d821b8a3"
-url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-beta.1/talosctl-linux-amd64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/796879454"
-provenance = "cosign"
-
-[tools."aqua:siderolabs/talos"."platforms.macos-arm64"]
-checksum = "sha256:3de6e65e85b8d4348ef58a11d738405705557f48a4a7981058e3b292d6bd11a4"
-url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-beta.1/talosctl-darwin-arm64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/796879470"
+checksum = "sha256:09128abdc02211ad46ff4061fddb35e677f899b01cb4d27eb88029a0a9fe88e6"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0/talosctl-darwin-arm64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/927952098"
 provenance = "cosign"
 
 [[tools."aqua:yannh/kubeconform"]]
