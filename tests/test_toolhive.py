@@ -23,7 +23,7 @@ SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "ov
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
 TEMPORARY_TOOLS = {"dawarich-ops"}
 PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless",
-                 "metabase", "paseo-general", "paseo-private", "proton-mail", "vault-inbox", "vault-ro"}
+                 "metabase", "paseo-general", "paseo-private", "proton-mail", "vault-inbox", "vault-ro", "ynab"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
 PROMETHEUS = [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability"}},
@@ -196,6 +196,8 @@ class ToolHiveScopes(unittest.TestCase):
         endpoints["proton-mail"] = (f"mcp-{mail['metadata']['name']}-proxy.llm-private", mail["spec"]["proxyPort"], "/mcp")
         endpoints["paseo-general"] = ("paseo.llm", 6767, "/mcp")
         endpoints["paseo-private"] = ("paseo-private.llm", 6767, "/mcp")
+        ynab = yaml_of(ROOT / APPS / "llm-private/ynab/app/mcpserver.yaml")
+        endpoints["ynab"] = (f"mcp-{ynab['metadata']['name']}-proxy.llm-private", ynab["spec"]["proxyPort"], "/mcp")
         for name in SHARED_PROXIES | {"firecrawl", "karakeep", "paperless"}:
             server = yaml_of(ROOT / SERVERS / name / "mcpserver.yaml")
             self.assertEqual(name, server["metadata"]["name"])
@@ -282,6 +284,28 @@ class ToolHiveScopes(unittest.TestCase):
                          policy["ingress"])
         free = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]["tools"]["tools"]["include"]
         self.assertTrue(all(any(fnmatch.fnmatch(f"proton-mail_{t}", p) for p in free) for t in reads))
+
+    def test_ynab_is_read_only_and_reaches_ynab_only(self):
+        for gateway in ("assistant", "mcp"):
+            with self.subTest(gateway=gateway):
+                tools = self.gateway(gateway, self.private)["spec"]["config"]["aggregation"]["tools"]
+                self.assertFalse([t for t in tools if t["workload"] == "ynab"])
+        docs = build(f"{APPS}/llm-private/ynab/app")
+        server = self.resource("MCPServer", "ynab", docs)["spec"]
+        self.assertEqual([{"name": "YNAB_READ_ONLY", "value": "true"}], server["env"])
+        self.assertEqual([{"name": "ynab", "key": "YNAB_ACCESS_TOKEN", "targetEnvName": "YNAB_ACCESS_TOKEN"}],
+                         server["secrets"])
+        policy = self.resource("CiliumNetworkPolicy", "ynab", docs)["spec"]
+        self.assertEqual({"app": "ynab", "toolhive-transport": "stdio"}, policy["endpointSelector"]["matchLabels"])
+        self.assertEqual({"ingress": True, "egress": True}, policy["enableDefaultDeny"])
+        self.assertNotIn("ingress", policy)
+        self.assertEqual([[{"matchName": "api.ynab.com"}]], [r["toFQDNs"] for r in policy["egress"] if "toFQDNs" in r])
+        proxy = self.resource("NetworkPolicy", "ynab-proxy", docs)["spec"]
+        [source] = proxy["ingress"][0]["from"]
+        self.assertEqual({"app.kubernetes.io/name": "virtualmcpserver"}, source["podSelector"]["matchLabels"])
+        self.assertNotIn("namespaceSelector", source)
+        free = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")["mcp_servers"]["tools"]["tools"]["include"]
+        self.assertIn("ynab_*", free)
 
     def test_orbit_has_left_every_gateway(self):
         # Orbit held the board until 2026-12-09 (HOMEL-199); its app is gone, and it stays off the gateways.

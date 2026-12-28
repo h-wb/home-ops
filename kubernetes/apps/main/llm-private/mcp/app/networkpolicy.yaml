@@ -238,7 +238,10 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mcpserver
-              app.kubernetes.io/instance: imap-mcp
+            matchExpressions:
+              - key: app.kubernetes.io/instance
+                operator: In
+                values: [imap-mcp, ynab]
       ports:
         - port: 8080
           protocol: TCP
