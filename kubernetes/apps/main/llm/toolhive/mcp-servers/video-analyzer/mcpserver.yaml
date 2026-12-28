@@ -80,7 +80,7 @@ spec:
           env:
             # renovate: datasource=npm depName=mcp-video-analyzer
             - name: ANALYZER_VERSION
-              value: "0.12.1"
+              value: "0.13.0"
           command:
             - npx
             - --yes
