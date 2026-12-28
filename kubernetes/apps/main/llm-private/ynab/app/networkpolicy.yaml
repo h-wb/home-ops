@@ -24,10 +24,10 @@ spec:
               protocol: ANY
           rules:
             dns:
-              # The SDK calls api.ynab.com; the old name stays allowed.
-              - matchName: api.ynab.com
-              - matchName: api.youneedabudget.com
+              # Any lookup, as in Hermes: a refused search-domain query stops the musl resolver.
+              - matchPattern: "*"
     - toFQDNs:
+        # The SDK calls api.ynab.com; the old name stays allowed.
         - matchName: api.ynab.com
         - matchName: api.youneedabudget.com
       toPorts:

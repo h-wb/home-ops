@@ -307,7 +307,7 @@ class ToolHiveScopes(unittest.TestCase):
             for port_rule in rule.get("toPorts", [])
             if "dns" in port_rule.get("rules", {})
         ]
-        self.assertEqual([expected_host], dns_rules)
+        self.assertEqual([[{"matchPattern": "*"}]], dns_rules)
         proxy = self.resource("NetworkPolicy", "ynab-proxy", docs)["spec"]
         [source] = proxy["ingress"][0]["from"]
         self.assertEqual({"app.kubernetes.io/name": "virtualmcpserver"}, source["podSelector"]["matchLabels"])
