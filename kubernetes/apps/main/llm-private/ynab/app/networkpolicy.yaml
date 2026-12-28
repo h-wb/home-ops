@@ -24,9 +24,9 @@ spec:
               protocol: ANY
           rules:
             dns:
-              - matchName: api.ynab.com
+              - matchName: api.youneedabudget.com
     - toFQDNs:
-        - matchName: api.ynab.com
+        - matchName: api.youneedabudget.com
       toPorts:
         - ports:
             - port: "443"
