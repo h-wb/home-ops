@@ -13,8 +13,8 @@ created: 2026-12-21T12:00
 ToolHive runs [auzroz/ynab-mcp](https://github.com/auzroz/ynab-mcp) as a stdio `MCPServer`
 in `llm-private`, with `YNAB_READ_ONLY=true`. Both private gateways list it: Hermes through
 the assistant gateway, private Paseo through the workshop one. The general gateway does not.
-Only the private gateways reach the ToolHive proxy on `8080`. The server pod reaches only
-`api.ynab.com`, which the YNAB SDK calls, and its old name `api.youneedabudget.com`.
+Only the private gateways reach the ToolHive proxy on `8080`. The server pod uses the shared
+`egress-internet` Cilium policy to reach the YNAB SDK endpoint at `api.ynab.com`.
 
 ```mermaid
 flowchart LR
