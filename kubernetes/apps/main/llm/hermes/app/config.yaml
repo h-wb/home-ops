@@ -7,10 +7,8 @@
 # the pod env (the tier's LiteLLM virtual key).
 #
 # Outbound: web search/extraction go to the in-cluster SearXNG and self-hosted Firecrawl (the
-# `web` section below, env in helmrelease.yaml); the pod reaches no other internet but GitHub, for
-# plugin installs (init.sh). The
-# `playwright` MCP browser is the only tool that reaches the public web directly, and it asks
-# before every call that can send something to a site.
+# `web` section below, env in helmrelease.yaml). Only the `playwright` MCP browser reaches the
+# public web directly, and it asks before every call that can send something to a site.
 model:
   default: opencode-go/glm-5.3
   provider: litellm
@@ -162,8 +160,8 @@ agent:
     # Vault and budget data plus clipped web text: no code, browser or computer tools. The
     # terminal and file tools are ON, but only into the hermes-sandbox pod (the `terminal`
     # section above). The web/search toolsets stay ON (the `web` section above): their
-    # backends are the in-cluster SearXNG/Firecrawl, and the pod has no direct internet
-    # egress; the `playwright` MCP server remains the only tool that reaches the public web.
+    # backends are the in-cluster SearXNG/Firecrawl; the `playwright` MCP server remains
+    # the only tool that reaches the public web directly.
     - x_search
     # Its scripts can call web_extract back through Hermes: a way out of the sandbox.
     - code_execution

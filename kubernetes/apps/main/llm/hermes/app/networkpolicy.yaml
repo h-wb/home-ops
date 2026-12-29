@@ -95,9 +95,10 @@ spec:
         - port: 2222
           protocol: TCP
 ---
-# GitHub for plugin installs and updates (init.sh, the apps through the dashboard), and the official
+# PyPI for the Firecrawl extra, GitHub for plugin installs and updates, and the official
 # Hermes app's push relay, which the app names when it pairs (plugin-data/hermes-mobile-push). The
-# proxy (helmrelease.yaml) exempts both. The agent cannot install plugins itself (the catalog toolset is off).
+# proxy (helmrelease.yaml) exempts these hosts. The agent cannot install plugins itself
+# (the catalog toolset is off).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -121,6 +122,8 @@ spec:
               - matchPattern: "*"
     - toFQDNs:
         - matchName: github.com
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
         - matchName: mobile-push-relay.nousresearch.com
       toPorts:
         - ports:

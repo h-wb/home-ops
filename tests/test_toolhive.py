@@ -580,8 +580,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse({"web", "search", "browser", "x_search"} & set(acp))
 
     def test_web_search_and_extract_go_through_the_in_cluster_backends(self):
-        # The pod has no internet egress; search/extraction leave through SearXNG and
-        # Firecrawl only, and never through the anonymous SaaS tiers.
+        # Search/extraction leave through SearXNG and Firecrawl only, never through
+        # the anonymous SaaS tiers.
         config = self.docs_config()
         web = config["web"]
         self.assertEqual("searxng", web["search_backend"])
@@ -722,11 +722,12 @@ class HermesIsPrivateOnly(unittest.TestCase):
     def resource_policy(docs, name):
         return next(d["spec"] for d in docs if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == name)
 
-    def test_internet_is_github_and_the_push_relay_only(self):
-        # Plugin installs, which the chat cannot start, and the official app's push relay.
+    def test_internet_is_limited_to_installs_and_the_push_relay(self):
+        # PyPI for the Firecrawl extra, GitHub for plugins, and the official app's push relay.
         policy = next(d for d in self.docs if d["kind"] == "CiliumNetworkPolicy")["spec"]
         hosts = {name["matchName"] for rule in policy["egress"] for name in rule.get("toFQDNs", [])}
-        self.assertEqual({"github.com", "mobile-push-relay.nousresearch.com"}, hosts)
+        self.assertEqual({"github.com", "pypi.org", "files.pythonhosted.org",
+                          "mobile-push-relay.nousresearch.com"}, hosts)
         self.assertIn("catalog", self.docs_config()["agent"]["disabled_toolsets"])
         self.assertFalse(self.docs_config()["plugins"]["auto_apply"])
 
@@ -740,7 +741,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
             self.assertEqual("http://127.0.0.1:9", env[name])
         for name in ("NO_PROXY", "no_proxy"):
             self.assertEqual(".svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com,"
-                             "mobile-push-relay.nousresearch.com", env[name])
+                             "pypi.org,files.pythonhosted.org,mobile-push-relay.nousresearch.com", env[name])
         self.assertNotIn("hermes-matrix", {source["secretRef"]["name"] for source in container["envFrom"]})
         self.assertNotIn("hermes-matrix", {d["metadata"]["name"] for d in self.docs if d["kind"] == "ExternalSecret"})
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
@@ -810,6 +811,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
             self.assertNotIn(hermes_owns, data["init.sh"])
         self.assertIn('cp /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"',
                       data["init.sh"])
+        self.assertIn('"$hermes" pm install --extra firecrawl', data["init.sh"])
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):
         names = {"board", "handbook", "tool-gateway"}

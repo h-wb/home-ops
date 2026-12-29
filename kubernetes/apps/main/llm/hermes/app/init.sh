@@ -62,6 +62,9 @@ step "no bundled skills" no_bundled_skills
 step "copy skills config" copy_skills_config
 step "pick speech-to-text" pick_stt
 step "copy scripts" copy_scripts
+# Free incomplete package generations before installing; lazy installs are disabled.
+step "collect stale package environments" "$hermes" pm gc
+step "Firecrawl extra" "$hermes" pm install --extra firecrawl
 # Memini with --no-enable: the managed memory.provider selects it, and --enable would write that
 # locked key.
 step "plugin memini" seed memini https://github.com/eleboucher/memini-hermes --no-enable

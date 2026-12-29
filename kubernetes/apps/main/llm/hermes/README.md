@@ -175,19 +175,17 @@ The `web`/`search` toolsets are on: `web_search` goes to the in-cluster [SearXNG
 (`web.search_backend: searxng`, `SEARXNG_URL` in `app/helmrelease.yaml`), `web_extract` to the
 self-hosted [Firecrawl](../firecrawl/) (`web.extract_backend: firecrawl`, `FIRECRAWL_API_URL`,
 no API key: `USE_DB_AUTHENTICATION=false`, reachable only by this pod). `web.keyless_fallback:
-false`, so nothing ever falls back to the anonymous SaaS tiers. GitHub, for
-[plugins](#plugins), is the pod's only internet: `app/networkpolicy.yaml` admits
-the two services and those hosts, and the agent's own requests still go through the fail-fast proxy. A query still leaves
+false`, so nothing ever falls back to the anonymous SaaS tiers. `app/init.sh` runs
+`hermes pm install --extra firecrawl` to keep the client in the package environment on
+the data volume. PyPI egress also lets Hermes rebuild that environment on image upgrades.
+The agent's own requests still go through the fail-fast proxy. A query still leaves
 to SearXNG's upstream engines, so Paseo (ACP) sessions keep the web toolsets off —
 `platform_toolsets.acp` in `app/config.yaml` lists no web toolset, which is what keeps the
 Location chat's lookups off.
 
-`web_extract` does not work: every firecrawl-py version sends `storeInCache` and `maxAge`,
-which the self-hosted server's strict request schema rejects
-([firecrawl#6133](https://github.com/firecrawl/firecrawl/issues/6133)). So the client
-(`firecrawl-py`, the `firecrawl` extra, not in the image) is not installed, and the pod has no
-PyPI egress to install it. HOMEL-228 brings it back once the issue is fixed.
-Until then, pages come through the Firecrawl MCP server in the tool gateway
+The pinned Python SDK sends `storeInCache` and `maxAge`, which the self-hosted server can
+reject ([firecrawl#6133](https://github.com/firecrawl/firecrawl/issues/6133), HOMEL-228).
+If that happens, use the Firecrawl MCP server in the tool gateway
 (`firecrawl_firecrawl_scrape`, `_map`, `_search`, [mcp-servers/firecrawl](../toolhive/mcp-servers/firecrawl/)),
 which uses the JS SDK and runs without asking, or through the browser.
 
