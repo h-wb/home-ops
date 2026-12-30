@@ -33,6 +33,13 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - shim.py=./acp-shim.py
+  # One ConfigMap per plugin folder, mounted into Hermes's plugins folder.
+  - name: hermes-plugin-firecrawl-rest
+    options:
+      disableNameSuffixHash: true
+    files:
+      - ./plugins/firecrawl-rest/__init__.py
+      - ./plugins/firecrawl-rest/plugin.yaml
   - name: hermes-init
     options:
       disableNameSuffixHash: true

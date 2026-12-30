@@ -63,14 +63,14 @@ auxiliary:
 voice:
   auto_tts: false
 # Web tools (`web`/`search` toolsets, enabled below): search through the in-cluster SearXNG
-# (SEARXNG_URL), page extraction through the self-hosted Firecrawl (FIRECRAWL_API_URL, no
-# key: USE_DB_AUTHENTICATION=false on the server, reachable only by this pod). keyless_fallback
-# off so nothing ever rotates to the anonymous SaaS tiers. A query still leaves to SearXNG's
+# (SEARXNG_URL), page extraction through the self-hosted Firecrawl (FIRECRAWL_API_URL, by our
+# firecrawl-rest plugin; no key: USE_DB_AUTHENTICATION=false on the server, reachable only by
+# this pod). keyless_fallback off so nothing ever rotates to the anonymous SaaS tiers. A query still leaves to SearXNG's
 # upstream engines, so Paseo sessions (the Location chat among them) keep these off:
 # platform_toolsets.acp lists no web toolset.
 web:
   search_backend: searxng
-  extract_backend: firecrawl
+  extract_backend: firecrawl-rest
   keyless_fallback: false
 memory:
   provider: memini
@@ -192,6 +192,8 @@ plugins:
     # workaround: NousResearch/hermes-agent#171166
     # The official app's main mic sends audio only; this transcribes it.
     - hermes-mobile-voice
+    # From git: plugins/firecrawl-rest.
+    - firecrawl-rest
 tools:
   tool_search:
     enabled: "on"

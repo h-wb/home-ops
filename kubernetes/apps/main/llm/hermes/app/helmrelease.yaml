@@ -198,6 +198,16 @@ spec:
         globalMounts:
           - path: /opt/shared-skills
             readOnly: true
+      # Plugins kept in git (plugins/). Not in the init container: an empty volume needs it to
+      # create the plugins folder first.
+      plugin-firecrawl-rest:
+        type: configMap
+        name: hermes-plugin-firecrawl-rest
+        advancedMounts:
+          main:
+            hermes:
+              - path: /data/hermes/plugins/firecrawl-rest
+                readOnly: true
       # The init script and the scripts it refreshes.
       init:
         type: configMap
