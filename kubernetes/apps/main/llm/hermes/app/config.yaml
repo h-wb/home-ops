@@ -30,19 +30,15 @@ providers:
     # Hermes v1.1.1 then drops the header above and Go answers 400.
     extra_headers:
       x-opencode-session: hermes-oneshot
-# "openai" is the wire protocol only; the model is Voxtral on Mistral's API behind LiteLLM. Voice is English.
+# Voxtral on Mistral's API behind LiteLLM, by our litellm-stt plugin. Voice is English.
 stt:
   enabled: true
-  provider: openai
+  provider: litellm
   language: en
   echo_transcripts: true
-  # The -40 dB trim cuts quiet phone speech, so voice notes come back cut off (upstream #160377).
-  cloud_trim_silence: false
-  openai:
+  litellm:
+    api: http://litellm.llm.svc.cluster.local:4000/v1
     model: mistral/voxtral-mini-latest
-    base_url: http://litellm.llm.svc.cluster.local:4000/v1
-    api_key: $${LITELLM_API_KEY}
-    language: en
 # Background jobs on the same plan and model. Not GLM 5.3 Flash: its streams end early on Go.
 auxiliary:
   compression:
@@ -192,8 +188,9 @@ plugins:
     # workaround: NousResearch/hermes-agent#171166
     # The official app's main mic sends audio only; this transcribes it.
     - hermes-mobile-voice
-    # From git: plugins/firecrawl-rest.
+    # From git (plugins/).
     - firecrawl-rest
+    - litellm-stt
 tools:
   tool_search:
     enabled: "on"

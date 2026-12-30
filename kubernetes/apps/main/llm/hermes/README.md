@@ -139,8 +139,11 @@ calendar, health, contacts, location) are disabled.
 
 ### Voice and images
 
-Voice notes are transcribed by Voxtral through the internal LiteLLM proxy, in English,
-with no silence trim. The official app's always-visible mic sends a voice note
+Voice notes are transcribed by Voxtral through the internal LiteLLM proxy, in English, by our
+`litellm-stt` plugin (`app/plugins/litellm-stt`): Hermes ignores its built-in `openai` provider
+when the managed config picks it
+([#171794](https://github.com/NousResearch/hermes-agent/issues/171794)). Once that is fixed, go
+back to `openai`, with `cloud_trim_silence: false`: its silence trim cuts quiet phone speech. The official app's always-visible mic sends a voice note
 as a plain audio file and never asks for a transcript
 ([#171166](https://github.com/NousResearch/hermes-agent/issues/171166)); the community
 plugin `hermes-mobile-voice` (Hermes's catalog, installed by `app/init.sh`) transcribes

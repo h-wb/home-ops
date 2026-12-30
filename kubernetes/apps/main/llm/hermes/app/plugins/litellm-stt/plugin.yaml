@@ -1,0 +1,8 @@
+name: litellm-stt
+version: 1.0.0
+description: Speech-to-text through the in-cluster LiteLLM.
+kind: backend
+provides_transcription_providers:
+  - litellm
+requires_env:
+  - LITELLM_API_KEY

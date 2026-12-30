@@ -40,6 +40,12 @@ configMapGenerator:
     files:
       - ./plugins/firecrawl-rest/__init__.py
       - ./plugins/firecrawl-rest/plugin.yaml
+  - name: hermes-plugin-litellm-stt
+    options:
+      disableNameSuffixHash: true
+    files:
+      - ./plugins/litellm-stt/__init__.py
+      - ./plugins/litellm-stt/plugin.yaml
   - name: hermes-init
     options:
       disableNameSuffixHash: true
