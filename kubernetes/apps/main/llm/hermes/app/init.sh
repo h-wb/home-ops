@@ -41,7 +41,7 @@ seed() {
 
 # workaround: NousResearch/hermes-agent#90040
 # Skill discovery reads only Hermes's own config.yaml, so copy the managed skills block there.
-# Also drops the stt block an older version of this script copied. Plain awk: the image's Python
+# Also drops the stt block an older version of this script wrote. Plain awk: the image's Python
 # has no YAML module outside the hermes command.
 copy_skills_config() {
   touch "$own" &&
@@ -51,16 +51,8 @@ copy_skills_config() {
     } >"$own.new" && cat "$own.new" >"$own" && rm "$own.new"
 }
 
-# workaround: NousResearch/hermes-agent#171794
-# The speech-to-text choice is read only from Hermes's own config.yaml; without it Hermes ignores
-# the managed stt block and asks for a Nous sign-in. stt.backend is not managed, so it is writable.
-pick_stt() {
-  $hermes config set stt.backend openai
-}
-
 step "no bundled skills" no_bundled_skills
 step "copy skills config" copy_skills_config
-step "pick speech-to-text" pick_stt
 step "copy scripts" copy_scripts
 # Memini with --no-enable: the managed memory.provider selects it, and --enable would write that
 # locked key.

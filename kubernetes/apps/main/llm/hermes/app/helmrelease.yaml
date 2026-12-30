@@ -208,6 +208,14 @@ spec:
             hermes:
               - path: /data/hermes/plugins/firecrawl-rest
                 readOnly: true
+      plugin-litellm-stt:
+        type: configMap
+        name: hermes-plugin-litellm-stt
+        advancedMounts:
+          main:
+            hermes:
+              - path: /data/hermes/plugins/litellm-stt
+                readOnly: true
       # The init script and the scripts it refreshes.
       init:
         type: configMap
