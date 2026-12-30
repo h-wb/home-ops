@@ -43,7 +43,9 @@ kubectl -n llm-private attach -it deploy/proton-mail -c bridge
 5. Leave with `exit`. Bridge stops, Kubernetes restarts it, and it comes back signed in.
 
 Then put them in the Bitwarden item `proton-mail` as `BRIDGE_USERNAME` and
-`BRIDGE_PASSWORD`. The ExternalSecret supplies them to the ToolHive mail server.
+`BRIDGE_PASSWORD`. The ExternalSecret supplies `IMAP_USER` and `IMAP_PASSWORD` to
+the ToolHive mail server. It trims surrounding whitespace from the username and
+preserves the password exactly.
 
 To change account later, attach again and use `list`, `logout` and `login`.
 
@@ -68,11 +70,24 @@ To change account later, attach again and use `list`, `logout` and `login`.
 
 The liveness check restarts Bridge if it stops serving IMAP on `1143` for three minutes.
 Bridge's logs are under `/data/.local/share/protonmail/bridge/logs` on the PVC.
-If IMAP authentication fails, check `info` in the Bridge CLI against the Bitwarden item.
+`no such user` means no loaded Bridge account accepted the supplied credentials.
+In the Bridge CLI, check `list` for a connected account and `info` for the IMAP
+username. Compare it to `BRIDGE_USERNAME` and check that `BRIDGE_PASSWORD` is
+present and nonempty. If the stored credentials are stale, update the Bitwarden
+item with the current credentials from `info` in a private terminal.
+
+After changing the Bitwarden item, wait for the `proton-mail` ExternalSecret to
+report `SecretSynced` with a refresh time after the change (it refreshes every 15
+minutes). Restart the IMAP workload so it reads the refreshed Secret into its
+environment:
+
+```sh
+kubectl -n llm-private rollout restart statefulset/imap-mcp
+kubectl -n llm-private rollout status statefulset/imap-mcp
+```
 
 ## Smoke test
 
-In Hermes Bot Chat, start a new chat (`/new`) and ask it to search the Inbox for a
-message by subject, read it and extract text from a PDF or Office attachment. The tool
-trace shows `proton-mail_list_messages`, `proton-mail_get_message` and
-`proton-mail_get_attachments`.
+In Hermes Bot Chat, start a new chat (`/new`) and ask it to list one Inbox message
+and report only whether the call returned an entry. Check that the tool trace shows
+`proton-mail_list_messages` and that the call succeeds.
