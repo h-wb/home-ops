@@ -585,7 +585,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         config = self.docs_config()
         web = config["web"]
         self.assertEqual("searxng", web["search_backend"])
-        self.assertEqual("firecrawl", web["extract_backend"])
+        self.assertEqual("firecrawl-rest", web["extract_backend"])
         self.assertFalse(web["keyless_fallback"])
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
         env = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]["env"]
@@ -810,6 +810,24 @@ class HermesIsPrivateOnly(unittest.TestCase):
             self.assertNotIn(hermes_owns, data["init.sh"])
         self.assertIn('cp /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"',
                       data["init.sh"])
+
+    def test_git_plugins_are_mounted_read_only_and_enabled(self):
+        folders = {p.name for p in (ROOT / "kubernetes/apps/main/llm/hermes/app/plugins").iterdir()}
+        values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
+        enabled = self.docs_config()["plugins"]["enabled"]
+        for name in folders:
+            with self.subTest(name):
+                mount = values["persistence"][f"plugin-{name}"]
+                # Not in init: on an empty volume the kubelet would create plugins/ as root.
+                self.assertEqual({"main": {"hermes": [{"path": f"/data/hermes/plugins/{name}", "readOnly": True}]}},
+                                 mount["advancedMounts"])
+                data = next(d for d in self.docs if d["kind"] == "ConfigMap"
+                            and d["metadata"]["name"] == mount["name"])["data"]
+                self.assertEqual({"__init__.py", "plugin.yaml"}, set(data))
+                self.assertIn(f"name: {name}\n", data["plugin.yaml"])
+                self.assertRegex(data["__init__.py"], r"workaround: [\w.-]+/[\w.-]+#\d+")
+                self.assertNotIn("${", data["__init__.py"])  # Flux would substitute it
+                self.assertIn(name, enabled)
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):
         names = {"board", "handbook", "tool-gateway"}

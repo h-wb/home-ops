@@ -24,6 +24,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                     |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)        |
 | `app/init.sh`             | The init container: scripts, plugin seeds, upstream workarounds |
+| `app/plugins/`            | Plugins kept in git, for upstream bugs                          |
 | `app/scripts/`            | The wake-up route's gate, `moment-gate.py`                      |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills  |
 | `blueprints/`             | Home Assistant blueprints for the wake-up route, not deployed   |
@@ -166,6 +167,15 @@ kubectl -n llm exec -it hermes-private-0 -c hermes -- \
   s6-setuidgid hermes /opt/hermes/bin/hermes plugins install https://github.com/eleboucher/memini-hermes --no-enable
 ```
 
+The exception is `app/plugins/`: small plugins of ours that work around an upstream bug, one
+folder each, mounted read-only into Hermes's plugins folder. Nothing copies or installs them,
+and no app can update them. A workaround goes there, not in `app/init.sh`, whenever a plugin
+can do it.
+
+- **To add one:** the folder with a `workaround:` line ([Skills](#skills)), a ConfigMap in
+  `app/kustomization.yaml`, a mount in `app/helmrelease.yaml`, its name in `plugins.enabled`.
+- **To drop one:** remove those four. An empty folder stays on the volume and does nothing.
+
 Installs reach GitHub directly: `github.com` is in `NO_PROXY` (`app/helmrelease.yaml`) and in
 the `hermes-private-installs` policy (`app/networkpolicy.yaml`).
 
@@ -173,7 +183,7 @@ the `hermes-private-installs` policy (`app/networkpolicy.yaml`).
 
 The `web`/`search` toolsets are on: `web_search` goes to the in-cluster [SearXNG](../searxng/)
 (`web.search_backend: searxng`, `SEARXNG_URL` in `app/helmrelease.yaml`), `web_extract` to the
-self-hosted [Firecrawl](../firecrawl/) (`web.extract_backend: firecrawl`, `FIRECRAWL_API_URL`,
+self-hosted [Firecrawl](../firecrawl/) (`web.extract_backend: firecrawl-rest`, `FIRECRAWL_API_URL`,
 no API key: `USE_DB_AUTHENTICATION=false`, reachable only by this pod). `web.keyless_fallback:
 false`, so nothing ever falls back to the anonymous SaaS tiers. GitHub, for
 [plugins](#plugins), is the pod's only internet: `app/networkpolicy.yaml` admits
@@ -182,14 +192,14 @@ to SearXNG's upstream engines, so Paseo (ACP) sessions keep the web toolsets off
 `platform_toolsets.acp` in `app/config.yaml` lists no web toolset, which is what keeps the
 Location chat's lookups off.
 
-`web_extract` does not work: every firecrawl-py version sends `storeInCache` and `maxAge`,
-which the self-hosted server's strict request schema rejects
-([firecrawl#6133](https://github.com/firecrawl/firecrawl/issues/6133)). So the client
-(`firecrawl-py`, the `firecrawl` extra, not in the image) is not installed, and the pod has no
-PyPI egress to install it. HOMEL-228 brings it back once the issue is fixed.
-Until then, pages come through the Firecrawl MCP server in the tool gateway
-(`firecrawl_firecrawl_scrape`, `_map`, `_search`, [mcp-servers/firecrawl](../toolhive/mcp-servers/firecrawl/)),
-which uses the JS SDK and runs without asking, or through the browser.
+Hermes's own `firecrawl` backend does not work here: its Python SDK always sends `storeInCache`
+and `maxAge`, which the self-hosted server rejects
+([firecrawl#6133](https://github.com/firecrawl/firecrawl/issues/6133)). Our `firecrawl-rest`
+plugin (`app/plugins/firecrawl-rest`) calls the server directly with only the fields it
+accepts, so the SDK is not installed. HOMEL-228 goes back to `firecrawl` once a fixed SDK ships
+with Hermes, or the server accepts the two fields. The Firecrawl MCP server in the tool gateway
+(`firecrawl_firecrawl_scrape`, `_map`, `_search`, [mcp-servers/firecrawl](../toolhive/mcp-servers/firecrawl/))
+also reads pages, without asking.
 
 ## Approvals
 
@@ -264,8 +274,8 @@ Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes inst
 
 The assistant cannot add or change a script itself, by design. Its file tools write in the sandbox, which cron never reads, and nothing syncs back. A new recurring job should be a routine that runs as an agent, or a webhook route with `--deliver-only` for a fixed message, rather than a script.
 
-Workarounds for upstream bugs carry a `workaround: <owner>/<repo>#<n>` line (`app/init.sh`,
-`app/acp-shim.py`, `app/config.yaml`). The Renovate review of a Hermes upgrade looks them up and
+Workarounds for upstream bugs carry a `workaround: <owner>/<repo>#<n>` line (`app/plugins/`,
+`app/init.sh`, `app/acp-shim.py`, `app/config.yaml`). The Renovate review of a Hermes upgrade looks them up and
 says which can go (`.kritika/renovate.md`); find them with `git grep -n 'workaround: '`.
 
 Hermes also reads three shared skills from [h-wb/skills](https://github.com/h-wb/skills) at `/opt/shared-skills` (`skills.external_dirs` in `app/config.yaml`).

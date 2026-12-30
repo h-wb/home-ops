@@ -1,0 +1,6 @@
+name: firecrawl-rest
+version: 1.0.0
+description: web_extract through the self-hosted Firecrawl, without its Python SDK.
+kind: backend
+provides_web_providers:
+  - firecrawl-rest
