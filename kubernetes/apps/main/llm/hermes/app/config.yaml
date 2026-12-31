@@ -83,6 +83,8 @@ cron:
   wrap_response: false
 approvals:
   mode: manual
+  # Seconds. The chat waits this long for an answer; the default is 5 minutes.
+  timeout: 1800
   # A scheduled run has nobody to ask, so a call that needs a yes is refused.
   cron_mode: deny
 # No command_allowlist here: a list is one value in the managed overlay, so one here would
@@ -321,6 +323,8 @@ mcp_servers:
         - vault_inbox_create_note
         - karakeep_create-bookmark
         - karakeep_create_bookmark
+        - karakeep_attach-tag-to-bookmark
+        - karakeep_attach_tag_to_bookmark
         - paperless_ask_paperless_ai
         - paperless_download_document
         - paperless_run_saved_view

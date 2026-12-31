@@ -22,6 +22,9 @@ command, the command lands here, not in the assistant's pod.
   before commands run. It never pulls them back (`terminal.sync_back_max_bytes: 0` in
   Hermes), so a change made here cannot reach Hermes's own skills. It still downloads the
   whole tree on teardown before discarding it, so the disk stays small.
+- Long tool results: Hermes saves them in its cache and gives the model the path. Before the
+  chat has used the sandbox, that is the path in Hermes's own pod, so `~/.hermes/cache` is
+  also mounted at `/data/hermes/cache`, read-only.
 - NAS folders: `~/files` is `Hermes/` on the owner's share, read and write, for files to and
   from the owner. Each `~/outbox/<app>` is a folder that app imports from:
 

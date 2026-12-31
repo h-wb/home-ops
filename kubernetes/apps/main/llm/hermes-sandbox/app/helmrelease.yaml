@@ -68,6 +68,10 @@ spec:
         size: 2Gi
         globalMounts:
           - path: /home/agent
+          # Hermes can name a saved result by its path in its own pod: the same files, there.
+          - path: /data/hermes/cache
+            subPath: .hermes/cache
+            readOnly: true
       # ~/files: files to and from the owner. ~/outbox/<app>: a file copied there is imported.
       hwe:
         type: nfs

@@ -781,7 +781,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse({"web", "search"} & off)
         self.assertFalse({"skills", "delegation", "cronjob"} & off)
         # Nobody answers a scheduled run, so it must not be able to approve itself.
-        self.assertEqual({"mode": "manual", "cron_mode": "deny"}, config["approvals"])
+        self.assertEqual({"mode": "manual", "timeout": 1800, "cron_mode": "deny"}, config["approvals"])
         # The other skill settings live in Hermes's own config; here they would lock it.
         self.assertEqual({"write_approval": False}, config["skills"])
         self.assertEqual(1, config["delegation"]["max_spawn_depth"])
@@ -952,7 +952,13 @@ class HermesSandboxIsLockedDown(unittest.TestCase):
                           "capabilities": {"drop": ["ALL"]}}, app["securityContext"])
         config = yaml_of(ROOT / "kubernetes/apps/main/llm/hermes/app/config.yaml")
         self.assertEqual("agent", config["terminal"]["ssh_user"])
-        self.assertEqual([{"path": config["terminal"]["cwd"]}], values["persistence"]["home"]["globalMounts"])
+        # The cache again at its path in the Hermes pod, which Hermes may name in a chat.
+        hermes = next(d for d in build(f"{APPS}/llm/hermes/app") if d["kind"] == "HelmRelease")["spec"]["values"]
+        env = hermes["controllers"]["main"]["containers"]["hermes"]["env"]
+        self.assertEqual([{"path": config["terminal"]["cwd"]},
+                          {"path": f"{env['HERMES_HOME']}/cache", "subPath": ".hermes/cache", "readOnly": True}],
+                         values["persistence"]["home"]["globalMounts"])
+        self.assertEqual(f"{config['terminal']['cwd']}:/tmp", env["HERMES_WRITE_SAFE_ROOT"])
         # The image reads both files from /etc/hermes-sandbox/ssh; never the assistant's client key.
         self.assertNotIn("initContainers", main)
         ssh = values["persistence"]["ssh"]
