@@ -47,7 +47,7 @@ spec:
     supportsVision: true
     supportsFunctionCalling: true
 ---
-# OpenCode's small model (titles, summaries), both workshops.
+# Hermes's text and Kritika's reviews; OpenCode's small model (titles, summaries), both workshops.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:

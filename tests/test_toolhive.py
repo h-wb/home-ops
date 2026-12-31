@@ -490,6 +490,14 @@ class HermesIsPrivateOnly(unittest.TestCase):
                          main["pod"]["labels"])
         self.assertNotIn("labels", main)
 
+    def test_configured_models_are_on_the_key(self):
+        app = ROOT / "kubernetes/apps/main/llm/hermes/app"
+        config = yaml_of(app / "config.yaml")
+        used = {config["model"]["default"], config["stt"]["litellm"]["model"],
+                *(fallback["model"] for fallback in config["fallback_providers"]),
+                *(job["model"] for job in config["auxiliary"].values() if "model" in job)}
+        self.assertLessEqual(used, set(yaml_of(app / "virtualkey.yaml")["spec"]["models"]))
+
     def test_general_memory_is_read_only_for_the_private_side(self):
         # Private facts must never be written into the store general agents read.
         keys = (ROOT / "kubernetes/apps/main/llm/memini/app/externalsecret.yaml").read_text()
