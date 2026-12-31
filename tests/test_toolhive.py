@@ -806,7 +806,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertEqual({"hermes", "logs"}, set(values["persistence"]["data"]["advancedMounts"]["main"]))
 
     def test_git_plugins_are_mounted_read_only_and_enabled(self):
-        folders = {p.name for p in (ROOT / "kubernetes/apps/main/llm/hermes/app/plugins").iterdir()}
+        ours = {"day-review"}  # the rest work around an upstream bug
+        plugins = ROOT / "kubernetes/apps/main/llm/hermes/app/plugins"
+        folders = {p.name for p in plugins.iterdir()}
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
         enabled = self.docs_config()["plugins"]["enabled"]
         for name in folders:
@@ -814,12 +816,19 @@ class HermesIsPrivateOnly(unittest.TestCase):
                 mount = values["persistence"][f"plugin-{name}"]
                 self.assertEqual({"main": {"hermes": [{"path": f"/data/hermes/plugins/{name}", "readOnly": True}]}},
                                  mount["advancedMounts"])
-                data = next(d for d in self.docs if d["kind"] == "ConfigMap"
-                            and d["metadata"]["name"] == mount["name"])["data"]
-                self.assertEqual({"__init__.py", "plugin.yaml"}, set(data))
+                config_map = next(d for d in self.docs if d["kind"] == "ConfigMap"
+                                  and d["metadata"]["name"] == mount["name"])
+                data = config_map["data"]
+                paths = {i["key"]: i["path"] for i in mount.get("items", [])} or {key: key for key in data}
+                files = {str(f.relative_to(plugins / name)): f.read_text()
+                         for f in (plugins / name).rglob("*") if f.is_file() and "__pycache__" not in f.parts}
+                self.assertEqual(files, {paths[key]: text for key, text in data.items()})
                 self.assertIn(f"name: {name}\n", data["plugin.yaml"])
-                self.assertRegex(data["__init__.py"], r"workaround: [\w.-]+/[\w.-]+#\d+")
-                self.assertNotIn("${", data["__init__.py"])  # Flux would substitute it
+                if name not in ours:
+                    self.assertRegex(data["__init__.py"], r"workaround: [\w.-]+/[\w.-]+#\d+")
+                off = config_map["metadata"].get("annotations", {}).get("kustomize.toolkit.fluxcd.io/substitute")
+                if off != "disabled":
+                    self.assertNotIn("${", "".join(data.values()))  # Flux would substitute it
                 self.assertIn(name, enabled)
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):

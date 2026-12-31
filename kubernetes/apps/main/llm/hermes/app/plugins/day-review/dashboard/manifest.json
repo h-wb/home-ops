@@ -1,0 +1,1 @@
+{ "name": "day-review", "label": "Day review", "version": "1.0.0", "tab": { "hidden": true }, "api": "plugin_api.py" }
