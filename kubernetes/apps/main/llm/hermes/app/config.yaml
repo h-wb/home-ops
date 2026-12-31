@@ -350,6 +350,8 @@ mcp_servers:
         - dawarich-ops_status
         - dawarich-ops_job_result
         - dawarich-ops_place_lookup
+        - dawarich-ops_day_photos
+        - dawarich-ops_photo_show
         - dawarich_ops_days_scan
         - dawarich_ops_day_summary
         - dawarich_ops_day_points
@@ -364,6 +366,8 @@ mcp_servers:
         - dawarich_ops_status
         - dawarich_ops_job_result
         - dawarich_ops_place_lookup
+        - dawarich_ops_day_photos
+        - dawarich_ops_photo_show
   # The workshops (llm/paseo, through the gateway): starting work asks every time with no
   # "always": each call costs more than the chat's limit, and an answer to an over-limit
   # call covers that call only. The prompt is on the approval card (its first 1200 characters).

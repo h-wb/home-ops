@@ -166,6 +166,12 @@ class ToolHiveScopes(unittest.TestCase):
                            "toolhive-dawarich"}, secrets)
         self.assertEqual(["mcp"], [d["metadata"]["name"] for d in self.shared if d["kind"] == "LiteLLMVirtualKey"])
 
+    def test_photos_stay_off_the_shared_gateway(self):
+        [entry] = self.gateway("mcp", self.shared)["spec"]["config"]["aggregation"]["tools"]
+        self.assertEqual("dawarich-ops", entry["workload"])
+        self.assertTrue(entry["filter"])
+        self.assertFalse([t for t in entry["filter"] if "photo" in t])
+
     def test_private_catalogue_resolves_backends_and_header_secrets(self):
         entries = {d["metadata"]["name"]: d["spec"] for d in self.private if d["kind"] == "MCPServerEntry"}
         self.assertEqual(SHARED_TOOLS | TEMPORARY_TOOLS | PRIVATE_ONLY, set(entries))
@@ -251,7 +257,8 @@ class ToolHiveScopes(unittest.TestCase):
         # General lists every tool of the build account's entry.
         build_entry = self.resource("MCPServerEntry", "opentodo-build", self.shared)["spec"]
         self.assertEqual("http://opentodo.default.svc.cluster.local:8080/mcp", build_entry["remoteUrl"])
-        self.assertNotIn("tools", self.gateway("mcp", self.shared)["spec"]["config"].get("aggregation", {}))
+        filtered = self.gateway("mcp", self.shared)["spec"]["config"]["aggregation"]["tools"]
+        self.assertNotIn("opentodo-build", [t["workload"] for t in filtered])
         self.assertNotIn("backends", self.gateway("mcp", self.shared)["spec"]["outgoingAuth"])
 
     def test_mail_is_read_only_and_reaches_the_assistant_only(self):
