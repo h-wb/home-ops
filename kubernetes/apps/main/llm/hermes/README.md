@@ -152,6 +152,11 @@ that file with the same Voxtral setup before the model answers. Images are analy
 through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
 
+For a stop on a Dawarich day that nothing else can name, Hermes can list the photos taken then
+(`day_photos`) and open a few (`photo_show`). Both are `dawarich-ops` tools that read Immich through
+Dawarich's own connection, so Hermes holds no Immich key. A photo it opens is analyzed like any
+other image. The general gateway does not list them.
+
 ## Plugins
 
 Hermes owns its plugins, as it owns its routines: they live in `plugins/` on its data volume,

@@ -166,6 +166,12 @@ class ToolHiveScopes(unittest.TestCase):
                            "toolhive-dawarich"}, secrets)
         self.assertEqual(["mcp"], [d["metadata"]["name"] for d in self.shared if d["kind"] == "LiteLLMVirtualKey"])
 
+    def test_photos_stay_off_the_shared_gateway(self):
+        [entry] = self.gateway("mcp", self.shared)["spec"]["config"]["aggregation"]["tools"]
+        self.assertEqual("dawarich-ops", entry["workload"])
+        self.assertTrue(entry["filter"])
+        self.assertFalse([t for t in entry["filter"] if "photo" in t])
+
     def test_private_catalogue_resolves_backends_and_header_secrets(self):
         entries = {d["metadata"]["name"]: d["spec"] for d in self.private if d["kind"] == "MCPServerEntry"}
         self.assertEqual(SHARED_TOOLS | TEMPORARY_TOOLS | PRIVATE_ONLY, set(entries))

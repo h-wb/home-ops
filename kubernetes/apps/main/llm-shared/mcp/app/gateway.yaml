@@ -19,6 +19,39 @@ spec:
       conflictResolution: prefix
       conflictResolutionConfig:
         prefixFormat: "{workload}_"
+      tools:
+        # TEMPORARY, with temporary.yaml: everything but the photo tools, which stay private.
+        - workload: dawarich-ops
+          filter:
+            - status
+            - day_ready
+            - day_summary
+            - day_plan
+            - day_auto
+            - day_save
+            - days_scan
+            - day_points
+            - place_lookup
+            - backup_start
+            - day_fix_check
+            - day_fix
+            - day_change_check
+            - day_change
+            - changes_accept_check
+            - changes_accept
+            - day_apply_check
+            - day_apply
+            - tag_places_check
+            - tag_places
+            - place_edit_check
+            - place_edit
+            - merge_places_check
+            - merge_places
+            - undo_regen_check
+            - undo_regen
+            - mark_valid_check
+            - mark_valid
+            - job_result
     optimizer:
       embeddingModel: embed
       embeddingProvider: openai
