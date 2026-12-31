@@ -85,9 +85,8 @@ spec:
                     key: shared-hermes-reader
               # The private key is limited to private/, and has no namespace prefix.
               MEMINI_NAMESPACE: private/hugo
-              # Web search/extraction backends (config.yaml, the `web` section): in-cluster
-              # only, so the NO_PROXY above keeps them off the fail-fast proxy.
-              SEARXNG_URL: http://searxng.llm.svc.cluster.local:8080
+              # Page reading (config.yaml, the `web` section): in-cluster, so the NO_PROXY
+              # above keeps it off the fail-fast proxy. Web search's address is in managed.env.
               FIRECRAWL_API_URL: http://firecrawl-api.llm.svc.cluster.local:3002
             envFrom:
               - secretRef:
@@ -155,13 +154,16 @@ spec:
                 port: *webhook
     persistence:
       # The managed config, read-only: wins over anything the agent writes.
-      # The file only: the image keeps its own files in /etc/hermes (build-uid).
+      # The files only: the image keeps its own files in /etc/hermes (build-uid).
       config:
         type: configMap
         name: hermes-config-private
         globalMounts:
           - path: /etc/hermes/config.yaml
             subPath: config.yaml
+            readOnly: true
+          - path: /etc/hermes/.env
+            subPath: .env
             readOnly: true
       # Project ConfigMap keys into the directory layout Hermes discovers.
       shared-skills:

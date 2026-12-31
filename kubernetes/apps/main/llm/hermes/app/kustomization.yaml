@@ -28,6 +28,7 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - config.yaml=./config.yaml
+      - .env=./managed.env
   - name: hermes-acp-shim
     options:
       disableNameSuffixHash: true

@@ -62,7 +62,7 @@ compression:
 voice:
   auto_tts: false
 # Web tools (`web`/`search` toolsets, enabled below): search through the in-cluster SearXNG
-# (SEARXNG_URL), page extraction through the self-hosted Firecrawl (FIRECRAWL_API_URL, by our
+# (SEARXNG_URL, managed.env), page extraction through the self-hosted Firecrawl (FIRECRAWL_API_URL, by our
 # firecrawl-rest plugin; no key: USE_DB_AUTHENTICATION=false on the server, reachable only by
 # this pod). keyless_fallback off so nothing ever rotates to the anonymous SaaS tiers. A query still leaves to SearXNG's
 # upstream engines, so Paseo sessions (the Location chat among them) keep these off:
