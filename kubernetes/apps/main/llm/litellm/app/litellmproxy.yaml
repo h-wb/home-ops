@@ -108,6 +108,8 @@ spec:
         - opencode-go/glm-5.3
         - opencode-go/kimi-k3.1-pro
         - opencode-go/deepseek-v4.1-flash
+        - opencode-go/kimi-k3.2-flash
+        - opencode-go/muse-ember-1.1
   generalSettings:
     health_check_endpoint: /v1/health
     # Models are declared as LiteLLMModel CRs, so the DB must not be authoritative.
