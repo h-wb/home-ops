@@ -24,6 +24,24 @@ spec:
           for: 0m
           labels:
             severity: warning
+        - alert: OpenCodeGoMonthlyHigh
+          annotations:
+            summary: OpenCode Go monthly limit is {{ $value }}% used; resets {{ $labels.resets_at }}.
+          expr: |-
+            opencode_go_usage_percent{window="monthly"} >= 80
+          for: 0m
+          labels:
+            severity: warning
+        # The 30% floor skips the first days of a month, when the trend means little.
+        - alert: OpenCodeGoMonthlyPace
+          annotations:
+            summary: OpenCode Go monthly limit runs out within 5 days at the pace of the last 3; resets {{ $labels.resets_at }}.
+          expr: |-
+            predict_linear(opencode_go_usage_percent{window="monthly"}[3d], 5 * 86400) > 100
+            and opencode_go_usage_percent{window="monthly"} >= 30
+          for: 3h
+          labels:
+            severity: warning
         - alert: OpenCodeGoRateLimited
           annotations:
             summary: OpenCode Go {{ $labels.window }} limit is used up; resets {{ $labels.resets_at }}.

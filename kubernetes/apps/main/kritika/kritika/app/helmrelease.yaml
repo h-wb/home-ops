@@ -58,6 +58,10 @@ spec:
           type: openai
           baseUrl: http://litellm.llm.svc.cluster.local:4000/v1
           apiKey: { env: LITELLM_API_KEY }
+          # Go's list prices, for the dashboard's cost. It doubles them on weekdays
+          # 01:00-04:00 and 06:00-10:00 UTC.
+          pricing:
+            opencode-go/deepseek-v4.1-flash: { input: 0.15, output: 0.6, cacheRead: 0.003 }
           retries: 2
       # The similar-code index, on the in-cluster CPU embedder (ChatGPT Plus has no
       # embeddings, and a hosted embedder would be a pay-per-token key).
@@ -106,6 +110,8 @@ spec:
         # Every ChatGPT call costs subscription quota (karakeep shares it), and a
         # rebase storm should not drain a week of it.
         reviewsPerDay: 40
+        # About twice the pace of late December 2026 (21.6M a week).
+        tokensPerMonth: 200000000
       rules:
         # The gate's minimum, kept here rather than in the repository: files in
         # the repository are read from each pull request's merge base, so a
@@ -207,6 +213,14 @@ spec:
     monitoring:
       serviceMonitor:
         enabled: true
+      prometheusRule:
+        enabled: true
+      dashboards:
+        enabled: true
+        grafanaOperator:
+          enabled: true
+          matchLabels:
+            grafana.internal/instance: grafana
     httpRoute:
       enabled: true
       hostnames:

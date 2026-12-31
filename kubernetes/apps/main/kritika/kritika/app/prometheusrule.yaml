@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kritika-budget
+spec:
+  groups:
+    - name: kritika-budget.rules
+      rules:
+        - alert: KritikaReviewsCapped
+          annotations:
+            summary: Kritika reached a review or token limit; pull requests wait for the next day or month.
+          expr: |-
+            sum by (account) (increase(kritika_reviews_total{status="capped"}[1h])) > 0
+          for: 0m
+          keep_firing_for: 1h
+          labels:
+            severity: warning
+        # Twice a normal week (21.6M in late December 2026). `input` includes the cached tokens.
+        - alert: KritikaTokensHigh
+          annotations:
+            summary: Kritika used {{ $value | humanize }} tokens in 7 days, twice its normal week.
+          expr: |-
+            sum by (account) (increase(kritika_model_tokens_total{role!="embedding",direction!="cached"}[7d])) > 45e6
+          for: 15m
+          labels:
+            severity: warning
