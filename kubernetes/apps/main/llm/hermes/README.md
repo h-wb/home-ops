@@ -73,6 +73,8 @@ flowchart LR
 - **Models.** `opencode-go/glm-5.3` everywhere, the routines included (they run in the Bot Chat, on its model).
   Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
   Kimi K3.1 Pro is the fallback and reads images.
+- **Long chats.** A chat is compressed at 150k tokens (`compression.threshold_tokens`): every call
+  resends the whole chat, and Hermes's default would wait for 500k. `/compress` does it at once.
 
 ## Messaging
 
