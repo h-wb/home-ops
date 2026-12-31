@@ -7,7 +7,7 @@
 # the pod env (the tier's LiteLLM virtual key).
 #
 # Outbound: web search/extraction go to the in-cluster SearXNG and self-hosted Firecrawl (the
-# `web` section below, env in helmrelease.yaml); the pod reaches no other internet but GitHub, for
+# `web` section below, env in helmrelease.yaml and managed.env); the pod reaches no other internet but GitHub, for
 # plugin installs and updates. The
 # `playwright` MCP browser is the only tool that reaches the public web directly, and it asks
 # before every call that can send something to a site.
