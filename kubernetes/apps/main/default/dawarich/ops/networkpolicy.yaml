@@ -1,5 +1,5 @@
 ---
-# The shared gateway is admitted while Dawarich Ops is in its temporary catalogue.
+# Only the private gateways and the Prefect worker.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

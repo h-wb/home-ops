@@ -353,7 +353,8 @@ class ToolHiveScopes(unittest.TestCase):
         for scope, dependencies in (("llm-shared", set()), ("llm-private", {"dawarich-ops", "dawarich"})):
             spec = yaml_of(ROOT / APPS / scope / "mcp/ks.yaml")["spec"]
             self.assertEqual(f"./{APPS}/{scope}/mcp/app", spec["path"])
-            self.assertLessEqual(dependencies, {ref["name"] for ref in spec["dependsOn"] if ref["namespace"] == "default"})
+            names = {ref["name"] for ref in spec["dependsOn"] if ref["namespace"] == "default"}
+            self.assertEqual(dependencies, names & {"dawarich-ops", "dawarich"})
 
     def test_dawarich_ops_admits_only_the_private_gateways_and_the_prefect_worker(self):
         # It holds the user's API key and writes: nothing else may reach its port.
