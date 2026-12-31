@@ -155,6 +155,8 @@ terminal:
   # a skill Hermes loads later.
   sync_back_max_bytes: 0
 agent:
+  # Seconds a question card waits; the default 90 is too short to look at a map first.
+  clarify_timeout: 1800
   image_input_mode: text
   disabled_toolsets:
     - catalog
@@ -343,6 +345,11 @@ mcp_servers:
         - dawarich-ops_day_plan
         - dawarich-ops_day_apply
         - dawarich-ops_day_change
+        - dawarich-ops_day_fix
+        - dawarich-ops_day_ready
+        - dawarich-ops_status
+        - dawarich-ops_job_result
+        - dawarich-ops_place_lookup
         - dawarich_ops_days_scan
         - dawarich_ops_day_summary
         - dawarich_ops_day_points
@@ -352,6 +359,11 @@ mcp_servers:
         - dawarich_ops_day_plan
         - dawarich_ops_day_apply
         - dawarich_ops_day_change
+        - dawarich_ops_day_fix
+        - dawarich_ops_day_ready
+        - dawarich_ops_status
+        - dawarich_ops_job_result
+        - dawarich_ops_place_lookup
   # The workshops (llm/paseo, through the gateway): starting work asks every time with no
   # "always": each call costs more than the chat's limit, and an answer to an over-limit
   # call covers that call only. The prompt is on the approval card (its first 1200 characters).
