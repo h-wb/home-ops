@@ -44,9 +44,6 @@ configMapGenerator:
       - ./plugins/day-review/__init__.py
       - ./plugins/day-review/plugin.yaml
       - ./plugins/day-review/page.html
-      - ./plugins/day-review/dashboard/manifest.json
-      - ./plugins/day-review/dashboard/plugin_api.py
-      - ./plugins/day-review/desktop/plugin.js
   - name: hermes-plugin-firecrawl-rest
     options:
       disableNameSuffixHash: true

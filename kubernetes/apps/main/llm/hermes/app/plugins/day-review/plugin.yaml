@@ -1,5 +1,5 @@
 name: day-review
-version: 1.0.0
+version: 1.1.0
 description: The evening location review as one card in the chat.
 kind: standalone
 provides_tools:

@@ -181,19 +181,6 @@ spec:
       plugin-day-review:
         type: configMap
         name: hermes-plugin-day-review
-        items:
-          - key: __init__.py
-            path: __init__.py
-          - key: plugin.yaml
-            path: plugin.yaml
-          - key: page.html
-            path: page.html
-          - key: manifest.json
-            path: dashboard/manifest.json
-          - key: plugin_api.py
-            path: dashboard/plugin_api.py
-          - key: plugin.js
-            path: desktop/plugin.js
         advancedMounts:
           main:
             hermes:

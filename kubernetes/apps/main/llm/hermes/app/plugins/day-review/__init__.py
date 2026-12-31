@@ -1,16 +1,18 @@
 """The evening location review as one card in the chat.
 
-The tool reads the day from dawarich-ops and keeps the card in the plugin's data folder.
-dashboard/plugin_api.py gives it to the app, where desktop/plugin.js shows page.html.
+The tool reads the day from dawarich-ops, fills page.html and writes it in the chat's own folder,
+where every Hermes app can show it with ::preview. What the card says is kept in the plugin's data
+folder, for the next call.
 """
 
 import base64
 import io
 import json
 import re
+import time
+from pathlib import Path
 
 from PIL import Image, ImageOps
-from hermes_cli.plugin_events import broadcast_plugin_event
 from plugins.plugin_storage import plugin_data_dir
 
 NAME = "day-review"
@@ -23,9 +25,8 @@ SCHEMA = {
         "Build or refresh the location review card of one day. It reads the day itself: do not call "
         "day_plan or copy routes. Call it first with only the day to see the stops, rides and questions, "
         "then again with your answers, guesses and question wording until at most 3 questions are left. "
-        "Skipping a stop joins the rides around it and changes their keys. Then show the card with the "
-        "line it returns, alone on its own line. It saves nothing in Dawarich: after you saved the day, "
-        "call it with saved=true."
+        "Skipping a stop joins the rides around it and changes their keys. Then show the card: copy "
+        "the lines of `card` as they are into your message. It saves nothing in Dawarich."
     ),
     "parameters": {
         "type": "object",
@@ -60,7 +61,7 @@ SCHEMA = {
                     },
                 },
             },
-            "saved": {"type": "boolean", "description": "The day is saved in Dawarich: show the card as done"},
+            "saved": {"type": "boolean", "description": "Show a day that is already saved, without questions"},
         },
         "required": ["day"],
     },
@@ -76,10 +77,17 @@ def card_file(day):
 def shrink(path):
     with Image.open(path) as image:
         image = ImageOps.exif_transpose(image).convert("RGB")
-        image.thumbnail((1000, 1000))
+        image.thumbnail((800, 800))
         out = io.BytesIO()
         image.save(out, "JPEG", quality=80)
     return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
+
+
+def fill(day_map, review):
+    page = (Path(__file__).parent / "page.html").read_text()
+    for slot, value in (("MAP_JSON", day_map), ("REVIEW_JSON", review)):
+        page = page.replace(slot, json.dumps(value, ensure_ascii=False).replace("<", "\\u003c"), 1)
+    return page
 
 
 class DayReview:
@@ -102,7 +110,7 @@ class DayReview:
     def build(self, args):
         day = str(args.get("day", ""))
         file = card_file(day)
-        old = json.loads(file.read_text())["review"] if file.exists() else {}
+        old = json.loads(file.read_text()) if file.exists() else {}
         done = bool(args.get("saved"))
         plan = self.ops("day_plan", day=day, **({"answers": args["answers"]} if args.get("answers") else {}))
         line = re.search(r"^MAP (\{.*\})$", plan, re.M)
@@ -138,12 +146,16 @@ class DayReview:
             "ask": ask,
             "saved": "saved ✓" if done else "",
         }
-        fresh = file.with_suffix(".tmp")
-        fresh.write_text(json.dumps({"map": day_map, "review": review}, ensure_ascii=False))
-        fresh.replace(file)
-        broadcast_plugin_event(NAME, "changed", {"day": day})
+        # A new name each time: write_file refuses to replace a file the chat has not read.
+        name = f"location-review-{day}-{time.strftime('%H%M%S')}.html"
+        written = self.ctx.call_tool("write_file", {"path": name, "content": fill(day_map, review)})
+        if isinstance(written, dict) and written.get("error"):
+            raise RuntimeError(f"write_file: {written['error']}")
+        file.write_text(json.dumps(review, ensure_ascii=False))
+        maps = "https://www.google.com/maps/search/?api=1&query="
+        links = " · ".join(f"[{n}]({maps}{s['lat']},{s['lon']})" for n, s in enumerate(day_map["stays"], 1))
         return {
-            "card": f'::day-review{{day="{day}"}}',
+            "card": f'::preview{{file="{name}"}}\n\nGoogle Maps: {links}',
             "open_questions": [] if done else asked,
             "keys": sorted(keys),
             "notes": notes,
