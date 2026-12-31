@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: prefecthq/prefect
-              tag: 3.9.9-python3.12@sha256:cb6874b745d3c61b0bcfd6a1d65c6bf7bd1427aaceea203625ce5923ce8a61f8
+              tag: 3.10.0-python3.12@sha256:4920edc04a8403eeb36c0eb37112250a6038b225e8e250112391ab1772eb94b1
             command:
               - /bin/sh
               - -c
@@ -50,7 +50,7 @@ spec:
           app:
             image:
               repository: prefecthq/prefect
-              tag: 3.9.9-python3.12@sha256:cb6874b745d3c61b0bcfd6a1d65c6bf7bd1427aaceea203625ce5923ce8a61f8
+              tag: 3.10.0-python3.12@sha256:4920edc04a8403eeb36c0eb37112250a6038b225e8e250112391ab1772eb94b1
             command:
               - /bin/sh
               - -c
