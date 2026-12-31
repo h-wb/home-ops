@@ -23,6 +23,8 @@ spec:
         - "--read-timeout=120"
     data:
       compression: bzip2
+      # A paced checkpoint can outlast the standby's 30s conflict limit and cancel the backup
+      immediateCheckpoint: true
       jobs: 2
       additionalCommandArgs:
         - "--min-chunk-size=5MB"
