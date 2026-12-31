@@ -49,9 +49,9 @@ spec:
           clientId: Iv23liZw13NGq9jhSodg
           privateKey: { env: GITHUB_APP_PRIVATE_KEY }
           webhookSecret: { env: GITHUB_APP_WEBHOOK_SECRET }
-      # Reviews go through LiteLLM to ChatGPT on the Plus subscription (no
+      # Reviews go through LiteLLM to OpenCode Go, or to ChatGPT as the fallback (no
       # pay-per-token key, no local model). That makes the App's installation the
-      # boundary: whatever repository bot-dupont is installed on is sent to ChatGPT,
+      # boundary: whatever repository bot-dupont is installed on is sent to them,
       # so install it on public repositories only.
       providers:
         litellm:
@@ -63,6 +63,9 @@ spec:
           pricing:
             opencode-go/deepseek-v4.1-flash: { input: 0.15, output: 0.6, cacheRead: 0.003 }
           retries: 2
+          # OpenCode Go refuses a request without it.
+          headers:
+            x-opencode-session: "{session}"
       # The similar-code index, on the in-cluster CPU embedder (ChatGPT Plus has no
       # embeddings, and a hosted embedder would be a pay-per-token key).
       embedding:
@@ -81,19 +84,10 @@ spec:
         # 0.3 keeps every chunk over the floor, as before 0.0.77 added the margin.
         similarMargin: 0.3
       review:
-        # Luna at a pinned effort (LiteLLM aliases, llm/litellm/app/models/chatgpt.yaml):
-        # max used up the Plus week, so high here and medium for Renovate. No fallback:
-        # out of quota, reviews wait for the reset.
-        model: litellm/chatgpt/gpt-6-luna-high
-        agents:
-          - name: renovate
-            model: litellm/chatgpt/gpt-6-luna-medium
-            when:
-              - { name: renovate, expr: pr.headRef.startsWith("renovate/") }
-              - {
-                  name: dotfiles-bump,
-                  expr: pr.url.startsWith("https://github.com/h-wb/dotfiles/") && pr.headRef == "bot/bump-locks",
-                }
+        model: litellm/opencode-go/deepseek-v4.1-flash
+        # Pinned to medium in its alias, whatever `effort` says.
+        fallback: litellm/chatgpt/gpt-6-luna-medium
+        effort: low
         approve:
           when:
             - name: home-ops-renovate
@@ -107,7 +101,7 @@ spec:
         exclude:
           - { name: too-large, expr: pr.lines > 2000 }
       limits:
-        # Every ChatGPT call costs subscription quota (karakeep shares it), and a
+        # Every call costs subscription quota (Hermes shares OpenCode Go), and a
         # rebase storm should not drain a week of it.
         reviewsPerDay: 40
         # About twice the pace of late December 2026 (21.6M a week).

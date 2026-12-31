@@ -20,3 +20,4 @@ spec:
     - opencode-go/kimi-k3.1-pro
     - opencode-go/glm-5.3
     - opencode-go/deepseek-v4.1-flash
+    - opencode-go/kimi-k3.2-flash

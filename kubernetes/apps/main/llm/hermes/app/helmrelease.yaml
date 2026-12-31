@@ -52,6 +52,8 @@ spec:
               HERMES_HOME: &home /data/hermes
               HOME: *home
               TZ: America/New_York
+              # The file tools write in the sandbox; the image allows only /opt/data, which it lacks.
+              HERMES_WRITE_SAFE_ROOT: /home/agent:/tmp
               # Fail fast: the NetworkPolicy silently drops internet traffic, so Hermes's update
               # and model-catalog checks each waited out a TCP timeout (about 20 s per new
               # session). A closed local port refuses at once; in-cluster names bypass it.

@@ -29,3 +29,5 @@ spec:
     - codex-*
     - opencode-go/glm-5.3
     - opencode-go/deepseek-v4.1-flash
+    - opencode-go/kimi-k3.2-flash
+    - opencode-go/muse-ember-1.1

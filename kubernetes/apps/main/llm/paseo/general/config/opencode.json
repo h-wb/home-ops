@@ -61,6 +61,27 @@
               "effort": ["low", "high", "max"]
             }
           }
+        },
+        "opencode-go/kimi-k3.2-flash": {
+          "name": "Kimi K3.2 Flash (Go)",
+          "limit": {
+            "context": 1048576,
+            "output": 131072
+          },
+          "capabilities": {
+            "input": ["text", "image"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "high", "max"]
+            }
+          }
+        },
+        "opencode-go/muse-ember-1.1": {
+          "name": "Muse Ember 1.1 (Go)",
+          "limit": {
+            "context": 1048576,
+            "output": 131072
+          }
         }
       }
     }

@@ -82,34 +82,10 @@ spec:
     supportsFunctionCalling: true
     supportsPromptCaching: true
 ---
-# Luna at a pinned reasoning effort, for kritika's reviews: high for most pull requests,
-# medium for Renovate's (kritika's review.agents picks). Separate aliases so karakeep's
-# tagging stays on plain Luna. No fallback: out of quota, reviews wait for the reset.
+# Luna at a pinned reasoning effort: the fallback for kritika's reviews. A separate alias so
+# karakeep's tagging stays on plain Luna.
 # `extra_body` is merged onto the request after the provider's parameter filtering,
 # which would strip a bare `reasoning_effort` (what kritika's own `effort` sends).
-apiVersion: litellm.home-operations.com/v1alpha1
-kind: LiteLLMModel
-metadata:
-  name: chatgpt-gpt-6-luna-high
-spec:
-  modelName: chatgpt/gpt-6-luna-high
-  proxyRef: litellm
-  params:
-    model: chatgpt/gpt-6-luna
-    additional:
-      additional_drop_params:
-        - temperature
-      extra_body:
-        reasoning:
-          effort: high
-  info:
-    mode: responses
-    maxInputTokens: 272000
-    maxOutputTokens: 128000
-    supportsVision: true
-    supportsFunctionCalling: true
-    supportsPromptCaching: true
----
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:

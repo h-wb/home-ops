@@ -73,6 +73,8 @@ flowchart LR
 - **Models.** `opencode-go/glm-5.3` everywhere, the routines included (they run in the Bot Chat, on its model).
   Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
   Kimi K3.1 Pro is the fallback and reads images.
+- **Long chats.** A chat is compressed at 150k tokens (`compression.threshold_tokens`): every call
+  resends the whole chat, and Hermes's default would wait for 500k. `/compress` does it at once.
 
 ## Messaging
 
@@ -264,7 +266,8 @@ item `hermes-sandbox` and are mounted at `/opt/data/.ssh`, the hermes user's pas
 OpenSSH looks there, not in `$HOME`. `terminal.env_passthrough` is empty, so no environment
 variable from this pod reaches a sandbox command. Hermes copies its skills and attachment
 cache into the sandbox; `terminal.sync_back_max_bytes: 0` stops it copying changes back, so
-the sandbox cannot rewrite a skill. `code_execution` stays off: its scripts can call
+the sandbox cannot rewrite a skill. `HERMES_WRITE_SAFE_ROOT` (`app/helmrelease.yaml`) limits the
+file tools to the sandbox's `/home/agent` and `/tmp`. `code_execution` stays off: its scripts can call
 `web_extract` back through Hermes, a way out of a sandbox that otherwise has none, and
 `terminal` already runs Python there. Sub-agents get the same sandboxed shell. The network
 policies allow only this pod to reach the sandbox on 2222 and give the sandbox no egress.
