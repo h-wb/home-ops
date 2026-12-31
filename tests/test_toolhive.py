@@ -596,7 +596,12 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse(web["keyless_fallback"])
         release = next(d for d in self.docs if d["kind"] == "HelmRelease")
         env = release["spec"]["values"]["controllers"]["main"]["containers"]["hermes"]["env"]
-        self.assertEqual("http://searxng.llm.svc.cluster.local:8080", env["SEARXNG_URL"])
+        # Managed, so a second profile gets it too: Hermes hides the pod's env from those.
+        self.assertNotIn("SEARXNG_URL", env)
+        managed = next(d for d in self.docs if d["metadata"]["name"] == "hermes-config-private")["data"][".env"]
+        self.assertIn("SEARXNG_URL=http://searxng.llm.svc.cluster.local:8080\n", managed)
+        self.assertIn({"path": "/etc/hermes/.env", "subPath": ".env", "readOnly": True},
+                      release["spec"]["values"]["persistence"]["config"]["globalMounts"])
         self.assertEqual("http://firecrawl-api.llm.svc.cluster.local:3002", env["FIRECRAWL_API_URL"])
 
     def test_web_backends_admit_only_hermes_and_only_the_fetchers_leave(self):

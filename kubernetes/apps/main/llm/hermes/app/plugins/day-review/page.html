@@ -355,7 +355,7 @@
     </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">Drawing the day…</div>
     <script>
       (() => {
         const read = (id) => JSON.parse(document.getElementById(id).textContent);
@@ -427,6 +427,7 @@
         });
         const total = {};
         legs.forEach((l) => l.parts.forEach((p) => (total[p.mode] = (total[p.mode] || 0) + p.m)));
+        app.textContent = "";
         app.append(
           el(
             "div",

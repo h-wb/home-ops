@@ -99,14 +99,13 @@ in words, since nobody is there when it is sent; once you reply, what is still o
 a question card (Hermes's `clarify`), answered by taps. Numbers can come as an ` ```html `
 block, opened with View. The format is in Hermes's SOUL.md.
 
-Location questions have a conversation of their own, the Location chat (`location-review`):
-one Hermes (private) agent in the private Paseo, where the map of a day is drawn as a card
-(the genui plugin draws ` ```ui ` blocks; SOUL.md, "Paseo cards"), with its web lookups
-off so no private place or query leaves through them. It is the same conversation in the Hermes app.
-Paseo prompts it every morning at 06:45 with "Run the location-review routine." It fixes
-what needs no one and asks the rest there. The briefing and the evening check-in only add a
-line linking to it (found by that prompt with `session_search`);
-today's answers given there in the evening are saved and applied the next morning.
+Location questions come in the evening, in the Hermes app, as one card: the day's map, its stops and
+at most three questions ([The day review](#the-day-review)). Your answers are saved right away, or by
+the next morning's pass when Dawarich is still working on the day.
+
+That pass has a conversation of its own, the Location chat (`location-review`): one Hermes (private)
+agent in the private Paseo, with its web lookups off so no private place or query leaves through
+them. Paseo prompts it every morning at 06:45 with "Run the location-review routine."
 
 The prompt is a Paseo heartbeat, which keeps one agent and so one Hermes session; a Paseo
 schedule would start a new agent, and a new chat, every morning. It lives in the private
@@ -239,7 +238,7 @@ folder of the shared skills, and how much of each description the model sees (th
 ## Web search
 
 The `web`/`search` toolsets are on: `web_search` goes to the in-cluster [SearXNG](../searxng/)
-(`web.search_backend: searxng`, `SEARXNG_URL` in `app/helmrelease.yaml`), `web_extract` to the
+(`web.search_backend: searxng`, `SEARXNG_URL` in `app/managed.env`), `web_extract` to the
 self-hosted [Firecrawl](../firecrawl/) (`web.extract_backend: firecrawl-rest`, `FIRECRAWL_API_URL`,
 no API key: `USE_DB_AUTHENTICATION=false`, reachable only by this pod). `web.keyless_fallback:
 false`, so nothing ever falls back to the anonymous SaaS tiers. GitHub, for
