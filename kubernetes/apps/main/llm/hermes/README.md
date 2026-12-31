@@ -175,7 +175,8 @@ around an upstream bug, and a workaround goes there whenever a plugin can do it.
 a feature of our own ([The day review](#the-day-review)).
 
 - **To add one:** the folder (a workaround carries a `workaround:` line, [Skills](#skills)), a ConfigMap in
-  `app/kustomization.yaml`, a mount in `app/helmrelease.yaml`, its name in `plugins.enabled`.
+  `app/kustomization.yaml`, a mount in `app/helmrelease.yaml`, its name in `plugins.enabled`. A `kind: backend` plugin loads from
+  that folder even when it is not listed; the mount is what turns it on.
 - **To drop one:** remove those four.
 
 Installs reach GitHub directly: `github.com` is in `NO_PROXY` (`app/helmrelease.yaml`) and in
@@ -203,6 +204,8 @@ sequenceDiagram
     H->>D: saves the day
 ```
 
+- **Where it works.** `day_review` is one of the `file` tools, in every profile. Paseo (ACP) sessions,
+  the Location chat among them, have no `file` tools, so no card.
 - **Nothing to install.** The card is a file shown with Hermes's own `::preview`, so the phone,
   desktop and browser apps need no plugin of their own.
 - **Where data goes.** The files, with any photo in them, stay in the sandbox. The card loads its map
