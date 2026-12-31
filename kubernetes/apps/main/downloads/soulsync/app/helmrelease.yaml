@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: ghcr.io/nezreka/soulsync
-              tag: 3.7.5@sha256:280546094ac7dbbb345b669007144675696de8c243bb0873807b9f58fca6c448
+              tag: 3.8.0@sha256:07ecffdb611a200777fa99a0ab058815bbbae8117f340f6a916a90668e88636e
             env:
               TZ: Europe/Paris
               PUID: "1000"
