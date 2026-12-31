@@ -713,6 +713,239 @@
         "x": 0,
         "y": 26
       },
+      "id": 55,
+      "panels": [],
+      "title": "OpenCode Go plan",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "How much of each Go limit is used now. All Go models share these limits.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 27
+      },
+      "id": 56,
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (window) (opencode_go_usage_percent)",
+          "legendFormat": "{{window}}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "title": "Go limits used",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Weekly and monthly use over the range. Drops are resets.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 9,
+        "x": 6,
+        "y": 27
+      },
+      "id": 57,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (window) (opencode_go_usage_percent{window=~\"weekly|monthly\"})",
+          "legendFormat": "{{window}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Go use over time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Estimate: tokens at Go's list prices, over each model's Go Plus allowance (opencode.ai/inference/go/v1/models). DeepSeek's double-price hours are not counted.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 9,
+        "x": 15,
+        "y": 27
+      },
+      "id": 58,
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 400 / 1e6 * (1.4 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) + 4.4 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) - (1.14 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: glm-5.3",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 200 / 1e6 * (0.15 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) + 0.6 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) - (0.147 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: deepseek-v4.1-flash",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 120 / 1e6 * (2 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) + 10 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) - (1.8 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: kimi-k3.1-pro",
+          "refId": "C",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 60 / 1e6 * (0.3 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) + 1.2 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) - (0.294 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: kimi-k3.2-flash",
+          "refId": "D",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 240 / 1e6 * (0.07 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) + 0.35 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) - (0.068 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: muse-ember-1.1",
+          "refId": "E",
+          "instant": true
+        }
+      ],
+      "title": "Share of the Go month used in range, by consumer and model",
+      "type": "bargauge"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
       "id": 6,
       "panels": [],
       "title": "Per-Model Metrics",
@@ -734,7 +967,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 27
+        "y": 36
       },
       "id": 7,
       "options": {
@@ -774,7 +1007,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 27
+        "y": 36
       },
       "id": 8,
       "options": {
@@ -816,7 +1049,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 33
+        "y": 42
       },
       "id": 9,
       "options": {
@@ -876,7 +1109,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 33
+        "y": 42
       },
       "id": 10,
       "options": {
@@ -917,7 +1150,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 39
+        "y": 48
       },
       "id": 11,
       "panels": [],
@@ -940,7 +1173,7 @@
         "h": 5,
         "w": 12,
         "x": 0,
-        "y": 40
+        "y": 49
       },
       "id": 12,
       "options": {
@@ -980,7 +1213,7 @@
         "h": 5,
         "w": 12,
         "x": 12,
-        "y": 40
+        "y": 49
       },
       "id": 13,
       "options": {
@@ -1022,7 +1255,7 @@
         "h": 5,
         "w": 12,
         "x": 0,
-        "y": 45
+        "y": 54
       },
       "id": 14,
       "options": {
@@ -1072,7 +1305,7 @@
         "h": 5,
         "w": 12,
         "x": 12,
-        "y": 45
+        "y": 54
       },
       "id": 15,
       "options": {
@@ -1102,7 +1335,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 50
+        "y": 59
       },
       "id": 16,
       "panels": [],
@@ -1127,7 +1360,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 51
+        "y": 60
       },
       "id": 23,
       "options": {
@@ -1174,7 +1407,7 @@
         "h": 6,
         "w": 18,
         "x": 6,
-        "y": 51
+        "y": 60
       },
       "id": 17,
       "options": {
@@ -1216,7 +1449,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 57
+        "y": 66
       },
       "id": 18,
       "options": {
@@ -1256,7 +1489,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 57
+        "y": 66
       },
       "id": 19,
       "options": {
@@ -1328,7 +1561,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 63
+        "y": 72
       },
       "id": 24,
       "panels": [],
@@ -1351,7 +1584,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 64
+        "y": 73
       },
       "id": 25,
       "options": {
@@ -1398,7 +1631,7 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 64
+        "y": 73
       },
       "id": 26,
       "options": {
@@ -1445,7 +1678,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 64
+        "y": 73
       },
       "id": 27,
       "options": {
@@ -1513,7 +1746,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 64
+        "y": 73
       },
       "id": 28,
       "options": {
@@ -1560,7 +1793,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 68
+        "y": 77
       },
       "id": 29,
       "options": {
@@ -1602,7 +1835,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 68
+        "y": 77
       },
       "id": 30,
       "options": {
@@ -1643,7 +1876,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 76
+        "y": 85
       },
       "id": 31,
       "panels": [],
@@ -1662,7 +1895,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 77
+        "y": 86
       },
       "fieldConfig": {
         "defaults": {
@@ -1711,7 +1944,7 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 77
+        "y": 86
       },
       "fieldConfig": {
         "defaults": {
@@ -1758,7 +1991,7 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 77
+        "y": 86
       },
       "fieldConfig": {
         "defaults": {
@@ -1806,7 +2039,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 85
+        "y": 94
       },
       "fieldConfig": {
         "defaults": {
@@ -1855,7 +2088,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 85
+        "y": 94
       },
       "fieldConfig": {
         "defaults": {
@@ -1897,7 +2130,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 93
+        "y": 102
       },
       "id": 37,
       "panels": [],
@@ -1920,7 +2153,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 94
+        "y": 103
       },
       "id": 38,
       "options": {
@@ -1967,7 +2200,7 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 94
+        "y": 103
       },
       "id": 39,
       "options": {
@@ -2014,7 +2247,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 94
+        "y": 103
       },
       "id": 40,
       "options": {
@@ -2061,7 +2294,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 94
+        "y": 103
       },
       "id": 41,
       "options": {
@@ -2111,7 +2344,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 98
+        "y": 107
       },
       "id": 42,
       "options": {
@@ -2159,7 +2392,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 98
+        "y": 107
       },
       "id": 43,
       "options": {
@@ -2207,7 +2440,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 106
+        "y": 115
       },
       "id": 44,
       "options": {
@@ -2255,7 +2488,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 106
+        "y": 115
       },
       "id": 45,
       "options": {
@@ -2304,7 +2537,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 106
+        "y": 115
       },
       "id": 46,
       "options": {

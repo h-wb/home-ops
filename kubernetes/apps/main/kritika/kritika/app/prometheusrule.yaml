@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kritika-budget
+spec:
+  groups:
+    - name: kritika-budget.rules
+      rules:
+        - alert: KritikaReviewsCapped
+          annotations:
+            summary: Kritika reached its daily review limit; pull requests stay unreviewed until a new push or a re-run.
+          # The series starts at the first capped review, which increase() alone misses.
+          expr: |-
+            sum by (account) (
+              increase(kritika_reviews_total{status="capped"}[1h]) > 0
+              or (kritika_reviews_total{status="capped"} unless kritika_reviews_total{status="capped"} offset 1h)
+            )
+          for: 0m
+          keep_firing_for: 1h
+          labels:
+            severity: warning
+        # From tokens at DeepSeek V4.1 Flash's list prices, over Go Plus's $200 a month: OpenCode
+        # reports each call as $0. `input` includes the cached tokens. Go's double-price hours
+        # are not counted.
+        - alert: KritikaPlanShareHigh
+          annotations:
+            summary: Kritika used {{ $value | printf "%.0f" }}% of the OpenCode Go month in 7 days.
+          expr: |-
+            100 / 200 / 1e6 * (
+              0.15 * sum by (account) (increase(kritika_model_tokens_total{model=~".*deepseek-v4.1-flash",direction="input"}[7d]))
+              - (
+                0.147 * sum by (account) (increase(kritika_model_tokens_total{model=~".*deepseek-v4.1-flash",direction="cached"}[7d]))
+                or 0 * sum by (account) (increase(kritika_model_tokens_total{model=~".*deepseek-v4.1-flash",direction="input"}[7d]))
+              )
+              + 0.6 * sum by (account) (increase(kritika_model_tokens_total{model=~".*deepseek-v4.1-flash",direction="output"}[7d]))
+            ) > 10
+          for: 15m
+          labels:
+            severity: warning
