@@ -10,19 +10,25 @@ spec:
       rules:
         - alert: KritikaReviewsCapped
           annotations:
-            summary: Kritika reached a review or token limit; pull requests wait for the next day or month.
+            summary: Kritika reached its daily review limit; pull requests wait for the next day.
           expr: |-
             sum by (account) (increase(kritika_reviews_total{status="capped"}[1h])) > 0
           for: 0m
           keep_firing_for: 1h
           labels:
             severity: warning
-        # Twice a normal week (21.6M in late December 2026). `input` includes the cached tokens.
-        - alert: KritikaTokensHigh
+        # From tokens at DeepSeek V4.1 Flash's list prices, over Go Plus's $200 a month: OpenCode
+        # reports each call as $0. `input` includes the cached tokens. Go's double-price hours
+        # are not counted.
+        - alert: KritikaPlanShareHigh
           annotations:
-            summary: Kritika used {{ $value | humanize }} tokens in 7 days, twice its normal week.
+            summary: Kritika used {{ $value | printf "%.0f" }}% of the OpenCode Go month in 7 days.
           expr: |-
-            sum by (account) (increase(kritika_model_tokens_total{role!="embedding",direction!="cached"}[7d])) > 45e6
+            100 / 200 / 1e6 * (
+              0.15 * sum by (account) (increase(kritika_model_tokens_total{model=~".*deepseek-v4.1-flash",direction="input"}[7d]))
+              - 0.147 * sum by (account) (increase(kritika_model_tokens_total{model=~".*deepseek-v4.1-flash",direction="cached"}[7d]))
+              + 0.6 * sum by (account) (increase(kritika_model_tokens_total{model=~".*deepseek-v4.1-flash",direction="output"}[7d]))
+            ) > 10
           for: 15m
           labels:
             severity: warning

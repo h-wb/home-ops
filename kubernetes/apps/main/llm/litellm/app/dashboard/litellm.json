@@ -856,11 +856,12 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Tokens on Go models by key and model. A token's share of the plan depends on the model: DeepSeek is about a tenth of GLM.",
+      "description": "Estimate: tokens at Go's list prices, over each model's Go Plus allowance (opencode.ai/inference/go/v1/models). DeepSeek's double-price hours are not counted.",
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "min": 0
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1
         },
         "overrides": []
       },
@@ -888,13 +889,53 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sort_desc(sum by (api_key_alias, requested_model) (increase(litellm_total_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/.*\", api_key_alias=~\"$consumer\"}[$__range])) > 0)",
-          "legendFormat": "{{api_key_alias}}: {{requested_model}}",
+          "expr": "100 / 400 / 1e6 * (1.4 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) + 4.4 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) - (1.14 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: glm-5.3",
           "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 200 / 1e6 * (0.15 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) + 0.6 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) - (0.147 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: deepseek-v4.1-flash",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 120 / 1e6 * (2 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) + 10 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) - (1.8 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: kimi-k3.1-pro",
+          "refId": "C",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 60 / 1e6 * (0.3 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) + 1.2 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) - (0.294 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: kimi-k3.2-flash",
+          "refId": "D",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 / 240 / 1e6 * (0.07 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) + 0.35 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) - (0.068 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "legendFormat": "{{api_key_alias}}: muse-ember-1.1",
+          "refId": "E",
           "instant": true
         }
       ],
-      "title": "Go tokens by consumer and model (range)",
+      "title": "Share of the Go month used in range, by consumer",
       "type": "bargauge"
     },
     {

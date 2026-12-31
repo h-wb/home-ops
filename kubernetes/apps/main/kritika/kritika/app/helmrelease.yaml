@@ -58,10 +58,6 @@ spec:
           type: openai
           baseUrl: http://litellm.llm.svc.cluster.local:4000/v1
           apiKey: { env: LITELLM_API_KEY }
-          # Go's list prices, for the dashboard's cost. It doubles them on weekdays
-          # 01:00-04:00 and 06:00-10:00 UTC.
-          pricing:
-            opencode-go/deepseek-v4.1-flash: { input: 0.15, output: 0.6, cacheRead: 0.003 }
           retries: 2
           # OpenCode Go refuses a request without it.
           headers:
@@ -104,8 +100,6 @@ spec:
         # Every call costs subscription quota (Hermes shares OpenCode Go), and a
         # rebase storm should not drain a week of it.
         reviewsPerDay: 40
-        # About twice the pace of late December 2026 (21.6M a week).
-        tokensPerMonth: 200000000
       rules:
         # The gate's minimum, kept here rather than in the repository: files in
         # the repository are read from each pull request's merge base, so a
