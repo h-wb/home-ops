@@ -52,8 +52,9 @@ flowchart LR
   are not named; OpenCode says it passes prompts through without storing them.
 - **DeepSeek's agreement.** OpenCode renews its zero-retention agreement with DeepSeek monthly. The
   `deepseek-agreement` job fails when the published end date has passed, and `OpenCodeGoModelNotPrivate`
-  fires when the list drops the zero-retention mark. To go back, make GLM 5.3 the default in
-  `app/config.yaml` and take DeepSeek off the key.
+  fires when the list drops the zero-retention mark. To go back, in one change: put GLM 5.3 in its
+  place everywhere in `app/config.yaml` (the default and the background jobs under `auxiliary`) and
+  take DeepSeek off the key.
 - **The Go workspace.** Its saved privacy settings must stay: Europe & United States
   only, paid endpoints that train blocked.
 - **Fallback.** If DeepSeek fails or refuses, the same turn goes to GLM 5.3, then to Kimi K3.1 Pro
