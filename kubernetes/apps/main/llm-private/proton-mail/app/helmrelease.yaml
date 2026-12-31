@@ -28,7 +28,8 @@ spec:
           type: RuntimeDefault
     controllers:
       proton-mail:
-        strategy: Recreate
+        # Never two pods at once: they would share one Proton session and Bridge signs out.
+        type: statefulset
         replicas: 1
         containers:
           bridge:
