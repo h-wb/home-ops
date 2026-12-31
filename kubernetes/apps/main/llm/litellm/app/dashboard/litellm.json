@@ -935,7 +935,7 @@
           "instant": true
         }
       ],
-      "title": "Share of the Go month used in range, by consumer",
+      "title": "Share of the Go month used in range, by consumer and model",
       "type": "bargauge"
     },
     {
