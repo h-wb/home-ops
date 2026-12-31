@@ -97,3 +97,17 @@ spec:
                   resets_at: "{.resetsAt}"
                 values:
                   percent: "{.percent}"
+          # Public list, no key: {"data": [{"id", "go": {"zdr", "training"}}]}.
+          opencode_go_models:
+            headers:
+              User-Agent: home-ops-gateway/1.0
+            metrics:
+              - name: opencode_go_model
+                type: object
+                help: OpenCode Go model privacy flags, 1 is true
+                path: "{.data[?(@.go)]}"
+                labels:
+                  model: "{.id}"
+                values:
+                  zero_retention: "{.go.zdr}"
+                  trains: "{.go.training}"

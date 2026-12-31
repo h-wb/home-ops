@@ -50,3 +50,23 @@ spec:
           for: 0m
           labels:
             severity: warning
+    # The Go models on private keys; tests/test_zero_retention.py keeps the list equal to the keys.
+    - name: opencode-go-privacy.rules
+      rules:
+        - alert: OpenCodeGoModelNotPrivate
+          annotations:
+            summary: OpenCode Go no longer lists {{ $labels.model }} as zero retention without training, and private keys allow it.
+          expr: |-
+            opencode_go_model_zero_retention{model=~"deepseek-v4[.]1-flash|glm-5[.]3|kimi-k3[.]1-pro|kimi-k3[.]2-flash"} == 0
+            or opencode_go_model_trains{model=~"deepseek-v4[.]1-flash|glm-5[.]3|kimi-k3[.]1-pro|kimi-k3[.]2-flash"} == 1
+          for: 10m
+          labels:
+            severity: critical
+        - alert: OpenCodeGoModelFlagsMissing
+          annotations:
+            summary: OpenCode Go's privacy flags are missing for a model on a private key (removed, or the list cannot be read).
+          expr: |-
+            (count(opencode_go_model_zero_retention{model=~"deepseek-v4[.]1-flash|glm-5[.]3|kimi-k3[.]1-pro|kimi-k3[.]2-flash"}) or vector(0)) < 4
+          for: 1h
+          labels:
+            severity: warning
