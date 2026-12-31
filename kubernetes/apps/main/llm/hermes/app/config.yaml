@@ -193,8 +193,12 @@ plugins:
     # The official app's main mic sends audio only; this transcribes it.
     - hermes-mobile-voice
     # From git (plugins/).
+    - day-review
     - firecrawl-rest
     - litellm-stt
+  entries:
+    day-review:
+      mcp_allowlist: [tools]
 tools:
   tool_search:
     enabled: "on"

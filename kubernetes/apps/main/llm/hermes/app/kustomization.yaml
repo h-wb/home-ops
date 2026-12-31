@@ -34,6 +34,19 @@ configMapGenerator:
     files:
       - shim.py=./acp-shim.py
   # One ConfigMap per plugin folder, mounted into Hermes's plugins folder.
+  - name: hermes-plugin-day-review
+    options:
+      disableNameSuffixHash: true
+      # Flux would empty the page's own ${...}.
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - ./plugins/day-review/__init__.py
+      - ./plugins/day-review/plugin.yaml
+      - ./plugins/day-review/page.html
+      - ./plugins/day-review/dashboard/manifest.json
+      - ./plugins/day-review/dashboard/plugin_api.py
+      - ./plugins/day-review/desktop/plugin.js
   - name: hermes-plugin-firecrawl-rest
     options:
       disableNameSuffixHash: true

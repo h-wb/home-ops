@@ -23,7 +23,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 | `app/helmrelease.yaml`    | The pod, its environment and the dashboard                     |
 | `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                    |
 | `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)       |
-| `app/plugins/`            | Plugins kept in git, for upstream bugs                         |
+| `app/plugins/`            | Plugins kept in git: the day review, and upstream workarounds  |
 | `app/scripts/`            | The wake-up route's gate, `moment-gate.py`                     |
 | `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
 | `blueprints/`             | Home Assistant blueprints for the wake-up route, not deployed  |
@@ -168,17 +168,49 @@ load is `plugins.enabled` there, and the chat cannot install any (the `catalog` 
 Without Memini the assistant runs with no memory. A new volume with no backup has none of
 these plugins: see [Empty volume](#empty-volume).
 
-The exception is `app/plugins/`: small plugins of ours that work around an upstream bug, one
-folder each, mounted read-only into Hermes's plugins folder. Nothing copies or installs them,
-and no app can update them. A workaround goes there whenever a plugin
-can do it.
+The exception is `app/plugins/`: small plugins of ours, one folder each, mounted read-only into
+Hermes's plugins folder. Nothing copies or installs them, and no app can update them. Most work
+around an upstream bug, and a workaround goes there whenever a plugin can do it. `day-review` is
+a feature of our own ([The day review](#the-day-review)).
 
-- **To add one:** the folder with a `workaround:` line ([Skills](#skills)), a ConfigMap in
+- **To add one:** the folder (a workaround carries a `workaround:` line, [Skills](#skills)), a ConfigMap in
   `app/kustomization.yaml`, a mount in `app/helmrelease.yaml`, its name in `plugins.enabled`.
 - **To drop one:** remove those four. An empty folder stays on the volume and does nothing.
 
 Installs reach GitHub directly: `github.com` is in `NO_PROXY` (`app/helmrelease.yaml`) and in
 the `hermes-private-installs` policy (`app/networkpolicy.yaml`).
+
+### The day review
+
+`day-review` shows one day of Dawarich as a card in the Hermes desktop app: the map with its
+routes, the stops and rides, at most three questions, and one button that sends the answers as a
+message. Hermes calls `day_review` with its guesses and questions; the plugin reads the day itself
+and writes nothing in Dawarich. Hermes saves the day with its usual tools.
+
+```mermaid
+sequenceDiagram
+    participant H as Hermes
+    participant P as day-review (server)
+    participant D as dawarich-ops
+    participant A as Hermes app
+    H->>P: day_review(day, guesses, questions)
+    P->>D: day_plan, photo_show
+    P-->>H: open questions and the card's line
+    H->>A: message with the card's line
+    A->>P: page and card, behind the app's sign-in
+    A->>H: "Location review DATE: ..." when you tap the button
+    H->>D: saves the day
+    H->>P: day_review(day, saved)
+    P-->>A: the card turns to saved
+```
+
+- **Where data goes.** Cards, with any photo in them, stay in `plugin-data/day-review/` on the data
+  volume. The app loads the map from OpenFreeMap and its library from unpkg, so OpenFreeMap sees which
+  area is looked at, never the stops or routes.
+- **In each desktop app, once.** Capabilities, Plugins, Install from Git, Desktop only:
+  `h-wb/home-ops/kubernetes/apps/main/llm/hermes/app/plugins/day-review`, then switch it on. The page
+  itself comes from the pod, so only a change to `desktop/plugin.js` needs an update there.
+- **Elsewhere** (an app without that part, a Paseo session) the card is only its line of text.
 
 ### Empty volume
 
