@@ -30,7 +30,7 @@ The image creates the keyring on first start and runs the Bridge CLI on the cont
 terminal. Use a private, unrecorded terminal:
 
 ```sh
-kubectl -n llm-private attach -it deploy/proton-mail -c bridge
+kubectl -n llm-private attach -it proton-mail-0 -c bridge
 ```
 
 1. Run `login` and answer the prompts. Keep the account details out of command arguments,
@@ -68,13 +68,17 @@ To change account later, attach again and use `list`, `logout` and `login`.
 
 ## When it goes wrong
 
+Bridge runs as a StatefulSet so a replacement pod waits for the old one to stop. Two pods
+sharing the PVC share one Proton session: Proton rejects the older token
+(`Invalid refresh token`, code 10013 in the logs) and Bridge signs the account out.
+
 The liveness check restarts Bridge if it stops serving IMAP on `1143` for three minutes.
 Bridge's logs are under `/data/.local/share/protonmail/bridge/logs` on the PVC.
 `no such user` means no loaded Bridge account accepted the supplied credentials.
-In the Bridge CLI, check `list` for a connected account and `info` for the IMAP
-username. Compare it to `BRIDGE_USERNAME` and check that `BRIDGE_PASSWORD` is
-present and nonempty. If the stored credentials are stale, update the Bitwarden
-item with the current credentials from `info` in a private terminal.
+In the Bridge CLI, check `list` first: if the account is signed out, run `login`.
+Then check `info` for the IMAP username. Compare it to `BRIDGE_USERNAME` and check that
+`BRIDGE_PASSWORD` is present and nonempty. If the stored credentials are stale, update the
+Bitwarden item with the current credentials from `info` in a private terminal.
 
 After changing the Bitwarden item, wait for the `proton-mail` ExternalSecret to
 report `SecretSynced` with a refresh time after the change (it refreshes every 15
