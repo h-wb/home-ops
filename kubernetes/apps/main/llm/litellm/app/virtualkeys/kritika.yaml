@@ -1,9 +1,9 @@
 ---
 # kritika's reviews.
-# - `chatgpt/gpt-6-luna-high` and `-medium`: the review models (Luna at a pinned
-#   reasoning effort), on the Plus subscription; kritika picks medium for Renovate.
+# - `opencode-go/deepseek-v4.1-flash`: the review model, on OpenCode Go.
+# - `chatgpt/gpt-6-luna-medium`: its fallback, on the ChatGPT subscription.
 #   Only public repositories should have the bot-dupont App installed, since
-#   everything it reviews goes here.
+#   everything it reviews goes to these two.
 # - `embed`: the in-cluster embedder for the similar-code index (stays local).
 # The value is copied into the Bitwarden `kritika` item, since kritika runs in its
 # own namespace.
@@ -17,6 +17,6 @@ spec:
   secretName: litellm-key-kritika
   secretKey: api-key
   models:
-    - chatgpt/gpt-6-luna-high
+    - opencode-go/deepseek-v4.1-flash
     - chatgpt/gpt-6-luna-medium
     - embed

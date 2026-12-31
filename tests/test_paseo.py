@@ -333,9 +333,10 @@ class PaseoRendering(unittest.TestCase):
             for doc in self.rendered[scope]:
                 if doc.get("kind") == "LiteLLMVirtualKey":
                     keys[scope] = doc["spec"]
-        cloud = lambda key: [m for m in key["models"] if m.startswith(("anthropic/", "chatgpt/", "gpt-", "codex-"))]
+        cloud = lambda key: [m for m in key["models"] if m.startswith(("anthropic/", "chatgpt/", "gpt-", "codex-", "opencode-go/muse-"))]
         self.assertEqual("llm", keys["general"]["proxyNamespace"])
         self.assertIn("anthropic/*", keys["general"]["models"])
+        self.assertIn("opencode-go/muse-ember-1.1", keys["general"]["models"])
         self.assertEqual([], cloud(keys["private"]))
         for scope in ("general", "private"):
             self.assertEqual(f"litellm-paseo-{scope}", keys[scope]["secretName"])

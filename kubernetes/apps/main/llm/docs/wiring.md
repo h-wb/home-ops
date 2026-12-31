@@ -291,7 +291,7 @@ Not agents, but they hold a model gateway key too.
 | Paperless                     | OpenCode Go (GLM 5.3), in-cluster embeddings |
 | Paperless GPT (OCR helper)    | OpenCode Go (Kimi K3.1 Pro)                  |
 | Karakeep                      | ChatGPT, in-cluster embeddings               |
-| Kritika (pull request review) | ChatGPT, embeddings                          |
+| Kritika (pull request review) | OpenCode Go (DeepSeek), ChatGPT, embeddings  |
 | Lingarr                       | ChatGPT                                      |
 
 ## Differs from the design

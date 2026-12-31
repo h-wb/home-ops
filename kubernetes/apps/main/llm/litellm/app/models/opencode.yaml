@@ -69,6 +69,50 @@ spec:
     supportsVision: true
     supportsFunctionCalling: true
 ---
+# For hard jobs, picked by hand: a small allowance on Go.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: opencode-go-kimi-k3-2-flash
+spec:
+  modelName: opencode-go/kimi-k3.2-flash
+  proxyRef: litellm
+  params:
+    model: openai/kimi-k3.2-flash
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+  info:
+    mode: chat
+    supportsVision: true
+    supportsFunctionCalling: true
+---
+# NOT zero retention (30 days): general keys only. Go serves it on the Responses API alone.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: opencode-go-muse-ember-1-1
+spec:
+  modelName: opencode-go/muse-ember-1.1
+  proxyRef: litellm
+  params:
+    model: openai/responses/muse-ember-1.1
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+  info:
+    mode: responses
+    supportsVision: true
+    supportsFunctionCalling: true
+---
 # Paperless clients cannot send the session header OpenCode Go requires.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
