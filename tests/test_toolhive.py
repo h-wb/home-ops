@@ -257,7 +257,8 @@ class ToolHiveScopes(unittest.TestCase):
         # General lists every tool of the build account's entry.
         build_entry = self.resource("MCPServerEntry", "opentodo-build", self.shared)["spec"]
         self.assertEqual("http://opentodo.default.svc.cluster.local:8080/mcp", build_entry["remoteUrl"])
-        self.assertNotIn("tools", self.gateway("mcp", self.shared)["spec"]["config"].get("aggregation", {}))
+        filtered = self.gateway("mcp", self.shared)["spec"]["config"]["aggregation"]["tools"]
+        self.assertNotIn("opentodo-build", [t["workload"] for t in filtered])
         self.assertNotIn("backends", self.gateway("mcp", self.shared)["spec"]["outgoingAuth"])
 
     def test_mail_is_read_only_and_reaches_the_assistant_only(self):
