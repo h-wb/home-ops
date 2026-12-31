@@ -13,5 +13,4 @@ resources:
   - ./podmonitor.yaml
   - ./securitypolicy.yaml
   - ./telemetry.yaml
-  - ./temporary.yaml
   - ./virtualkey.yaml

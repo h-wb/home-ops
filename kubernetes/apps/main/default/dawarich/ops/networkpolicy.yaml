@@ -24,12 +24,6 @@ spec:
                 values: [mcp, assistant]
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: llm-shared
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: mcp
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: automation
           podSelector:
             matchLabels:

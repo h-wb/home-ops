@@ -21,8 +21,7 @@ PLAYWRIGHT = f"{APPS}/llm/playwright"
 SHARED_COMPONENT = "kubernetes/components/mcp-shared-tools"
 SHARED_PROXIES = {"arr", "excel", "flux", "github", "kubectl", "kubesearch", "overseerr", "talos", "video-analyzer"}
 SHARED_TOOLS = SHARED_PROXIES | {"anki", "grafana", "n8n", "opentodo-build"}
-TEMPORARY_TOOLS = {"dawarich-ops"}
-PRIVATE_ONLY = {"airtrail", "dawarich", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless",
+PRIVATE_ONLY = {"airtrail", "dawarich", "dawarich-ops", "firecrawl", "homeassistant", "karakeep", "opentodo", "paperless",
                  "metabase", "paseo-general", "paseo-private", "proton-mail", "vault-inbox", "vault-ro", "ynab"}
 ENVOY = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "network"}},
          "podSelector": {"matchLabels": {"app.kubernetes.io/managed-by": "envoy-gateway"}}}
@@ -158,23 +157,14 @@ class ToolHiveScopes(unittest.TestCase):
 
     def test_shared_gateway_never_lists_private_data(self):
         entries = {d["metadata"]["name"]: d["spec"] for d in self.shared if d["kind"] == "MCPServerEntry"}
-        self.assertEqual(SHARED_TOOLS | TEMPORARY_TOOLS, set(entries))
-        self.assertEqual(TEMPORARY_TOOLS, {d["metadata"]["name"] for d in build_file(SHARED + "/temporary.yaml")
-                                          if d["kind"] == "MCPServerEntry"})
+        self.assertEqual(SHARED_TOOLS, set(entries))
         secrets = {d["metadata"]["name"] for d in self.shared if d["kind"] in {"ExternalSecret", "Secret"}}
-        self.assertEqual({"mcp-api-keys", "toolhive-n8n", "toolhive-anki", "toolhive-opentodo-build",
-                           "toolhive-dawarich"}, secrets)
+        self.assertEqual({"mcp-api-keys", "toolhive-n8n", "toolhive-anki", "toolhive-opentodo-build"}, secrets)
         self.assertEqual(["mcp"], [d["metadata"]["name"] for d in self.shared if d["kind"] == "LiteLLMVirtualKey"])
-
-    def test_photos_stay_off_the_shared_gateway(self):
-        [entry] = self.gateway("mcp", self.shared)["spec"]["config"]["aggregation"]["tools"]
-        self.assertEqual("dawarich-ops", entry["workload"])
-        self.assertTrue(entry["filter"])
-        self.assertFalse([t for t in entry["filter"] if "photo" in t])
 
     def test_private_catalogue_resolves_backends_and_header_secrets(self):
         entries = {d["metadata"]["name"]: d["spec"] for d in self.private if d["kind"] == "MCPServerEntry"}
-        self.assertEqual(SHARED_TOOLS | TEMPORARY_TOOLS | PRIVATE_ONLY, set(entries))
+        self.assertEqual(SHARED_TOOLS | PRIVATE_ONLY, set(entries))
         releases = {
             "airtrail": ("default/airtrail/app", "/api/mcp"),
             "dawarich": ("default/dawarich/app", "/api/v1/mcp"),
@@ -257,8 +247,7 @@ class ToolHiveScopes(unittest.TestCase):
         # General lists every tool of the build account's entry.
         build_entry = self.resource("MCPServerEntry", "opentodo-build", self.shared)["spec"]
         self.assertEqual("http://opentodo.default.svc.cluster.local:8080/mcp", build_entry["remoteUrl"])
-        filtered = self.gateway("mcp", self.shared)["spec"]["config"]["aggregation"]["tools"]
-        self.assertNotIn("opentodo-build", [t["workload"] for t in filtered])
+        self.assertNotIn("tools", self.gateway("mcp", self.shared)["spec"]["config"]["aggregation"])
         self.assertNotIn("backends", self.gateway("mcp", self.shared)["spec"]["outgoingAuth"])
 
     def test_mail_is_read_only_and_reaches_the_assistant_only(self):
@@ -361,12 +350,12 @@ class ToolHiveScopes(unittest.TestCase):
         secret = self.resource("ExternalSecret", "toolhive-dawarich", self.private)["spec"]
         self.assertEqual({"authorization": "Bearer {{ .DAWARICH_API_KEY }}"}, secret["target"]["template"]["data"])
         self.assertFalse((ROOT / SERVERS / "dawarich-ops").exists())
-        for scope, dependencies in (("llm-shared", {"dawarich-ops"}), ("llm-private", {"dawarich-ops", "dawarich"})):
+        for scope, dependencies in (("llm-shared", set()), ("llm-private", {"dawarich-ops", "dawarich"})):
             spec = yaml_of(ROOT / APPS / scope / "mcp/ks.yaml")["spec"]
             self.assertEqual(f"./{APPS}/{scope}/mcp/app", spec["path"])
             self.assertLessEqual(dependencies, {ref["name"] for ref in spec["dependsOn"] if ref["namespace"] == "default"})
 
-    def test_dawarich_ops_admits_only_the_gateways_and_the_prefect_worker(self):
+    def test_dawarich_ops_admits_only_the_private_gateways_and_the_prefect_worker(self):
         # It holds the user's API key and writes: nothing else may reach its port.
         built = subprocess.run(["kustomize", "build", "kubernetes/apps/main/default/dawarich/ops"], cwd=ROOT,
                                capture_output=True, text=True, timeout=60, check=True).stdout
@@ -379,11 +368,10 @@ class ToolHiveScopes(unittest.TestCase):
         gateways = {**namespace("llm-private"),
                     "podSelector": {"matchExpressions": [{"key": "app.kubernetes.io/instance", "operator": "In",
                                                           "values": ["mcp", "assistant"]}]}}
-        shared = {**namespace("llm-shared"), **pods(**{"app.kubernetes.io/instance": "mcp"})}
         worker = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "automation"}},
                   "podSelector": {"matchLabels": {"app.kubernetes.io/name": "prefect",
                                                   "app.kubernetes.io/controller": "worker"}}}
-        self.assertEqual([{"from": [gateways, shared, worker], "ports": [{"port": 3100, "protocol": "TCP"}]}],
+        self.assertEqual([{"from": [gateways, worker], "ports": [{"port": 3100, "protocol": "TCP"}]}],
                          policy["ingress"])
         # The policy selects the pod the HelmRelease makes, and the gateway's URL is its Service.
         release = next(d for d in docs if d["kind"] == "HelmRelease")
