@@ -17,17 +17,16 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 `hermes-private-0` in `llm`. Surrounding services, scopes and routines are in
 [Models, tools and memory](../README.md); how it connects, in [wiring](../docs/wiring.md#the-assistant).
 
-| Path                      | What it holds                                                   |
-| ------------------------- | --------------------------------------------------------------- |
-| `app/config.yaml`         | Models, tools, approvals, dashboard; read-only                  |
-| `app/helmrelease.yaml`    | The pod, its environment and the dashboard                      |
-| `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                     |
-| `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)        |
-| `app/init.sh`             | The init container: scripts, plugin seeds, upstream workarounds |
-| `app/plugins/`            | Plugins kept in git, for upstream bugs                          |
-| `app/scripts/`            | The wake-up route's gate, `moment-gate.py`                      |
-| `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills  |
-| `blueprints/`             | Home Assistant blueprints for the wake-up route, not deployed   |
+| Path                      | What it holds                                                  |
+| ------------------------- | -------------------------------------------------------------- |
+| `app/config.yaml`         | Models, tools, approvals, dashboard; read-only                 |
+| `app/helmrelease.yaml`    | The pod, its environment and the dashboard                     |
+| `app/externalsecret.yaml` | Dashboard, workshop and wake-up credentials                    |
+| `app/networkpolicy.yaml`  | What the pod may reach (who may reach it: its pod label)       |
+| `app/plugins/`            | Plugins kept in git, for upstream bugs                         |
+| `app/scripts/`            | The wake-up route's gate, `moment-gate.py`                     |
+| `app/kustomization.yaml`  | Generates ConfigMaps, including shared skills from h-wb/skills |
+| `blueprints/`             | Home Assistant blueprints for the wake-up route, not deployed  |
 
 ## Model
 
@@ -146,7 +145,7 @@ when the managed config picks it
 back to `openai`, with `cloud_trim_silence: false`: its silence trim cuts quiet phone speech. The official app's always-visible mic sends a voice note
 as a plain audio file and never asks for a transcript
 ([#171166](https://github.com/NousResearch/hermes-agent/issues/171166)); the community
-plugin `hermes-mobile-voice` (Hermes's catalog, installed by `app/init.sh`) transcribes
+plugin `hermes-mobile-voice` (Hermes's catalog) transcribes
 that file with the same Voxtral setup before the model answers. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
 through the same proxy.
 Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
@@ -159,20 +158,12 @@ and update their own over the dashboard. The Hermes app's connector comes from H
 `app/config.yaml`: an update waits until you tap it in an app or the dashboard. Which plugins
 load is `plugins.enabled` there, and the chat cannot install any (the `catalog` toolset is off).
 
-On an empty volume `app/init.sh` installs Memini (from `main` of
-[memini-hermes](https://github.com/eleboucher/memini-hermes)), the connector and `hermes-mobile-voice` before Hermes
-starts, and skips any already there. Without Memini the assistant runs with no memory, so
-if the init log ends with `HERMES INIT FAILED`, install it by hand (`--no-enable`: the managed
-`memory.provider` already selects it):
-
-```sh
-kubectl -n llm exec -it hermes-private-0 -c hermes -- \
-  s6-setuidgid hermes /opt/hermes/bin/hermes plugins install https://github.com/eleboucher/memini-hermes --no-enable
-```
+Without Memini the assistant runs with no memory. A new volume with no backup has none of
+these plugins: see [Empty volume](#empty-volume).
 
 The exception is `app/plugins/`: small plugins of ours that work around an upstream bug, one
 folder each, mounted read-only into Hermes's plugins folder. Nothing copies or installs them,
-and no app can update them. A workaround goes there, not in `app/init.sh`, whenever a plugin
+and no app can update them. A workaround goes there whenever a plugin
 can do it.
 
 - **To add one:** the folder with a `workaround:` line ([Skills](#skills)), a ConfigMap in
@@ -181,6 +172,30 @@ can do it.
 
 Installs reach GitHub directly: `github.com` is in `NO_PROXY` (`app/helmrelease.yaml`) and in
 the `hermes-private-installs` policy (`app/networkpolicy.yaml`).
+
+### Empty volume
+
+A lost volume comes back from its latest backup (kopiur), with everything below in it. Only
+with no backup at all, set Hermes up by hand once. The `chown` is needed because the mounts
+from git create both folders as root:
+
+```sh
+kubectl -n llm exec -it hermes-private-0 -c hermes -- sh
+chown hermes:hermes /data/hermes/plugins /data/hermes/scripts
+h="s6-setuidgid hermes /opt/hermes/bin/hermes"
+$h skills opt-out --remove --yes
+$h config set skills.external_dirs '["/opt/shared-skills"]'
+$h config set skills.index_desc_limit 1024
+$h plugins install https://github.com/eleboucher/memini-hermes --no-enable --yes-deps
+$h plugins install hermes-mobile-app-connector --enable --yes-deps
+$h plugins install hermes-mobile-voice --no-enable --yes-deps
+```
+
+Then restart the pod. The two `skills` settings are in Hermes's own config because it reads
+them nowhere else ([#90040](https://github.com/NousResearch/hermes-agent/issues/90040)): the
+folder of the shared skills, and how much of each description the model sees (the default,
+60 characters, cuts off when to use a skill). Memini takes `--no-enable` because the managed
+`memory.provider` already selects it.
 
 ## Web search
 
@@ -273,15 +288,15 @@ tools. See [YNAB for Hermes](../../llm-private/ynab/README.md#risks-and-limits).
 
 ## Skills
 
-Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. Skill writes apply directly in every profile because `app/config.yaml` sets `skills.write_approval: false` in the shared managed config. The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); scheduled commands that require terminal approval are still denied (`cron_mode: deny`). Cron runs job scripts from `scripts/` on the data volume, in this pod. One script is versioned in `app/scripts/`: `moment-gate.py`. The `init` container (`app/init.sh`) copies it on every start, along with the managed skills block for settings that Hermes reads only from its own config. Three more, `routine-*.py`, live only on the volume and its backups. They are a stopgap until those jobs run as agent routines again; until then, edit them with `kubectl exec`.
+Hermes owns its routines, its `SOUL.md` and its schedules, like most Hermes installs: they live on its data volume (`skills/routines/<name>/SKILL.md`, `SOUL.md`, `cron/jobs.json`) and are changed there, from chat or the dashboard. Nothing in git holds them; the volume's backups (kopiur, hourly) are their only copy. Skill writes apply directly in every profile because `app/config.yaml` sets `skills.write_approval: false` in the shared managed config. The assistant's `cronjob` tool is on: it may create and change schedules, after saying what and when (SOUL.md, "Your routines"); scheduled commands that require terminal approval are still denied (`cron_mode: deny`). Cron runs job scripts from `scripts/` on the data volume, in this pod. One script is versioned in `app/scripts/`: `moment-gate.py`. It is mounted read-only into that folder. Three more, `routine-*.py`, live only on the volume and its backups. They are a stopgap until those jobs run as agent routines again; until then, edit them with `kubectl exec`.
 
 The assistant cannot add or change a script itself, by design. Its file tools write in the sandbox, which cron never reads, and nothing syncs back. A new recurring job should be a routine that runs as an agent, or a webhook route with `--deliver-only` for a fixed message, rather than a script.
 
 Workarounds for upstream bugs carry a `workaround: <owner>/<repo>#<n>` line (`app/plugins/`,
-`app/init.sh`, `app/acp-shim.py`, `app/config.yaml`). The Renovate review of a Hermes upgrade looks them up and
+`app/acp-shim.py`, `app/config.yaml`). The Renovate review of a Hermes upgrade looks them up and
 says which can go (`.kritika/renovate.md`); find them with `git grep -n 'workaround: '`.
 
-Hermes also reads three shared skills from [h-wb/skills](https://github.com/h-wb/skills) at `/opt/shared-skills` (`skills.external_dirs` in `app/config.yaml`).
+Hermes also reads three shared skills from [h-wb/skills](https://github.com/h-wb/skills) at `/opt/shared-skills` (`skills.external_dirs` in its own config, [Empty volume](#empty-volume)).
 
 ```mermaid
 flowchart LR

@@ -2,9 +2,8 @@
 
 Home Assistant decides that a moment happened ({kind, ...details}, e.g. {kind: scroll, app,
 minutes}); this decides whether to tell the assistant. Each kind waits COOLDOWN after the
-last one that passed. The day's count is the reminders' (task-reminders.py), so reminders and
-moments together stay within BUDGET a day; a moment the assistant then finds nothing for
-still counts. Over either, it prints [SILENT] and the route ignores the call. What passes
+last one that passed, and at most BUDGET pass a day; a moment the assistant then finds
+nothing for still counts. Over either, it prints [SILENT] and the route ignores the call. What passes
 is cleaned: the kind, the time, and only the detail fields below, short.
 
 Hermes runs it per call of the route (config.yaml, platforms.webhook), the payload on stdin.

@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
-# The release mounts the config, the ACP shim, the init script, and shared skills by
+# The release mounts the config, the ACP shim, the moment gate, and shared skills by
 # literal name (kustomize cannot rewrite references inside HelmRelease values); changes roll
 # via Reloader.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -46,9 +46,8 @@ configMapGenerator:
     files:
       - ./plugins/litellm-stt/__init__.py
       - ./plugins/litellm-stt/plugin.yaml
-  - name: hermes-init
+  - name: hermes-moment-gate
     options:
       disableNameSuffixHash: true
     files:
-      - init.sh=./init.sh
-      - moment-gate.py=./scripts/moment-gate.py
+      - ./scripts/moment-gate.py
