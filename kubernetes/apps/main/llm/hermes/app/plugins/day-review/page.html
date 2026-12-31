@@ -958,7 +958,12 @@
               type: "button",
               className: "n",
               ariaLabel: `Go to question ${s.n}`,
-              onclick: () => focusOn(s.n - 1, true),
+              onclick: () => {
+                focusOn(s.n - 1, true);
+                // On a narrow screen the chat scrolls, not the page.
+                const row = list.querySelectorAll(".stop")[s.n - 1];
+                if (innerWidth < 680) tell({ type: "show", y: row.getBoundingClientRect().top });
+              },
             },
             String(s.n),
           ),

@@ -26,6 +26,19 @@ function theme() {
   };
 }
 
+function scrollChatTo(frame, y) {
+  let chat = frame.parentElement;
+  while (
+    chat &&
+    !(chat.scrollHeight > chat.clientHeight && /auto|scroll/.test(getComputedStyle(chat).overflowY))
+  )
+    chat = chat.parentElement;
+  const top = frame.getBoundingClientRect().top + y - (chat?.getBoundingClientRect().top ?? 0);
+  // The chat holds its bottom until it sees a scroll up.
+  chat?.dispatchEvent(new WheelEvent("wheel", { deltaY: -1, bubbles: true }));
+  chat?.scrollBy({ top: top - chat.clientHeight / 4, behavior: "smooth" });
+}
+
 function Card({ ctx, day, sessionId }) {
   const frame = useRef(null);
   const [page, setPage] = useState(null);
@@ -67,6 +80,7 @@ function Card({ ctx, day, sessionId }) {
       if (data.type === "ready") setReady((n) => n + 1);
       if (data.type === "height" && data.height > 0)
         setHeight(Math.min(data.limit === 0 ? 6000 : 1200, Math.ceil(data.height)));
+      if (data.type === "show" && Number.isFinite(data.y)) scrollChatTo(frame.current, data.y);
       if (data.type === "open" && String(data.url).startsWith(MAPS)) ctx.os.openExternal(data.url);
       if (data.type === "send") {
         const text = String(data.text);

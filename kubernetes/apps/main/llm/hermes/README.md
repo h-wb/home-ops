@@ -182,7 +182,7 @@ the `hermes-private-installs` policy (`app/networkpolicy.yaml`).
 
 ### The day review
 
-`day-review` shows one day of Dawarich as a card in the Hermes desktop app: the map with its
+`day-review` shows one day of Dawarich as a card in the Hermes desktop app and Webapp: the map with its
 routes, the stops and rides, at most three questions, and one button that sends the answers as a
 message. Hermes calls `day_review` with its guesses and questions; the plugin reads the day itself
 and writes nothing in Dawarich. Hermes saves the day with its usual tools.
@@ -207,7 +207,10 @@ sequenceDiagram
 - **Where data goes.** Cards, with any photo in them, stay in `plugin-data/day-review/` on the data
   volume. The app loads the map from OpenFreeMap and its library from unpkg, so OpenFreeMap sees which
   area is looked at, never the stops or routes.
-- **In each desktop app, once.** Capabilities, Plugins, Install from Git, Desktop only:
+- **In the browser**, phone included: the Webapp gets its part from the pod. Switch it on once per
+  browser: Hermes Market, Installed, Day review, the Desktop switch. The files are mounted one by one,
+  because Hermes refuses a part that is a link, which a whole ConfigMap mount makes it.
+- **In the desktop app**, install that part once from Git, Desktop only:
   `h-wb/home-ops/kubernetes/apps/main/llm/hermes/app/plugins/day-review`, then switch it on. The page
   itself comes from the pod, so only a change to `desktop/plugin.js` needs an update there.
 - **Elsewhere.** An app without that part shows only the card's line of text. Paseo sessions do not have
