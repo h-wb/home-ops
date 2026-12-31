@@ -31,7 +31,7 @@ function Card({ ctx, day, sessionId }) {
   const [page, setPage] = useState(null);
   const [card, setCard] = useState(null);
   const [error, setError] = useState("");
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(0); // counts loads: a retry mounts a new frame
   const [height, setHeight] = useState(480);
   const post = useCallback(
     (message) => frame.current?.contentWindow?.postMessage(message, "*"),
@@ -39,17 +39,13 @@ function Card({ ctx, day, sessionId }) {
   );
 
   const load = useCallback(() => {
+    const failed = (e) => setError(String(e?.message || e));
     setError("");
-    ctx.rest(`/day/${day}`).then(setCard, (e) => setError(String(e?.message || e)));
+    ctx.rest("/page").then((r) => setPage(r.html), failed);
+    ctx.rest(`/day/${day}`).then(setCard, failed);
   }, [ctx, day]);
 
   useEffect(load, [load]);
-  useEffect(() => {
-    ctx.rest("/page").then(
-      (r) => setPage(r.html),
-      (e) => setError(String(e?.message || e)),
-    );
-  }, [ctx]);
   useEffect(
     () => ctx.onEvent("plugin.day-review.changed", (e) => e.payload?.day === day && load()),
     [ctx, day, load],
@@ -68,7 +64,7 @@ function Card({ ctx, day, sessionId }) {
   useEffect(() => {
     const hear = ({ source, data }) => {
       if (!frame.current || source !== frame.current.contentWindow || !data) return;
-      if (data.type === "ready") setReady(true);
+      if (data.type === "ready") setReady((n) => n + 1);
       if (data.type === "height" && data.height > 0)
         setHeight(Math.min(data.limit === 0 ? 6000 : 1200, Math.ceil(data.height)));
       if (data.type === "open" && String(data.url).startsWith(MAPS)) ctx.os.openExternal(data.url);

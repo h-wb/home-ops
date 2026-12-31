@@ -210,7 +210,8 @@ sequenceDiagram
 - **In each desktop app, once.** Capabilities, Plugins, Install from Git, Desktop only:
   `h-wb/home-ops/kubernetes/apps/main/llm/hermes/app/plugins/day-review`, then switch it on. The page
   itself comes from the pod, so only a change to `desktop/plugin.js` needs an update there.
-- **Elsewhere** (an app without that part, a Paseo session) the card is only its line of text.
+- **Elsewhere.** An app without that part shows only the card's line of text. Paseo sessions do not have
+  the tool: the Location chat there draws its own card ([Routines](#routines-in-the-bot-chat)).
 
 ### Empty volume
 

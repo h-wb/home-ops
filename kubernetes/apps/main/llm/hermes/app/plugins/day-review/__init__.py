@@ -9,7 +9,7 @@ import io
 import json
 import re
 
-from PIL import Image
+from PIL import Image, ImageOps
 from hermes_cli.plugin_events import broadcast_plugin_event
 from plugins.plugin_storage import plugin_data_dir
 
@@ -75,7 +75,7 @@ def card_file(day):
 
 def shrink(path):
     with Image.open(path) as image:
-        image = image.convert("RGB")
+        image = ImageOps.exif_transpose(image).convert("RGB")
         image.thumbnail((1000, 1000))
         out = io.BytesIO()
         image.save(out, "JPEG", quality=80)
