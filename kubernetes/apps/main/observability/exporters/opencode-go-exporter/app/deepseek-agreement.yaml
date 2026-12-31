@@ -1,0 +1,57 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# DeepSeek's zero-retention agreement is renewed monthly, and only the docs give its end date.
+# A passed or missing date fails the run, which raises KubeJobFailed.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: deepseek-agreement
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 1h
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      labels:
+        policy.home.arpa/egress: internet
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+    controllers:
+      deepseek-agreement:
+        type: cronjob
+        cronjob:
+          schedule: 0 8 * * *
+          backoffLimit: 2
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+        pod:
+          restartPolicy: Never
+        containers:
+          app:
+            image:
+              repository: docker.io/curlimages/curl
+              tag: 8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+            command: ["/bin/sh", "-c"]
+            args:
+              - |
+                page=$(curl -fsSL --max-time 30 https://opencode.ai/docs/console/go.md) || exit 1
+                end=$(echo "$page" | sed -n 's/.*DeepSeek.*ZDR agreement.*valid through \([A-Z][a-z]* [0-9]*, [0-9]*\).*/\1/p')
+                ymd=$(echo "$end" | awk '{ m = index("JanFebMarAprMayJunJulAugSepOctNovDec", substr($1, 1, 3)); if (m) printf "%d%02d%02d", $3, (m + 2) / 3, $2 }')
+                echo "DeepSeek zero-retention agreement ends: $${end:-not found}"
+                [ -n "$ymd" ] && [ "$ymd" -ge "$(date -u +%Y%m%d)" ]
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi

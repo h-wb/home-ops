@@ -32,7 +32,8 @@ operational secrets and code; private includes personal notes, location, health 
 Private data only reaches models trusted with it, today OpenCode Go's zero-retention models
 (GLM, Kimi, DeepSeek, Qwen, MiniMax), Voxtral on Mistral's API for voice notes, and local
 inference; Claude and ChatGPT work on general data only. Moving a model from
-one list to the other is one change, to the model lists on the keys.
+one list to the other is one change, to the model lists on the keys. An alert fires when
+OpenCode stops marking a Go model on a private key as zero retention.
 
 Scopes are enforced per client: each LiteLLM virtual key lists the models it may
 use, each Memini key is limited to its scope's root, ToolHive has a namespace per scope, and
