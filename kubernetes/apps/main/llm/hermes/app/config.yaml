@@ -56,6 +56,9 @@ auxiliary:
     model: opencode-go/kimi-k3.1-pro
     base_url: http://litellm.llm.svc.cluster.local:4000/v1
     api_key: $${LITELLM_API_KEY}
+# The default is half the window: 500k tokens on GLM 5.3.
+compression:
+  threshold_tokens: 150000
 voice:
   auto_tts: false
 # Web tools (`web`/`search` toolsets, enabled below): search through the in-cluster SearXNG
