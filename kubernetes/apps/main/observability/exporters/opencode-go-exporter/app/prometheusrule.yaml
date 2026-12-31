@@ -62,11 +62,12 @@ spec:
           for: 10m
           labels:
             severity: critical
+        # Two flags for each of the four models.
         - alert: OpenCodeGoModelFlagsMissing
           annotations:
             summary: OpenCode Go's privacy flags are missing for a model on a private key (removed, or the list cannot be read).
           expr: |-
-            (count(opencode_go_model_zero_retention{model=~"deepseek-v4[.]1-flash|glm-5[.]3|kimi-k3[.]1-pro|kimi-k3[.]2-flash"}) or vector(0)) < 4
+            (count({__name__=~"opencode_go_model_(zero_retention|trains)", model=~"deepseek-v4[.]1-flash|glm-5[.]3|kimi-k3[.]1-pro|kimi-k3[.]2-flash"}) or vector(0)) < 8
           for: 1h
           labels:
             severity: warning
