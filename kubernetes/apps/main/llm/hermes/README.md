@@ -168,14 +168,16 @@ load is `plugins.enabled` there, and the chat cannot install any (the `catalog` 
 Without Memini the assistant runs with no memory. A new volume with no backup has none of
 these plugins: see [Empty volume](#empty-volume).
 
-The exception is `app/plugins/`: small plugins of ours, one folder each, mounted read-only into
-Hermes's plugins folder. Nothing copies or installs them, and no app can update them. Most work
+The exception is `app/plugins/`: small plugins of ours, one folder each, mounted read-only
+beside Hermes's built-in plugins (`/opt/hermes/plugins`), which every profile reads: `plugins/` on
+the volume belongs to one profile. Nothing copies or installs them, and no app can update them. Most work
 around an upstream bug, and a workaround goes there whenever a plugin can do it. `day-review` is
 a feature of our own ([The day review](#the-day-review)).
 
 - **To add one:** the folder (a workaround carries a `workaround:` line, [Skills](#skills)), a ConfigMap in
-  `app/kustomization.yaml`, a mount in `app/helmrelease.yaml`, its name in `plugins.enabled`.
-- **To drop one:** remove those four. An empty folder stays on the volume and does nothing.
+  `app/kustomization.yaml`, a mount in `app/helmrelease.yaml`, its name in `plugins.enabled`. A `kind: backend` plugin loads from
+  that folder even when it is not listed; the mount is what turns it on.
+- **To drop one:** remove those four.
 
 Installs reach GitHub directly: `github.com` is in `NO_PROXY` (`app/helmrelease.yaml`) and in
 the `hermes-private-installs` policy (`app/networkpolicy.yaml`).
@@ -202,6 +204,8 @@ sequenceDiagram
     H->>D: saves the day
 ```
 
+- **Where it works.** `day_review` is one of the `file` tools, in every profile. Paseo (ACP) sessions,
+  the Location chat among them, have no `file` tools, so no card.
 - **Nothing to install.** The card is a file shown with Hermes's own `::preview`, so the phone,
   desktop and browser apps need no plugin of their own.
 - **Where data goes.** The files, with any photo in them, stay in the sandbox. The card loads its map
@@ -211,12 +215,12 @@ sequenceDiagram
 ### Empty volume
 
 A lost volume comes back from its latest backup (kopiur), with everything below in it. Only
-with no backup at all, set Hermes up by hand once. The `chown` is needed because the mounts
-from git create both folders as root:
+with no backup at all, set Hermes up by hand once. The `chown` is needed because the mount
+from git creates the folder as root:
 
 ```sh
 kubectl -n llm exec -it hermes-private-0 -c hermes -- sh
-chown hermes:hermes /data/hermes/plugins /data/hermes/scripts
+chown hermes:hermes /data/hermes/scripts
 h="s6-setuidgid hermes /opt/hermes/bin/hermes"
 $h skills opt-out --remove --yes
 $h config set skills.external_dirs '["/opt/shared-skills"]'

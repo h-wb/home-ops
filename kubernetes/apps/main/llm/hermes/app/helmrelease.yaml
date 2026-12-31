@@ -177,14 +177,14 @@ spec:
         globalMounts:
           - path: /opt/shared-skills
             readOnly: true
-      # Plugins kept in git (plugins/).
+      # Plugins kept in git (plugins/), beside the built-in ones: every profile reads that folder.
       plugin-day-review:
         type: configMap
         name: hermes-plugin-day-review
         advancedMounts:
           main:
             hermes:
-              - path: /data/hermes/plugins/day-review
+              - path: /opt/hermes/plugins/day-review
                 readOnly: true
       plugin-firecrawl-rest:
         type: configMap
@@ -192,7 +192,7 @@ spec:
         advancedMounts:
           main:
             hermes:
-              - path: /data/hermes/plugins/firecrawl-rest
+              - path: /opt/hermes/plugins/firecrawl-rest
                 readOnly: true
       plugin-litellm-stt:
         type: configMap
@@ -200,7 +200,7 @@ spec:
         advancedMounts:
           main:
             hermes:
-              - path: /data/hermes/plugins/litellm-stt
+              - path: /opt/hermes/plugins/litellm-stt
                 readOnly: true
       # The wake-up route's gate. The file only: routine scripts share the folder, on the volume.
       moment-gate:

@@ -811,10 +811,12 @@ class HermesIsPrivateOnly(unittest.TestCase):
         folders = {p.name for p in plugins.iterdir()}
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
         enabled = self.docs_config()["plugins"]["enabled"]
+        # In a toolset of its own, saving the tool list in an app can hide the tool.
+        self.assertIn('register_tool("day_review", "file",', (plugins / "day-review/__init__.py").read_text())
         for name in folders:
             with self.subTest(name):
                 mount = values["persistence"][f"plugin-{name}"]
-                self.assertEqual({"main": {"hermes": [{"path": f"/data/hermes/plugins/{name}", "readOnly": True}]}},
+                self.assertEqual({"main": {"hermes": [{"path": f"/opt/hermes/plugins/{name}", "readOnly": True}]}},
                                  mount["advancedMounts"])
                 config_map = next(d for d in self.docs if d["kind"] == "ConfigMap"
                                   and d["metadata"]["name"] == mount["name"])

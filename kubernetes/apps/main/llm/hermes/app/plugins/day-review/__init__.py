@@ -170,4 +170,4 @@ class DayReview:
 
 
 def register(ctx):
-    ctx.register_tool("day_review", NAME, SCHEMA, DayReview(ctx).handle, emoji="🗺️")
+    ctx.register_tool("day_review", "file", SCHEMA, DayReview(ctx).handle, emoji="🗺️")
