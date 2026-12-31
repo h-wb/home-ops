@@ -31,29 +31,34 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 ## Model
 
 Every model call goes through LiteLLM with the `hermes-private` key, which lists trusted
-models only (`app/virtualkey.yaml`). Text is GLM 5.3 on OpenCode Go, a subscription:
+models only (`app/virtualkey.yaml`). Text is DeepSeek V4.1 Flash on OpenCode Go, a subscription:
 chats, routines and the background jobs (compression, session search, approvals). Images
 are Kimi K3.1 Pro on Go, voice is Voxtral on Mistral's API ([Voice and images](#voice-and-images)).
 
 ```mermaid
 flowchart LR
   H[Hermes] -->|text, native tool calls, streamed;<br/>x-opencode-session| LL[LiteLLM]
-  LL -->|opencode-go/glm-5.3| G[OpenCode Go<br/>zero retention]
-  LL -->|kimi-k3.1-pro: fallback, images| G
+  LL -->|opencode-go/deepseek-v4.1-flash| G[OpenCode Go<br/>zero retention]
+  LL -->|glm-5.3: fallback| G
+  LL -->|kimi-k3.1-pro: second fallback, images| G
   LL -->|voxtral: voice| M[Mistral API]
 ```
 
 - **Trust.** OpenCode Go is on the trusted list for its zero-retention models only:
   those marked `zdr: true` and `training: false` in
-  [its model list](https://opencode.ai/inference/go/v1/models) (GLM, Kimi, Qwen, MiniMax).
+  [its model list](https://opencode.ai/inference/go/v1/models) (GLM, Kimi, DeepSeek, Qwen, MiniMax).
   Its GPT, Claude, Grok and Gemini models keep data 30 to 55 days and must not run here.
   The key's model list enforces it: a `/model` switch to anything else is refused. Hosts
   are not named; OpenCode says it passes prompts through without storing them.
+- **DeepSeek's agreement.** OpenCode renews its zero-retention agreement with DeepSeek monthly. The
+  `deepseek-agreement` job fails when the published end date has passed, and `OpenCodeGoModelNotPrivate`
+  fires when the list drops the zero-retention mark. To go back, make GLM 5.3 the default in
+  `app/config.yaml` and take DeepSeek off the key.
 - **The Go workspace.** Its saved privacy settings must stay: Europe & United States
   only, paid endpoints that train blocked.
-- **Fallback.** If GLM 5.3 fails or refuses, the same turn goes to Kimi K3.1 Pro on Go
-  (`fallback_providers`). Both are on the same plan: a used-up plan window, a blocked
-  account or a missing key stops both.
+- **Fallback.** If DeepSeek fails or refuses, the same turn goes to GLM 5.3, then to Kimi K3.1 Pro
+  (`fallback_providers`). All are on the same plan: a used-up plan window, a blocked
+  account or a missing key stops them all.
 - **Wiring.** Go wants a stable `x-opencode-session` per conversation. Hermes sends it
   (`session_affinity_header` in `app/config.yaml`) and LiteLLM forwards it to Go's models
   only (`model_group_settings` in `litellm/app/litellmproxy.yaml`). The model, its key
@@ -70,9 +75,10 @@ flowchart LR
   Run `kubectl -n llm delete pod <litellm-pod>` for each old pod, one at a time,
   waiting for its replacement to be Ready before deleting the next. Send a test
   request through the Go model and check LiteLLM's logs for upstream auth errors.
-- **Models.** `opencode-go/glm-5.3` everywhere, the routines included (they run in the Bot Chat, on its model).
+- **Models.** `opencode-go/deepseek-v4.1-flash` everywhere, the routines included (they run in the Bot Chat, on its model).
   Not GLM 5.3 Flash or Kimi K3: on Go their streams are reported to stop early or stall.
-  Kimi K3.1 Pro is the fallback and reads images.
+  GLM 5.3 and Kimi K3.1 Pro are the fallbacks, and Kimi reads images. A chat keeps the model it
+  started with: send `/new` after a change.
 - **Long chats.** A chat is compressed at 150k tokens (`compression.threshold_tokens`): every call
   resends the whole chat, and Hermes's default would wait for 500k. `/compress` does it at once.
 

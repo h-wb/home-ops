@@ -1,6 +1,6 @@
 # Private tier: every model call goes through LiteLLM, whose key for this tier lists trusted
-# models only (virtualkey.yaml). Text is GLM 5.3 on OpenCode Go (zero retention); if it fails
-# or refuses, Kimi K3.1 Pro on Go takes over. Images are Kimi K3.1 Pro, voice is Voxtral on
+# models only (virtualkey.yaml). Text is DeepSeek V4.1 Flash on OpenCode Go (zero retention); if
+# it fails or refuses, GLM 5.3 and then Kimi K3.1 Pro take over. Images are Kimi K3.1 Pro, voice is Voxtral on
 # Mistral's API.
 # Mounted read-only at /etc/hermes (Hermes managed scope), so it wins over anything the agent
 # writes to $HERMES_HOME. The doubled dollar is Flux's escape; Hermes expands the reference from
@@ -12,11 +12,13 @@
 # `playwright` MCP browser is the only tool that reaches the public web directly, and it asks
 # before every call that can send something to a site.
 model:
-  default: opencode-go/glm-5.3
+  default: opencode-go/deepseek-v4.1-flash
   provider: litellm
-# Another model on the same Go plan: covers a failing model, not a blocked account or a
+# Other models on the same Go plan: cover a failing model, not a blocked account or a
 # used-up plan window.
 fallback_providers:
+  - provider: litellm
+    model: opencode-go/glm-5.3
   - provider: litellm
     model: opencode-go/kimi-k3.1-pro
 providers:
@@ -43,20 +45,20 @@ stt:
 auxiliary:
   compression:
     provider: litellm
-    model: opencode-go/glm-5.3
+    model: opencode-go/deepseek-v4.1-flash
   session_search:
     provider: litellm
-    model: opencode-go/glm-5.3
+    model: opencode-go/deepseek-v4.1-flash
   approval:
     provider: litellm
-    model: opencode-go/glm-5.3
+    model: opencode-go/deepseek-v4.1-flash
   # Images are analyzed to text by Kimi K3.1 Pro, so the chat model never gets image bytes.
   vision:
     provider: litellm
     model: opencode-go/kimi-k3.1-pro
     base_url: http://litellm.llm.svc.cluster.local:4000/v1
     api_key: $${LITELLM_API_KEY}
-# The default is half the window: 500k tokens on GLM 5.3.
+# The default is half the window: 500k tokens on DeepSeek V4.1 Flash.
 compression:
   threshold_tokens: 150000
 voice:
