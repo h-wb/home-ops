@@ -181,27 +181,10 @@ spec:
       plugin-day-review:
         type: configMap
         name: hermes-plugin-day-review
-        # File by file: Hermes does not serve an app part that is a link, as a whole mount makes it.
         advancedMounts:
           main:
             hermes:
-              - path: /data/hermes/plugins/day-review/__init__.py
-                subPath: __init__.py
-                readOnly: true
-              - path: /data/hermes/plugins/day-review/plugin.yaml
-                subPath: plugin.yaml
-                readOnly: true
-              - path: /data/hermes/plugins/day-review/page.html
-                subPath: page.html
-                readOnly: true
-              - path: /data/hermes/plugins/day-review/dashboard/manifest.json
-                subPath: manifest.json
-                readOnly: true
-              - path: /data/hermes/plugins/day-review/dashboard/plugin_api.py
-                subPath: plugin_api.py
-                readOnly: true
-              - path: /data/hermes/plugins/day-review/desktop/plugin.js
-                subPath: plugin.js
+              - path: /data/hermes/plugins/day-review
                 readOnly: true
       plugin-firecrawl-rest:
         type: configMap

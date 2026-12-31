@@ -1,1055 +1,1067 @@
 <!doctype html>
-<meta charset="utf-8" />
-<!-- One day as a card. desktop/plugin.js posts {type: 'day', map, review, theme}; see the end. -->
-<style>
-  html,
-  body {
-    margin: 0;
-    background: transparent;
-    color: var(--foreground);
-  }
-  * {
-    box-sizing: border-box;
-  }
-  :root {
-    --q: #db2777;
-    --soft: color-mix(in srgb, var(--foreground, #111) 6%, transparent);
-    --line: var(--border, #8884);
-    --mut: var(--muted-foreground, #777);
-  }
-  #app {
-    font-size: 14px;
-    line-height: 1.4;
-    padding: 2px;
-  }
-  h2 {
-    font-size: 18px;
-    margin: 0;
-  }
-  button,
-  input {
-    font: inherit;
-    color: inherit;
-  }
-  .mut {
-    color: var(--mut);
-  }
-  .top {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    align-items: baseline;
-    margin-bottom: 10px;
-  }
-  .modes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    font-size: 13px;
-  }
-  .modes i {
-    display: inline-block;
-    width: 18px;
-    height: 4px;
-    border-radius: 2px;
-    margin-right: 6px;
-    vertical-align: 3px;
-  }
-  .grid {
-    display: grid;
-    gap: 14px;
-    align-items: start;
-  }
-  .side {
-    display: contents;
-  }
-  ol {
-    order: 1;
-  }
-  .send {
-    order: 2;
-  }
-  @media (min-width: 680px) {
-    .grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-    .side {
-      display: grid !important;
-      gap: 14px;
-      position: sticky;
-      top: 0;
-    }
-    #box {
-      height: 560px !important;
-    }
-  }
-  #box {
-    position: relative;
-    height: 300px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-    background: var(--soft);
-    cursor: grab;
-    user-select: none;
-    touch-action: pan-x pan-y;
-  }
-  #tiles {
-    position: absolute !important;
-    inset: 0;
-    pointer-events: none;
-  }
-  #box svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-  .pin {
-    position: absolute;
-    width: 26px;
-    height: 26px;
-    margin: -13px 0 0 -13px;
-    border-radius: 50%;
-    border: 2px solid #fff;
-    background: #1f2937;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 0;
-    cursor: pointer;
-    box-shadow: 0 1px 4px #0006;
-  }
-  .pin.q {
-    background: var(--q);
-  }
-  .pin.on {
-    outline: 3px solid var(--q);
-    z-index: 3;
-  }
-  .ctl {
-    position: absolute;
-    right: 8px;
-    top: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    z-index: 4;
-  }
-  .ctl button {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    border: 1px solid #0003;
-    background: #fff;
-    color: #111;
-    cursor: pointer;
-    font-size: 17px;
-    line-height: 1;
-  }
-  .cr {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    font-size: 10px;
-    padding: 1px 5px;
-    background: #fffc;
-    color: #333;
-  }
-  ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  li {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 10px;
-  }
-  .rail {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .n {
-    width: 26px;
-    height: 26px;
-    flex: none;
-    border-radius: 50%;
-    background: #1f2937;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    border: 0;
-    cursor: pointer;
-    padding: 0;
-    box-shadow: 0 0 0 1px var(--line);
-  }
-  .q .n,
-  .todo .n {
-    background: var(--q);
-  }
-  .bar {
-    width: 4px;
-    flex: 1;
-    min-height: 12px;
-  }
-  .stop .body {
-    padding: 2px 0 4px;
-  }
-  .stop.on .name {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .name {
-    font-weight: 600;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-  }
-  .ride .body {
-    font-size: 13px;
-    padding: 2px 0;
-    color: var(--mut);
-  }
-  .tag {
-    font-size: 11px;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    padding: 0 7px;
-    margin-left: 6px;
-    color: var(--mut);
-    white-space: nowrap;
-  }
-  .links button,
-  .tag {
-    font-family: inherit;
-    background: none;
-  }
-  button.tag {
-    cursor: pointer;
-  }
-  .links button {
-    border: 0;
-    padding: 0;
-    margin-left: 12px;
-    font-size: 13px;
-    color: var(--mut);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-  }
-  .card {
-    border: 1px solid var(--q);
-    border-radius: 12px;
-    padding: 10px 12px;
-    margin: 2px 0 8px;
-  }
-  .pics {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .pics button {
-    flex: 1 1 0;
-    min-width: 0;
-    height: 170px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    overflow: hidden;
-    cursor: zoom-in;
-    background: var(--soft);
-  }
-  .pics img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  #big {
-    position: fixed;
-    inset: 0;
-    z-index: 9;
-    border: 0;
-    padding: 12px;
-    background: #000d;
-    cursor: zoom-out;
-  }
-  #big img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
-  .todo {
-    display: flex;
-    flex-basis: 100%;
-    gap: 8px;
-    align-items: center;
-  }
-  .todo .n[aria-pressed="true"] {
-    background: #16a34a;
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .chips button {
-    border: 1px solid var(--line);
-    background: var(--soft);
-    border-radius: 99px;
-    padding: 6px 12px;
-    cursor: pointer;
-    text-align: left;
-  }
-  .chips button[aria-pressed="true"] {
-    background: var(--q);
-    border-color: var(--q);
-    color: #fff;
-  }
-  input {
-    width: 100%;
-    margin-top: 8px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card, transparent);
-  }
-  .send {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-  }
-  .send input {
-    flex: 1 1 220px;
-    margin: 0;
-    width: auto;
-  }
-  .go {
-    border: 0;
-    border-radius: 8px;
-    padding: 9px 16px;
-    background: var(--q);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .go:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-  #say {
-    flex-basis: 100%;
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-  :focus-visible {
-    outline: 2px solid var(--q);
-    outline-offset: 2px;
-  }
-</style>
-<div id="app"></div>
-<script>
-  const app = document.getElementById("app"),
-    root = document.documentElement;
-  const tell = (message) => parent.postMessage(message, "*");
-  let dark = false,
-    restyle = () => {},
-    sent = () => {},
-    stop = () => {};
-  function wear(theme) {
-    dark = theme.dark;
-    root.style.colorScheme = dark ? "dark" : "light";
-    document.body.style.fontFamily = theme.font;
-    for (const [name, value] of Object.entries(theme.vars)) root.style.setProperty(name, value);
-    restyle();
-  }
-  function show(M, R) {
-    stop();
-    app.replaceChildren();
-    const MODES = {
-      walking: ["On foot", "#16a34a"],
-      running: ["Running", "#65a30d"],
-      cycling: ["Bike", "#ea580c"],
-      bus: ["Bus", "#2563eb"],
-      driving: ["Car", "#7c3aed"],
-      train: ["Train", "#a16207"],
-      boat: ["Boat", "#0891b2"],
-      flying: ["Plane", "#64748b"],
-      motorcycle: ["Motorcycle", "#9333ea"],
-    };
-    const mode = (m) => MODES[m] || [m, "#64748b"];
-    const el = (tag, props = {}, ...kids) => {
-      const e = document.createElement(tag);
-      for (const [k, v] of Object.entries(props))
-        k in e && k !== "style" ? (e[k] = v) : e.setAttribute(k, v);
-      e.append(...kids.filter((k) => k != null && k !== ""));
-      return e;
-    };
-    // Tool times plus R.shift minutes are the times on the clock that day.
-    const min = (t) => {
-      const [h, m] = t.split(":").map(Number);
-      return h * 60 + m;
-    };
-    const clock = (t) => {
-      const x = (min(t) + (R.shift || 0) + 2880) % 1440;
-      return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
-    };
-    const span = (a, b) => (min(b) - min(a) + 1440) % 1440;
-    const long = (n) =>
-      n < 60
-        ? `${n} min`
-        : `${Math.floor(n / 60)} h${n % 60 ? " " + String(n % 60).padStart(2, "0") : ""}`;
-    const dist = (m) => (m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
-    const clean = (s) =>
-      String(s)
-        .replace(/\s*\([^()]*\)$/, "")
-        .split(", ")
-        .slice(0, 2)
-        .join(", ");
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Location review</title>
+    <!-- One day as a card. __init__.py fills the two JSON blocks. -->
+    <script id="map" type="application/json">MAP_JSON</script>
+    <script id="review" type="application/json">REVIEW_JSON</script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --q: #db2777;
+        --soft: color-mix(in srgb, var(--foreground, #111) 6%, transparent);
+        --line: var(--border, #8884);
+        --mut: var(--muted-foreground, #777);
+      }
+      #app {
+        font-size: 14px;
+        line-height: 1.4;
+        padding: 2px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      .mut {
+        color: var(--mut);
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        align-items: baseline;
+        margin-bottom: 10px;
+      }
+      .modes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        font-size: 13px;
+      }
+      .modes i {
+        display: inline-block;
+        width: 18px;
+        height: 4px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: 3px;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+        align-items: start;
+      }
+      .side {
+        display: contents;
+      }
+      ol {
+        order: 1;
+      }
+      .send {
+        order: 2;
+      }
+      @media (min-width: 680px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .side {
+          display: grid !important;
+          gap: 14px;
+          position: sticky;
+          top: 0;
+        }
+        #box {
+          height: 560px !important;
+        }
+      }
+      #box {
+        position: relative;
+        height: 300px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--soft);
+        cursor: grab;
+        user-select: none;
+        touch-action: pan-x pan-y;
+      }
+      #tiles {
+        position: absolute !important;
+        inset: 0;
+        pointer-events: none;
+      }
+      #box svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .pin {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        margin: -13px 0 0 -13px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        background: #1f2937;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 0;
+        cursor: pointer;
+        box-shadow: 0 1px 4px #0006;
+      }
+      .pin.q {
+        background: var(--q);
+      }
+      .pin.on {
+        outline: 3px solid var(--q);
+        z-index: 3;
+      }
+      .ctl {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        z-index: 4;
+      }
+      .ctl button {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid #0003;
+        background: #fff;
+        color: #111;
+        cursor: pointer;
+        font-size: 17px;
+        line-height: 1;
+      }
+      .cr {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        font-size: 10px;
+        padding: 1px 5px;
+        background: #fffc;
+        color: #333;
+      }
+      ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 10px;
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .n {
+        width: 26px;
+        height: 26px;
+        flex: none;
+        border-radius: 50%;
+        background: #1f2937;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        border: 0;
+        cursor: pointer;
+        padding: 0;
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      .q .n,
+      .todo .n {
+        background: var(--q);
+      }
+      .bar {
+        width: 4px;
+        flex: 1;
+        min-height: 12px;
+      }
+      .stop .body {
+        padding: 2px 0 4px;
+      }
+      .stop.on .name {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .name {
+        font-weight: 600;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      .ride .body {
+        font-size: 13px;
+        padding: 2px 0;
+        color: var(--mut);
+      }
+      .tag {
+        font-size: 11px;
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        padding: 0 7px;
+        margin-left: 6px;
+        color: var(--mut);
+        white-space: nowrap;
+      }
+      .links button,
+      .links a,
+      .tag {
+        font-family: inherit;
+        background: none;
+      }
+      button.tag {
+        cursor: pointer;
+      }
+      .links button,
+      .links a {
+        border: 0;
+        padding: 0;
+        margin-left: 12px;
+        font-size: 13px;
+        color: var(--mut);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        cursor: pointer;
+      }
+      .card {
+        border: 1px solid var(--q);
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin: 2px 0 8px;
+      }
+      .pics {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .pics button {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 170px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        overflow: hidden;
+        cursor: zoom-in;
+        background: var(--soft);
+      }
+      .pics img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      #big {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        border: 0;
+        padding: 12px;
+        background: #000d;
+        cursor: zoom-out;
+      }
+      #big img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+      .todo {
+        display: flex;
+        flex-basis: 100%;
+        gap: 8px;
+        align-items: center;
+      }
+      .todo .n[aria-pressed="true"] {
+        background: #16a34a;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .chips button {
+        border: 1px solid var(--line);
+        background: var(--soft);
+        border-radius: 99px;
+        padding: 6px 12px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .chips button[aria-pressed="true"] {
+        background: var(--q);
+        border-color: var(--q);
+        color: #fff;
+      }
+      input {
+        width: 100%;
+        margin-top: 8px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card, transparent);
+      }
+      .send {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .send input {
+        flex: 1 1 220px;
+        margin: 0;
+        width: auto;
+      }
+      .go {
+        border: 0;
+        border-radius: 8px;
+        padding: 9px 16px;
+        background: var(--q);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .go:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      #say {
+        flex-basis: 100%;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      :focus-visible {
+        outline: 2px solid var(--q);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      (() => {
+        const read = (id) => JSON.parse(document.getElementById(id).textContent);
+        const M = read("map"),
+          R = read("review"),
+          app = document.getElementById("app");
+        const MODES = {
+          walking: ["On foot", "#16a34a"],
+          running: ["Running", "#65a30d"],
+          cycling: ["Bike", "#ea580c"],
+          bus: ["Bus", "#2563eb"],
+          driving: ["Car", "#7c3aed"],
+          train: ["Train", "#a16207"],
+          boat: ["Boat", "#0891b2"],
+          flying: ["Plane", "#64748b"],
+          motorcycle: ["Motorcycle", "#9333ea"],
+        };
+        const mode = (m) => MODES[m] || [m, "#64748b"];
+        const el = (tag, props = {}, ...kids) => {
+          const e = document.createElement(tag);
+          for (const [k, v] of Object.entries(props))
+            k in e && k !== "style" ? (e[k] = v) : e.setAttribute(k, v);
+          e.append(...kids.filter((k) => k != null && k !== ""));
+          return e;
+        };
+        // Tool times plus R.shift minutes are the times on the clock that day.
+        const min = (t) => {
+          const [h, m] = t.split(":").map(Number);
+          return h * 60 + m;
+        };
+        const clock = (t) => {
+          const x = (min(t) + (R.shift || 0) + 2880) % 1440;
+          return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
+        };
+        const span = (a, b) => (min(b) - min(a) + 1440) % 1440;
+        const long = (n) =>
+          n < 60
+            ? `${n} min`
+            : `${Math.floor(n / 60)} h${n % 60 ? " " + String(n % 60).padStart(2, "0") : ""}`;
+        const dist = (m) =>
+          m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+        const clean = (s) =>
+          String(s)
+            .replace(/\s*\([^()]*\)$/, "")
+            .split(", ")
+            .slice(0, 2)
+            .join(", ");
 
-    const about = R.about || {},
-      ask = R.ask || {},
-      said = {},
-      fixes = {};
-    const asked = new Map((M.questions || []).map((q) => [q.q, q]));
-    const stops = (M.stays || []).map((s, i) => ({
-      ...s,
-      n: i + 1,
-      question: R.saved ? null : asked.get(s.q),
-    }));
-    const legs = M.legs || [];
-    const legAsk = (l) => (R.saved ? null : asked.get(l.q));
-    const maps = (s) => `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`;
+        const about = R.about || {},
+          ask = R.ask || {},
+          said = {},
+          fixes = {};
+        const asked = new Map((M.questions || []).map((q) => [q.q, q]));
+        const stops = (M.stays || []).map((s, i) => ({
+          ...s,
+          n: i + 1,
+          question: R.saved ? null : asked.get(s.q),
+        }));
+        const legs = M.legs || [];
+        const legAsk = (l) => (R.saved ? null : asked.get(l.q));
+        const maps = (s) => `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`;
 
-    // ---- header
-    const date = new Date(M.day + "T12:00:00Z").toLocaleDateString("en-GB", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      timeZone: "UTC",
-    });
-    const total = {};
-    legs.forEach((l) => l.parts.forEach((p) => (total[p.mode] = (total[p.mode] || 0) + p.m)));
-    app.append(
-      el(
-        "div",
-        { className: "top" },
-        el("h2", {}, date),
-        el(
-          "span",
-          { className: "mut" },
-          [R.place, `${stops.length} stops`, R.saved].filter(Boolean).join(" · "),
-        ),
-        el(
-          "div",
-          { className: "modes" },
-          ...Object.entries(total)
-            .sort((a, b) => b[1] - a[1])
-            .map(([m, d]) =>
-              el(
-                "span",
-                {},
-                el("i", { style: `background:${mode(m)[1]}` }),
-                `${mode(m)[0]} ${dist(d)}`,
+        // ---- header
+        const date = new Date(M.day + "T12:00:00Z").toLocaleDateString("en-GB", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          timeZone: "UTC",
+        });
+        const total = {};
+        legs.forEach((l) => l.parts.forEach((p) => (total[p.mode] = (total[p.mode] || 0) + p.m)));
+        app.append(
+          el(
+            "div",
+            { className: "top" },
+            el("h2", {}, date),
+            el(
+              "span",
+              { className: "mut" },
+              [R.place, `${stops.length} stops`, R.saved].filter(Boolean).join(" · "),
+            ),
+            el(
+              "div",
+              { className: "modes" },
+              ...Object.entries(total)
+                .sort((a, b) => b[1] - a[1])
+                .map(([m, d]) =>
+                  el(
+                    "span",
+                    {},
+                    el("i", { style: `background:${mode(m)[1]}` }),
+                    `${mode(m)[0]} ${dist(d)}`,
+                  ),
+                ),
+            ),
+          ),
+        );
+
+        // ---- map: streets from OpenFreeMap (OpenStreetMap data); the route shows without them too
+        const box = el("div", { id: "box" }),
+          tiles = el("div", { id: "tiles" }),
+          svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+          pins = el("div");
+        const list = el("ol");
+        const world = (lat, lon) => [
+          (lon + 180) / 360,
+          (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2,
+        ];
+        const rgb = getComputedStyle(document.body).color.match(/[\d.]+/g) || [0, 0, 0];
+        const dark = /^(rgb|color\(srgb)/.test(getComputedStyle(document.body).color)
+          ? rgb.slice(0, 3).reduce((a, x) => a + +x, 0) /
+              (/^color/.test(getComputedStyle(document.body).color) ? 3 : 765) >
+            0.5
+          : matchMedia("(prefers-color-scheme: dark)").matches;
+        const lines = legs
+          .flatMap((l) =>
+            l.parts.map((p) => ({ c: mode(p.mode)[1], pts: p.line.map((q) => world(...q)) })),
+          )
+          .filter((l) => l.pts.length > 1);
+        const spots = stops.map((s) => world(s.lat, s.lon));
+        const view = { x: 0.5, y: 0.5, z: 2 };
+        let active = null,
+          queued = false;
+        const paint = () => {
+          if (!queued) {
+            queued = true;
+            requestAnimationFrame(() => {
+              queued = false;
+              draw();
+            });
+          }
+        };
+        function fit(points, max = 16) {
+          if (!points.length) return;
+          const xs = points.map((p) => p[0]),
+            ys = points.map((p) => p[1]),
+            w = Math.max(...xs) - Math.min(...xs),
+            h = Math.max(...ys) - Math.min(...ys);
+          view.x = (Math.max(...xs) + Math.min(...xs)) / 2;
+          view.y = (Math.max(...ys) + Math.min(...ys)) / 2;
+          view.z = Math.min(
+            max,
+            Math.log2(
+              Math.min(
+                (box.clientWidth - 80) / 256 / (w || 1e-9),
+                (box.clientHeight - 80) / 256 / (h || 1e-9),
               ),
             ),
-        ),
-      ),
-    );
-
-    // ---- map: streets from OpenFreeMap (OpenStreetMap data); the route shows without them too
-    const box = el("div", { id: "box" }),
-      tiles = el("div", { id: "tiles" }),
-      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-      pins = el("div");
-    const list = el("ol");
-    const world = (lat, lon) => [
-      (lon + 180) / 360,
-      (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2,
-    ];
-    const lines = legs
-      .flatMap((l) =>
-        l.parts.map((p) => ({ c: mode(p.mode)[1], pts: p.line.map((q) => world(...q)) })),
-      )
-      .filter((l) => l.pts.length > 1);
-    const spots = stops.map((s) => world(s.lat, s.lon));
-    const view = { x: 0.5, y: 0.5, z: 2 };
-    let active = null,
-      queued = false;
-    const paint = () => {
-      if (!queued) {
-        queued = true;
-        requestAnimationFrame(() => {
-          queued = false;
-          if (!over) draw();
-        });
-      }
-    };
-    function fit(points, max = 16) {
-      if (!points.length) return;
-      const xs = points.map((p) => p[0]),
-        ys = points.map((p) => p[1]),
-        w = Math.max(...xs) - Math.min(...xs),
-        h = Math.max(...ys) - Math.min(...ys);
-      view.x = (Math.max(...xs) + Math.min(...xs)) / 2;
-      view.y = (Math.max(...ys) + Math.min(...ys)) / 2;
-      view.z = Math.min(
-        max,
-        Math.log2(
-          Math.min(
-            (box.clientWidth - 80) / 256 / (w || 1e-9),
-            (box.clientHeight - 80) / 256 / (h || 1e-9),
-          ),
-        ),
-      );
-      paint();
-    }
-    const whole = () => {
-      active = null;
-      mark();
-      fit([...spots, ...lines.flatMap((l) => l.pts)]);
-    };
-    let base = null,
-      over = false;
-    const lib = "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl";
-    const streets = () => `https://tiles.openfreemap.org/styles/${dark ? "fiord" : "bright"}`;
-    const start = () => {
-      if (over) return;
-      base = new maplibregl.Map({
-        container: tiles,
-        style: streets(),
-        interactive: false,
-        attributionControl: false,
-        fadeDuration: 0,
-      });
-      paint();
-    };
-    restyle = () => {
-      base?.setStyle(streets());
-      paint();
-    };
-    if (window.maplibregl) start();
-    else
-      document.head.append(
-        el("link", {
-          rel: "stylesheet",
-          crossOrigin: "anonymous",
-          integrity: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK",
-          href: lib + ".css",
-        }),
-        el("script", {
-          crossOrigin: "anonymous",
-          integrity: "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF",
-          src: lib + ".js",
-          onload: start,
-        }),
-      );
-    function draw() {
-      const W = box.clientWidth,
-        H = box.clientHeight,
-        S = 256 * 2 ** view.z;
-      const at = ([x, y]) => [(x - view.x) * S + W / 2, (y - view.y) * S + H / 2];
-      if (base) {
-        if (base.getContainer().clientWidth !== base.getCanvas().clientWidth) base.resize();
-        base.jumpTo({
-          center: [
-            view.x * 360 - 180,
-            (Math.atan(Math.sinh(Math.PI * (1 - 2 * view.y))) * 180) / Math.PI,
-          ],
-          zoom: view.z - 1,
-        });
-      }
-      const path = (l) =>
-        l.pts
-          .map(
-            (p, i) =>
-              (i ? "L" : "M") +
-              at(p)
-                .map((v) => v.toFixed(1))
-                .join(" "),
-          )
-          .join("");
-      // Pins closer than their size move apart; a thin line leads back to the spot.
-      const pos = spots.map(at),
-        put = pos.map((p) => [...p]);
-      for (let r = 0; r < 40; r++)
-        for (let i = 0; i < put.length; i++)
-          for (let j = i + 1; j < put.length; j++) {
-            let dx = put[j][0] - put[i][0],
-              dy = put[j][1] - put[i][1],
-              d = Math.hypot(dx, dy);
-            if (d >= 28) continue;
-            if (d < 0.5) {
-              dx = 1;
-              dy = 0.3;
-              d = 1;
-            }
-            const m = (28 - d) / 2 / d;
-            put[i][0] -= dx * m;
-            put[i][1] -= dy * m;
-            put[j][0] += dx * m;
-            put[j][1] += dy * m;
-          }
-      put.forEach((p) => {
-        if (p[0] > -20 && p[0] < W + 20 && p[1] > -20 && p[1] < H + 20) {
-          p[0] = Math.max(15, Math.min(W - 15, p[0]));
-          p[1] = Math.max(15, Math.min(H - 32, p[1]));
+          );
+          paint();
         }
-      });
-      svg.innerHTML =
-        lines
-          .map(
-            (l) =>
-              `<path d="${path(l)}" fill="none" stroke="${dark ? "#000" : "#fff"}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>`,
-          )
-          .join("") +
-        lines
-          .map(
-            (l) =>
-              `<path d="${path(l)}" fill="none" stroke="${l.c}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`,
-          )
-          .join("") +
-        put
-          .map((p, i) =>
-            Math.hypot(p[0] - pos[i][0], p[1] - pos[i][1]) < 5
-              ? ""
-              : `<path d="M${pos[i]}L${p}" stroke="${dark ? "#fff" : "#111"}" stroke-width="1.5"/><circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="3" fill="${dark ? "#fff" : "#111"}"/>`,
-          )
-          .join("");
-      [...pins.children].forEach((b, i) => {
-        b.style.left = put[i][0] + "px";
-        b.style.top = put[i][1] + "px";
-      });
-    }
-    function mark() {
-      [...pins.children].forEach((b, i) => b.classList.toggle("on", i === active));
-      list.querySelectorAll(".stop").forEach((li, i) => li.classList.toggle("on", i === active));
-    }
-    function focusOn(i, scroll) {
-      active = i;
-      mark();
-      [view.x, view.y] = spots[i];
-      view.z = 16;
-      paint();
-      if (scroll)
-        list.querySelectorAll(".stop")[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
-    stops.forEach((s, i) =>
-      pins.append(
-        el(
-          "button",
-          {
-            className: "pin" + (s.question ? " q" : ""),
-            ariaLabel: `Stop ${s.n}`,
-            onclick: () => focusOn(i, true),
-          },
-          String(s.n),
-        ),
-      ),
-    );
-    const zoom = (d, x = 0, y = 0) => {
-      const S = 256 * 2 ** view.z,
-        z = Math.max(2, Math.min(18, view.z + d)),
-        T = 256 * 2 ** z;
-      view.x += x / S - x / T;
-      view.y += y / S - y / T;
-      view.z = z;
-      paint();
-    };
-    box.append(
-      tiles,
-      svg,
-      pins,
-      el(
-        "div",
-        { className: "ctl" },
-        el("button", { ariaLabel: "Zoom in", onclick: () => zoom(1) }, "+"),
-        el("button", { ariaLabel: "Zoom out", onclick: () => zoom(-1) }, "−"),
-        el("button", { ariaLabel: "Whole day", title: "Whole day", onclick: whole }, "⤢"),
-      ),
-      el("span", { className: "cr" }, "© OpenFreeMap © OpenMapTiles © OpenStreetMap"),
-    );
-    // Mouse drags; on a touch screen one finger scrolls the page and two move the map.
-    const held = new Map();
-    box.onpointerdown = (e) => {
-      if (!e.target.closest("button")) {
-        held.set(e.pointerId, [e.clientX, e.clientY]);
-        box.setPointerCapture(e.pointerId);
-      }
-    };
-    box.onpointermove = (e) => {
-      const was = held.get(e.pointerId);
-      if (!was || (e.pointerType === "touch" && held.size < 2)) return;
-      const S = 256 * 2 ** view.z,
-        other = [...held].find(([id]) => id !== e.pointerId)?.[1];
-      view.x -= (e.clientX - was[0]) / S / held.size;
-      view.y -= (e.clientY - was[1]) / S / held.size;
-      if (other)
-        zoom(
-          Math.log2(
-            Math.hypot(e.clientX - other[0], e.clientY - other[1]) /
-              Math.max(1, Math.hypot(was[0] - other[0], was[1] - other[1])),
+        const whole = () => {
+          active = null;
+          mark();
+          fit([...spots, ...lines.flatMap((l) => l.pts)]);
+        };
+        let base = null;
+        const lib = "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl";
+        document.head.append(
+          el("link", {
+            rel: "stylesheet",
+            crossOrigin: "anonymous",
+            integrity: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK",
+            href: lib + ".css",
+          }),
+          el("script", {
+            crossOrigin: "anonymous",
+            integrity: "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF",
+            src: lib + ".js",
+            onload: () => {
+              base = new maplibregl.Map({
+                container: tiles,
+                style: `https://tiles.openfreemap.org/styles/${dark ? "fiord" : "bright"}`,
+                interactive: false,
+                attributionControl: false,
+                fadeDuration: 0,
+              });
+              paint();
+            },
+          }),
+        );
+        function draw() {
+          const W = box.clientWidth,
+            H = box.clientHeight,
+            S = 256 * 2 ** view.z;
+          const at = ([x, y]) => [(x - view.x) * S + W / 2, (y - view.y) * S + H / 2];
+          if (base) {
+            if (base.getContainer().clientWidth !== base.getCanvas().clientWidth) base.resize();
+            base.jumpTo({
+              center: [
+                view.x * 360 - 180,
+                (Math.atan(Math.sinh(Math.PI * (1 - 2 * view.y))) * 180) / Math.PI,
+              ],
+              zoom: view.z - 1,
+            });
+          }
+          const path = (l) =>
+            l.pts
+              .map(
+                (p, i) =>
+                  (i ? "L" : "M") +
+                  at(p)
+                    .map((v) => v.toFixed(1))
+                    .join(" "),
+              )
+              .join("");
+          // Pins closer than their size move apart; a thin line leads back to the spot.
+          const pos = spots.map(at),
+            put = pos.map((p) => [...p]);
+          for (let r = 0; r < 40; r++)
+            for (let i = 0; i < put.length; i++)
+              for (let j = i + 1; j < put.length; j++) {
+                let dx = put[j][0] - put[i][0],
+                  dy = put[j][1] - put[i][1],
+                  d = Math.hypot(dx, dy);
+                if (d >= 28) continue;
+                if (d < 0.5) {
+                  dx = 1;
+                  dy = 0.3;
+                  d = 1;
+                }
+                const m = (28 - d) / 2 / d;
+                put[i][0] -= dx * m;
+                put[i][1] -= dy * m;
+                put[j][0] += dx * m;
+                put[j][1] += dy * m;
+              }
+          put.forEach((p) => {
+            if (p[0] > -20 && p[0] < W + 20 && p[1] > -20 && p[1] < H + 20) {
+              p[0] = Math.max(15, Math.min(W - 15, p[0]));
+              p[1] = Math.max(15, Math.min(H - 32, p[1]));
+            }
+          });
+          svg.innerHTML =
+            lines
+              .map(
+                (l) =>
+                  `<path d="${path(l)}" fill="none" stroke="${dark ? "#000" : "#fff"}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>`,
+              )
+              .join("") +
+            lines
+              .map(
+                (l) =>
+                  `<path d="${path(l)}" fill="none" stroke="${l.c}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`,
+              )
+              .join("") +
+            put
+              .map((p, i) =>
+                Math.hypot(p[0] - pos[i][0], p[1] - pos[i][1]) < 5
+                  ? ""
+                  : `<path d="M${pos[i]}L${p}" stroke="${dark ? "#fff" : "#111"}" stroke-width="1.5"/><circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="3" fill="${dark ? "#fff" : "#111"}"/>`,
+              )
+              .join("");
+          [...pins.children].forEach((b, i) => {
+            b.style.left = put[i][0] + "px";
+            b.style.top = put[i][1] + "px";
+          });
+        }
+        function mark() {
+          [...pins.children].forEach((b, i) => b.classList.toggle("on", i === active));
+          list
+            .querySelectorAll(".stop")
+            .forEach((li, i) => li.classList.toggle("on", i === active));
+        }
+        function show(i, scroll) {
+          active = i;
+          mark();
+          [view.x, view.y] = spots[i];
+          view.z = 16;
+          paint();
+          if (scroll)
+            list
+              .querySelectorAll(".stop")
+              [i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        stops.forEach((s, i) =>
+          pins.append(
+            el(
+              "button",
+              {
+                className: "pin" + (s.question ? " q" : ""),
+                ariaLabel: `Stop ${s.n}`,
+                onclick: () => show(i, true),
+              },
+              String(s.n),
+            ),
           ),
         );
-      held.set(e.pointerId, [e.clientX, e.clientY]);
-      paint();
-    };
-    box.onpointerup = box.onpointercancel = (e) => held.delete(e.pointerId);
-    box.addEventListener(
-      "wheel",
-      (e) => {
-        if (!e.ctrlKey && !e.metaKey) return;
-        e.preventDefault();
-        const r = box.getBoundingClientRect();
-        zoom(-e.deltaY / 200, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
-      },
-      { passive: false },
-    );
+        const zoom = (d, x = 0, y = 0) => {
+          const S = 256 * 2 ** view.z,
+            z = Math.max(2, Math.min(18, view.z + d)),
+            T = 256 * 2 ** z;
+          view.x += x / S - x / T;
+          view.y += y / S - y / T;
+          view.z = z;
+          paint();
+        };
+        box.append(
+          tiles,
+          svg,
+          pins,
+          el(
+            "div",
+            { className: "ctl" },
+            el("button", { ariaLabel: "Zoom in", onclick: () => zoom(1) }, "+"),
+            el("button", { ariaLabel: "Zoom out", onclick: () => zoom(-1) }, "−"),
+            el("button", { ariaLabel: "Whole day", title: "Whole day", onclick: whole }, "⤢"),
+          ),
+          el("span", { className: "cr" }, "© OpenFreeMap © OpenMapTiles © OpenStreetMap"),
+        );
+        // Mouse drags; on a touch screen one finger scrolls the page and two move the map.
+        const held = new Map();
+        box.onpointerdown = (e) => {
+          if (!e.target.closest("button")) {
+            held.set(e.pointerId, [e.clientX, e.clientY]);
+            box.setPointerCapture(e.pointerId);
+          }
+        };
+        box.onpointermove = (e) => {
+          const was = held.get(e.pointerId);
+          if (!was || (e.pointerType === "touch" && held.size < 2)) return;
+          const S = 256 * 2 ** view.z,
+            other = [...held].find(([id]) => id !== e.pointerId)?.[1];
+          view.x -= (e.clientX - was[0]) / S / held.size;
+          view.y -= (e.clientY - was[1]) / S / held.size;
+          if (other)
+            zoom(
+              Math.log2(
+                Math.hypot(e.clientX - other[0], e.clientY - other[1]) /
+                  Math.max(1, Math.hypot(was[0] - other[0], was[1] - other[1])),
+              ),
+            );
+          held.set(e.pointerId, [e.clientX, e.clientY]);
+          paint();
+        };
+        box.onpointerup = box.onpointercancel = (e) => held.delete(e.pointerId);
+        box.addEventListener(
+          "wheel",
+          (e) => {
+            if (!e.ctrlKey && !e.metaKey) return;
+            e.preventDefault();
+            const r = box.getBoundingClientRect();
+            zoom(
+              -e.deltaY / 200,
+              e.clientX - r.left - r.width / 2,
+              e.clientY - r.top - r.height / 2,
+            );
+          },
+          { passive: false },
+        );
 
-    // ---- the day
-    function choices(into, key, options) {
-      const other = el("input", {
-        placeholder: "Type it here",
-        maxLength: 80,
-        hidden: true,
-        oninput: () => {
-          into[key] = other.value.trim();
-          refresh();
-        },
-      });
-      const chips = el("div", { className: "chips" });
-      const pick = (label, say) => {
-        const b = el(
-          "button",
-          {
-            type: "button",
-            ariaPressed: "false",
-            onclick: () => {
-              const off = b.ariaPressed === "true";
-              [...chips.children].forEach((c) => (c.ariaPressed = "false"));
-              b.ariaPressed = String(!off);
-              other.hidden = off || say !== null;
-              if (off) delete into[key];
-              else into[key] = say === null ? other.value.trim() : say;
-              if (!other.hidden) other.focus();
+        // ---- the day
+        // Some apps open no link from a card, so a tap also copies it; the message under it has them too.
+        function copy(text, b) {
+          const t = el("textarea", { value: text, style: "position:fixed;opacity:0" }),
+            label = b.textContent;
+          document.body.append(t);
+          t.select();
+          const ok = document.execCommand("copy");
+          t.remove();
+          b.textContent = ok ? "Link copied" : text;
+          if (ok) setTimeout(() => (b.textContent = label), 1600);
+        }
+        function choices(into, key, options) {
+          const other = el("input", {
+            placeholder: "Type it here",
+            maxLength: 80,
+            hidden: true,
+            oninput: () => {
+              into[key] = other.value.trim();
               refresh();
             },
-          },
-          label,
-        );
-        chips.append(b);
-      };
-      options.forEach((o) =>
-        typeof o === "string" ? pick(o, o) : pick(o.label, String(o.say ?? o.label)),
-      );
-      pick("Other…", null);
-      pick("Not sure", "not sure");
-      return [chips, other];
-    }
-    const pictures = (list) =>
-      el(
-        "div",
-        { className: "pics" },
-        ...list.slice(0, 3).map((src) =>
-          el(
-            "button",
-            {
-              type: "button",
-              ariaLabel: "See the whole photo",
-              onclick: (e) => {
-                const y = e.currentTarget.getBoundingClientRect().top,
-                  big = el(
-                    "button",
-                    { id: "big", type: "button", ariaLabel: "Close", onclick: () => big.remove() },
-                    el("img", { src, alt: "" }),
-                  );
-                if (innerHeight > 900)
-                  Object.assign(big.style, {
-                    bottom: "auto",
-                    height: "720px",
-                    top: Math.max(0, Math.min(innerHeight - 720, y - 280)) + "px",
-                  });
-                document.body.append(big);
-                big.focus();
-              },
-            },
-            el("img", { src, alt: "Photo taken here" }),
-          ),
-        ),
-      );
-    const near = (q) =>
-      (q.places || []).slice(0, 3).map((p) => ({ label: clean(p.name), say: p.id }));
-    function stopRow(s, i) {
-      const a = about[s.key] || {},
-        q = s.question,
-        mine = ask[s.key] || {};
-      const when = !s.from
-        ? `until ${clock(s.to)}`
-        : !s.to
-          ? `from ${clock(s.from)}`
-          : `${clock(s.from)}–${clock(s.to)} · ${long(span(s.from, s.to))}`;
-      const link = el(
-        "button",
-        { type: "button", onclick: () => tell({ type: "open", url: maps(s) }) },
-        "Google Maps",
-      );
-      const wrong = el("input", {
-        placeholder: "What was it really?",
-        maxLength: 80,
-        hidden: true,
-        oninput: () => {
-          fixes[s.key] = wrong.value.trim();
-          refresh();
-        },
-      });
-      const links = el(
-        "div",
-        { className: "links mut" },
-        when,
-        link,
-        q || R.saved
-          ? ""
-          : el(
+          });
+          const chips = el("div", { className: "chips" });
+          const pick = (label, say) => {
+            const b = el(
               "button",
               {
                 type: "button",
+                ariaPressed: "false",
                 onclick: () => {
-                  wrong.hidden = !wrong.hidden;
-                  if (wrong.hidden) {
-                    wrong.value = "";
-                    delete fixes[s.key];
-                    refresh();
-                  } else wrong.focus();
+                  const off = b.ariaPressed === "true";
+                  [...chips.children].forEach((c) => (c.ariaPressed = "false"));
+                  b.ariaPressed = String(!off);
+                  other.hidden = off || say !== null;
+                  if (off) delete into[key];
+                  else into[key] = say === null ? other.value.trim() : say;
+                  if (!other.hidden) other.focus();
+                  refresh();
                 },
               },
-              "Wrong?",
-            ),
-      );
-      const name = el(
-        "span",
-        { className: "name", onclick: () => focusOn(i) },
-        q ? mine.text || "Where were you?" : s.name === "?" ? "Unknown place" : clean(s.name),
-      );
-      const body = el(
-        "div",
-        {},
-        el("div", {}, name, a.guess && !q ? el("span", { className: "tag" }, "my guess") : ""),
-        links,
-        a.note ? el("div", { className: "mut" }, a.note) : "",
-        q && mine.photos?.length ? pictures(mine.photos) : "",
-        ...(q ? choices(said, s.key, mine.options || near(q)) : [wrong]),
-      );
-      body.className = q ? "card" : "body";
-      return el(
-        "li",
-        { className: "stop" + (q ? " q" : "") },
-        el(
-          "div",
-          { className: "rail" },
+              label,
+            );
+            chips.append(b);
+          };
+          options.forEach((o) =>
+            typeof o === "string" ? pick(o, o) : pick(o.label, String(o.say ?? o.label)),
+          );
+          pick("Other…", null);
+          pick("Not sure", "not sure");
+          return [chips, other];
+        }
+        const pictures = (list) =>
           el(
-            "button",
-            { className: "n", ariaLabel: `Show stop ${s.n} on the map`, onclick: () => focusOn(i) },
-            String(s.n),
-          ),
-          el("div", { className: "bar", style: `background:${next(s)}` }),
-        ),
-        body,
-      );
-    }
-    const next = (s) => {
-      const l = legs.find((l) => l.from === s.to);
-      return l ? mode(l.parts[0].mode)[1] : "transparent";
-    };
-    const WAYS = ["Bus", "Car", "Bike", "On foot"];
-    function legRows(l) {
-      const q = legAsk(l),
-        a = about[l.key] || {},
-        rows = l.parts.map((p) => {
+            "div",
+            { className: "pics" },
+            ...list.slice(0, 3).map((src) =>
+              el(
+                "button",
+                {
+                  type: "button",
+                  ariaLabel: "See the whole photo",
+                  onclick: (e) => {
+                    const y = e.currentTarget.getBoundingClientRect().top,
+                      big = el(
+                        "button",
+                        {
+                          id: "big",
+                          type: "button",
+                          ariaLabel: "Close",
+                          onclick: () => big.remove(),
+                        },
+                        el("img", { src, alt: "" }),
+                      );
+                    if (innerHeight > 900)
+                      Object.assign(big.style, {
+                        bottom: "auto",
+                        height: "720px",
+                        top: Math.max(0, Math.min(innerHeight - 720, y - 280)) + "px",
+                      });
+                    document.body.append(big);
+                    big.focus();
+                  },
+                },
+                el("img", { src, alt: "Photo taken here" }),
+              ),
+            ),
+          );
+        const near = (q) =>
+          (q.places || []).slice(0, 3).map((p) => ({ label: clean(p.name), say: p.id }));
+        function stopRow(s, i) {
+          const a = about[s.key] || {},
+            q = s.question,
+            mine = ask[s.key] || {};
+          const when = !s.from
+            ? `until ${clock(s.to)}`
+            : !s.to
+              ? `from ${clock(s.from)}`
+              : `${clock(s.from)}–${clock(s.to)} · ${long(span(s.from, s.to))}`;
+          const link = el(
+            "a",
+            {
+              href: maps(s),
+              target: "_blank",
+              rel: "noreferrer",
+              onclick: (e) => copy(maps(s), e.target),
+            },
+            "Google Maps",
+          );
+          const wrong = el("input", {
+            placeholder: "What was it really?",
+            maxLength: 80,
+            hidden: true,
+            oninput: () => {
+              fixes[s.key] = wrong.value.trim();
+              refresh();
+            },
+          });
+          const links = el(
+            "div",
+            { className: "links mut" },
+            when,
+            link,
+            q || R.saved
+              ? ""
+              : el(
+                  "button",
+                  {
+                    type: "button",
+                    onclick: () => {
+                      wrong.hidden = !wrong.hidden;
+                      if (wrong.hidden) {
+                        wrong.value = "";
+                        delete fixes[s.key];
+                        refresh();
+                      } else wrong.focus();
+                    },
+                  },
+                  "Wrong?",
+                ),
+          );
+          const name = el(
+            "span",
+            { className: "name", onclick: () => show(i) },
+            q ? mine.text || "Where were you?" : s.name === "?" ? "Unknown place" : clean(s.name),
+          );
           const body = el(
             "div",
-            { className: "body" },
-            `${mode(p.mode)[0]} · ${clock(p.from)}–${clock(p.to)} · ${long(span(p.from, p.to))} · ${dist(p.m)}`,
+            {},
+            el("div", {}, name, a.guess && !q ? el("span", { className: "tag" }, "my guess") : ""),
+            links,
+            a.note ? el("div", { className: "mut" }, a.note) : "",
+            q && mine.photos?.length ? pictures(mine.photos) : "",
+            ...(q ? choices(said, s.key, mine.options || near(q)) : [wrong]),
           );
-          if (!q && (l.guess || a.guess) && p.mode !== "walking") {
-            const key = l.parts.length > 1 ? `${l.key} (part from ${p.from})` : l.key;
-            const more = el(
-              "div",
-              { hidden: true, style: "color:var(--foreground)" },
-              ...choices(
-                fixes,
-                key,
-                WAYS.filter((w) => w !== mode(p.mode)[0]),
-              ),
-            );
-            body.append(
-              R.saved
-                ? ""
-                : el(
-                    "button",
-                    {
-                      type: "button",
-                      className: "tag",
-                      onclick: () => (more.hidden = !more.hidden),
-                    },
-                    "my guess, change?",
-                  ),
-              more,
-            );
-          }
+          body.className = q ? "card" : "body";
           return el(
             "li",
-            { className: "ride" },
+            { className: "stop" + (q ? " q" : "") },
             el(
               "div",
               { className: "rail" },
-              el("div", { className: "bar", style: `background:${mode(p.mode)[1]}` }),
+              el(
+                "button",
+                {
+                  className: "n",
+                  ariaLabel: `Show stop ${s.n} on the map`,
+                  onclick: () => show(i),
+                },
+                String(s.n),
+              ),
+              el("div", { className: "bar", style: `background:${next(s)}` }),
             ),
             body,
           );
+        }
+        const next = (s) => {
+          const l = legs.find((l) => l.from === s.to);
+          return l ? mode(l.parts[0].mode)[1] : "transparent";
+        };
+        const WAYS = ["Bus", "Car", "Bike", "On foot"];
+        function legRows(l) {
+          const q = legAsk(l),
+            a = about[l.key] || {},
+            rows = l.parts.map((p) => {
+              const body = el(
+                "div",
+                { className: "body" },
+                `${mode(p.mode)[0]} · ${clock(p.from)}–${clock(p.to)} · ${long(span(p.from, p.to))} · ${dist(p.m)}`,
+              );
+              if (!q && (l.guess || a.guess) && p.mode !== "walking") {
+                const key = l.parts.length > 1 ? `${l.key} (part from ${p.from})` : l.key;
+                const more = el(
+                  "div",
+                  { hidden: true, style: "color:var(--foreground)" },
+                  ...choices(
+                    fixes,
+                    key,
+                    WAYS.filter((w) => w !== mode(p.mode)[0]),
+                  ),
+                );
+                body.append(
+                  R.saved
+                    ? ""
+                    : el(
+                        "button",
+                        {
+                          type: "button",
+                          className: "tag",
+                          onclick: () => (more.hidden = !more.hidden),
+                        },
+                        "my guess, change?",
+                      ),
+                  more,
+                );
+              }
+              return el(
+                "li",
+                { className: "ride" },
+                el(
+                  "div",
+                  { className: "rail" },
+                  el("div", { className: "bar", style: `background:${mode(p.mode)[1]}` }),
+                ),
+                body,
+              );
+            });
+          if (q)
+            rows
+              .at(-1)
+              .lastChild.append(
+                el(
+                  "div",
+                  { className: "card", style: "color:var(--foreground);font-size:14px" },
+                  el("b", {}, ask[l.key]?.text || "How did you travel?"),
+                  ...choices(said, l.key, ask[l.key]?.options || WAYS),
+                ),
+              );
+          return rows;
+        }
+        const order = [
+          ...stops.map((s, i) => ({
+            t: i ? min(s.from || "00:00") + 0.5 : -1,
+            rows: () => [stopRow(s, i)],
+          })),
+          ...legs.map((l) => ({ t: min(l.from), rows: () => legRows(l) })),
+        ];
+        order.sort((a, b) => a.t - b.t).forEach((o) => list.append(...o.rows()));
+
+        // ---- answers: one message, times as the tools know them
+        const open = [
+          ...stops.filter((s) => s.question).map((s) => s.key),
+          ...legs.filter(legAsk).map((l) => l.key),
+        ];
+        const note = el("input", {
+          placeholder: "Anything wrong or missing?",
+          maxLength: 300,
+          oninput: () => refresh(),
         });
-      if (q)
-        rows
-          .at(-1)
-          .lastChild.append(
+        const go = el("button", { className: "go", type: "button", onclick: send }),
+          say = el("div", { id: "say", className: "mut", role: "status" });
+        const todo = el(
+          "div",
+          { className: "todo mut" },
+          "Questions",
+          ...stops
+            .filter((s) => s.question)
+            .map((s) =>
+              el(
+                "button",
+                {
+                  type: "button",
+                  className: "n",
+                  ariaLabel: `Go to question ${s.n}`,
+                  onclick: () => show(s.n - 1, true),
+                },
+                String(s.n),
+              ),
+            ),
+        );
+        const flat = (s) => s.replace(/[;\n]+/g, ",");
+        function message() {
+          const out = open.filter((k) => said[k]).map((k) => `${k} = ${flat(said[k])}`);
+          Object.entries(fixes).forEach(
+            ([k, v]) => v && out.push(`${k} is wrong, it was ${flat(v)}`),
+          );
+          const left = open.filter((k) => !said[k]);
+          if (left.length) out.push(`no answer: ${left.join(", ")}`);
+          if (note.value.trim()) out.push(`note: ${flat(note.value.trim())}`);
+          return `Location review ${M.day}: ${out.join("; ") || "all right"}`;
+        }
+        const limit = () => window.hermes?.maxLength || 500;
+        function refresh() {
+          const done = open.filter((k) => said[k]).length,
+            over = message().length - limit();
+          go.disabled = over > 0;
+          go.textContent =
+            open.length && done < open.length
+              ? `Send ${done} of ${open.length} answers`
+              : "Save this day";
+          if (open.length && !done && !note.value.trim() && !Object.values(fixes).some(Boolean))
+            go.disabled = true;
+          stops
+            .filter((s) => s.question)
+            .forEach(
+              (s, i) => (todo.querySelectorAll(".n")[i].ariaPressed = String(!!said[s.key])),
+            );
+          direct()
+            ? go.removeAttribute("data-hermes-send")
+            : go.setAttribute("data-hermes-send", message());
+          say.textContent = over > 0 ? `Too long by ${over} characters: shorten the note.` : "";
+        }
+        // Hermes on a computer gives the page hermes.send; other apps may only know the attribute.
+        const direct = () => typeof window.hermes?.send === "function";
+        addEventListener("load", () => R.saved || refresh());
+        async function send() {
+          const text = message(),
+            ack = direct() ? await window.hermes.send(text) : null;
+          if (ack && ack.ok === false) {
+            say.textContent =
+              ack.error === "throttled"
+                ? "Too fast, press again."
+                : "That did not reach Hermes. Press again, or type it in the chat.";
+            return;
+          }
+          go.disabled = true;
+          go.textContent = "Sent ✓";
+          say.textContent = ack
+            ? "Hermes is saving the day."
+            : `If Hermes does not answer, send this in the chat: ${text}`;
+        }
+        app.append(
+          el(
+            "div",
+            { className: "grid" },
             el(
               "div",
-              { className: "card", style: "color:var(--foreground);font-size:14px" },
-              el("b", {}, ask[l.key]?.text || "How did you travel?"),
-              ...choices(said, l.key, ask[l.key]?.options || WAYS),
+              { className: "side" },
+              box,
+              R.saved
+                ? ""
+                : el("div", { className: "send" }, open.length ? todo : "", note, go, say),
             ),
-          );
-      return rows;
-    }
-    const order = [
-      ...stops.map((s, i) => ({
-        t: i ? min(s.from || "00:00") + 0.5 : -1,
-        rows: () => [stopRow(s, i)],
-      })),
-      ...legs.map((l) => ({ t: min(l.from), rows: () => legRows(l) })),
-    ];
-    order.sort((a, b) => a.t - b.t).forEach((o) => list.append(...o.rows()));
-
-    // ---- answers: one message, times as the tools know them
-    const open = [
-      ...stops.filter((s) => s.question).map((s) => s.key),
-      ...legs.filter(legAsk).map((l) => l.key),
-    ];
-    const note = el("input", {
-      placeholder: "Anything wrong or missing?",
-      maxLength: 2000,
-      oninput: () => refresh(),
-    });
-    const go = el("button", { className: "go", type: "button", onclick: send }),
-      say = el("div", { id: "say", className: "mut", role: "status" });
-    const todo = el(
-      "div",
-      { className: "todo mut" },
-      "Questions",
-      ...stops
-        .filter((s) => s.question)
-        .map((s) =>
-          el(
-            "button",
-            {
-              type: "button",
-              className: "n",
-              ariaLabel: `Go to question ${s.n}`,
-              onclick: () => {
-                focusOn(s.n - 1, true);
-                // On a narrow screen the chat scrolls, not the page.
-                const row = list.querySelectorAll(".stop")[s.n - 1];
-                if (innerWidth < 680) tell({ type: "show", y: row.getBoundingClientRect().top });
-              },
-            },
-            String(s.n),
+            list,
           ),
-        ),
-    );
-    const flat = (s) => s.replace(/[;\n]+/g, ",");
-    function message() {
-      const out = open.filter((k) => said[k]).map((k) => `${k} = ${flat(said[k])}`);
-      Object.entries(fixes).forEach(([k, v]) => v && out.push(`${k} is wrong, it was ${flat(v)}`));
-      const left = open.filter((k) => !said[k]);
-      if (left.length) out.push(`no answer: ${left.join(", ")}`);
-      if (note.value.trim()) out.push(`note: ${flat(note.value.trim())}`);
-      return `Location review ${M.day}: ${out.join("; ") || "all right"}`;
-    }
-    function refresh() {
-      const done = open.filter((k) => said[k]).length,
-        over = message().length - 4000;
-      go.disabled = over > 0;
-      go.textContent =
-        open.length && done < open.length
-          ? `Send ${done} of ${open.length} answers`
-          : "Save this day";
-      if (open.length && !done && !note.value.trim() && !Object.values(fixes).some(Boolean))
-        go.disabled = true;
-      stops
-        .filter((s) => s.question)
-        .forEach((s, i) => (todo.querySelectorAll(".n")[i].ariaPressed = String(!!said[s.key])));
-      say.textContent = over > 0 ? `Too long by ${over} characters: shorten the note.` : "";
-    }
-    function send() {
-      go.disabled = true;
-      go.textContent = "Sending…";
-      tell({ type: "send", text: message() });
-    }
-    sent = (ok) => {
-      if (ok) {
-        go.textContent = "Sent ✓";
-        say.textContent = "Hermes is saving the day.";
-        return;
-      }
-      refresh();
-      go.disabled = false;
-      say.textContent = "That did not reach Hermes. Open its chat and press again.";
-    };
-    app.append(
-      el(
-        "div",
-        { className: "grid" },
-        el(
-          "div",
-          { className: "side" },
-          box,
-          R.saved ? "" : el("div", { className: "send" }, open.length ? todo : "", note, go, say),
-        ),
-        list,
-      ),
-    );
-    if (!R.saved) refresh();
-    whole();
-    let width = 0;
-    const sizes = new ResizeObserver(() => {
-      if (box.clientWidth !== width) {
-        width = box.clientWidth;
-        active === null ? whole() : paint();
-      }
-    });
-    sizes.observe(box);
-    stop = () => {
-      over = true;
-      sizes.disconnect();
-      base?.remove();
-      base = null;
-    };
-  }
-  addEventListener("message", ({ source, data }) => {
-    if (source !== parent) return;
-    if (data.type === "day") {
-      wear(data.theme);
-      show(data.map, data.review);
-    }
-    if (data.type === "theme") wear(data.theme);
-    if (data.type === "sent") sent(data.ok);
-  });
-  // On a narrow screen the chat scrolls; beside the map, a long list scrolls in the card.
-  new ResizeObserver(() =>
-    tell({ type: "height", height: app.scrollHeight, limit: innerWidth < 680 ? 0 : 1200 }),
-  ).observe(app);
-  tell({ type: "ready" });
-</script>
+        );
+        if (!R.saved) refresh();
+        whole();
+        let width = 0;
+        new ResizeObserver(() => {
+          if (box.clientWidth !== width) {
+            width = box.clientWidth;
+            active === null ? whole() : paint();
+          }
+        }).observe(box);
+      })();
+    </script>
+  </body>
+</html>

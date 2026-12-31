@@ -182,39 +182,31 @@ the `hermes-private-installs` policy (`app/networkpolicy.yaml`).
 
 ### The day review
 
-`day-review` shows one day of Dawarich as a card in the Hermes desktop app and Webapp: the map with its
-routes, the stops and rides, at most three questions, and one button that sends the answers as a
-message. Hermes calls `day_review` with its guesses and questions; the plugin reads the day itself
-and writes nothing in Dawarich. Hermes saves the day with its usual tools.
+`day-review` shows one day of Dawarich as a card in the chat: the map with its routes, the stops and
+rides, at most three questions, and one button that sends the answers as a message. Hermes calls
+`day_review` with its guesses and questions; the plugin reads the day itself and writes nothing in
+Dawarich. Hermes saves the day with its usual tools.
 
 ```mermaid
 sequenceDiagram
     participant H as Hermes
-    participant P as day-review (server)
+    participant P as day-review
     participant D as dawarich-ops
-    participant A as Hermes app
+    participant A as Any Hermes app
     H->>P: day_review(day, guesses, questions)
     P->>D: day_plan, photo_show
-    P-->>H: open questions and the card's line
-    H->>A: message with the card's line
-    A->>P: page and card, behind the app's sign-in
+    P->>P: write the card as an HTML file in the chat's folder
+    P-->>H: open questions and the card's lines
+    H->>A: message with the card's lines
     A->>H: "Location review DATE: ..." when you tap the button
     H->>D: saves the day
-    H->>P: day_review(day, saved)
-    P-->>A: the card turns to saved
 ```
 
-- **Where data goes.** Cards, with any photo in them, stay in `plugin-data/day-review/` on the data
-  volume. The app loads the map from OpenFreeMap and its library from unpkg, so OpenFreeMap sees which
-  area is looked at, never the stops or routes.
-- **In the browser**, phone included: the Webapp gets its part from the pod. Switch it on once per
-  browser: Hermes Market, Installed, Day review, the Desktop switch. The files are mounted one by one,
-  because Hermes refuses a part that is a link, which a whole ConfigMap mount makes it.
-- **In the desktop app**, install that part once from Git, Desktop only:
-  `h-wb/home-ops/kubernetes/apps/main/llm/hermes/app/plugins/day-review`, then switch it on. The page
-  itself comes from the pod, so only a change to `desktop/plugin.js` needs an update there.
-- **Elsewhere.** An app without that part shows only the card's line of text. Paseo sessions do not have
-  the tool: the Location chat there draws its own card ([Routines](#routines-in-the-bot-chat)).
+- **Nothing to install.** The card is a file shown with Hermes's own `::preview`, so the phone,
+  desktop and browser apps need no plugin of their own.
+- **Where data goes.** The files, with any photo in them, stay in the sandbox. The card loads its map
+  from OpenFreeMap and its library from unpkg, so OpenFreeMap sees which area is looked at, never the
+  stops or routes.
 
 ### Empty volume
 

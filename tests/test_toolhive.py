@@ -814,19 +814,12 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for name in folders:
             with self.subTest(name):
                 mount = values["persistence"][f"plugin-{name}"]
+                self.assertEqual({"main": {"hermes": [{"path": f"/data/hermes/plugins/{name}", "readOnly": True}]}},
+                                 mount["advancedMounts"])
                 config_map = next(d for d in self.docs if d["kind"] == "ConfigMap"
                                   and d["metadata"]["name"] == mount["name"])
                 data = config_map["data"]
-                folder = f"/data/hermes/plugins/{name}"
-                self.assertEqual({"main"}, set(mount["advancedMounts"]))
-                self.assertEqual({"hermes"}, set(mount["advancedMounts"]["main"]))
-                mounts = mount["advancedMounts"]["main"]["hermes"]
-                self.assertTrue(all(m["readOnly"] for m in mounts))
-                paths = {key: key for key in data}
-                if (plugins / name / "desktop").exists():  # Hermes serves no app part that is a link
-                    paths = {m["subPath"]: m["path"].removeprefix(f"{folder}/") for m in mounts}
-                else:
-                    self.assertEqual([folder], [m["path"] for m in mounts])
+                paths = {i["key"]: i["path"] for i in mount.get("items", [])} or {key: key for key in data}
                 files = {str(f.relative_to(plugins / name)): f.read_text()
                          for f in (plugins / name).rglob("*") if f.is_file() and "__pycache__" not in f.parts}
                 self.assertEqual(files, {paths[key]: text for key, text in data.items()})
