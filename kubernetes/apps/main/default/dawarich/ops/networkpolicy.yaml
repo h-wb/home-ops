@@ -1,5 +1,5 @@
 ---
-# The shared gateway is admitted while Dawarich Ops is in its temporary catalogue.
+# Only the private gateways and the Prefect worker.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -22,12 +22,6 @@ spec:
               - key: app.kubernetes.io/instance
                 operator: In
                 values: [mcp, assistant]
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: llm-shared
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: mcp
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: automation

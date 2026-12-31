@@ -21,8 +21,6 @@ spec:
       namespace: llm
     - name: n8n
       namespace: automation
-    - name: dawarich-ops
-      namespace: default
     - name: neko
       namespace: default
     - name: opentodo

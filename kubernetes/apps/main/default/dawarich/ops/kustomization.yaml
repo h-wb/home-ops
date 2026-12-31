@@ -7,4 +7,3 @@ resources:
   - ./source.yaml
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
-  - ./paseo-secret.yaml

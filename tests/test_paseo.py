@@ -237,10 +237,11 @@ class PaseoRendering(unittest.TestCase):
             if doc.get("kind") in ("RoleBinding", "ClusterRoleBinding"):
                 self.assertFalse(any(subject.get("name") == "paseo" for subject in doc.get("subjects", [])))
         self.assertEqual({"automation/miroir/app": ["postgres-miroir-app", "prefect-secret", "miroir-operator"],
-                          "downloads/sento/app": ["sento-secret"],
-                          "default/dawarich/ops": ["dawarich-ops-secret"]},
-                         self.secrets_granted_to("paseo", ("automation/miroir/app", "downloads/sento/app",
-                                                            "default/dawarich/ops")))
+                          "downloads/sento/app": ["sento-secret"]},
+                         self.secrets_granted_to("paseo", ("automation/miroir/app", "downloads/sento/app")))
+        # Location history stays out of the general workshop.
+        self.assertNotIn("RoleBinding", [doc["kind"] for doc in self.documents(
+            self.run_tool("kustomize", "build", "kubernetes/apps/main/default/dawarich/ops"))])
 
     def secrets_granted_to(self, account, apps):
         granted = {}

@@ -106,16 +106,6 @@ spec:
     - to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: default
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: dawarich-ops
-      ports:
-        - port: 3100
-          protocol: TCP
-    - to:
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: llm
           podSelector:
             matchLabels:
