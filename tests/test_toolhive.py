@@ -752,7 +752,7 @@ class HermesIsPrivateOnly(unittest.TestCase):
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
         main = values["controllers"]["main"]
         # Never in an environment, and OpenSSH reads ~/.ssh from the passwd home (/opt/data).
-        for container in [*main["containers"].values(), *main["initContainers"].values()]:
+        for container in main["containers"].values():
             self.assertNotIn("hermes-sandbox-ssh", {source.get("secretRef", {}).get("name")
                                                     for source in container.get("envFrom", [])})
         mount = values["persistence"]["sandbox-ssh"]
@@ -782,8 +782,8 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse({"skills", "delegation", "cronjob"} & off)
         # Nobody answers a scheduled run, so it must not be able to approve itself.
         self.assertEqual({"mode": "manual", "cron_mode": "deny"}, config["approvals"])
-        self.assertEqual({"external_dirs": ["/opt/shared-skills"],
-                          "write_approval": False, "index_desc_limit": 1024}, config["skills"])
+        # The other skill settings live in Hermes's own config; here they would lock it.
+        self.assertEqual({"write_approval": False}, config["skills"])
         self.assertEqual(1, config["delegation"]["max_spawn_depth"])
         # Schedules and "today" are on the user's clock, and a routine's message can be answered.
         self.assertEqual("America/Toronto", config["timezone"])
@@ -794,22 +794,9 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertFalse((app / "SOUL.md").exists())
         self.assertFalse((app / "routines").exists())
         self.assertFalse({"routine-skills", "soul", "routines"} & set(values["persistence"]))
-        # The init script and moment gate reach the init container only, read-only.
-        self.assertEqual({"main": {"init": [{"path": "/opt/hermes-init", "readOnly": True}]}},
-                         values["persistence"]["init"]["advancedMounts"])
-        main = values["controllers"]["main"]
-        init = main["initContainers"]["init"]
-        self.assertEqual(["/bin/sh", "/opt/hermes-init/init.sh"], init["command"])
-        self.assertEqual(main["containers"]["hermes"]["image"], init["image"])
-        self.assertEqual(10000, init["securityContext"]["runAsUser"])
-        self.assertFalse(init["securityContext"]["allowPrivilegeEscalation"])
-        data = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-init")["data"]
-        self.assertEqual({"init.sh", "moment-gate.py"}, set(data))
-        self.assertNotIn("${", data["init.sh"])  # Flux would substitute it
-        for hermes_owns in ("cron create", "cron remove", "$HERMES_HOME/SOUL.md", "skills/routines"):
-            self.assertNotIn(hermes_owns, data["init.sh"])
-        self.assertIn('cp /opt/hermes-init/moment-gate.py "$HERMES_HOME/scripts/"',
-                      data["init.sh"])
+        # Nothing runs before Hermes or writes to its volume for it.
+        self.assertNotIn("initContainers", values["controllers"]["main"])
+        self.assertEqual({"hermes", "logs"}, set(values["persistence"]["data"]["advancedMounts"]["main"]))
 
     def test_git_plugins_are_mounted_read_only_and_enabled(self):
         folders = {p.name for p in (ROOT / "kubernetes/apps/main/llm/hermes/app/plugins").iterdir()}
@@ -818,7 +805,6 @@ class HermesIsPrivateOnly(unittest.TestCase):
         for name in folders:
             with self.subTest(name):
                 mount = values["persistence"][f"plugin-{name}"]
-                # Not in init: on an empty volume the kubelet would create plugins/ as root.
                 self.assertEqual({"main": {"hermes": [{"path": f"/data/hermes/plugins/{name}", "readOnly": True}]}},
                                  mount["advancedMounts"])
                 data = next(d for d in self.docs if d["kind"] == "ConfigMap"
@@ -831,7 +817,6 @@ class HermesIsPrivateOnly(unittest.TestCase):
 
     def test_shared_skills_are_pinned_and_mounted_read_only(self):
         names = {"board", "handbook", "tool-gateway"}
-        self.assertEqual(["/opt/shared-skills"], self.docs_config()["skills"]["external_dirs"])
         values = next(d for d in self.docs if d["kind"] == "HelmRelease")["spec"]["values"]
         mount = values["persistence"]["shared-skills"]
         self.assertEqual("configMap", mount["type"])
@@ -889,8 +874,14 @@ class HermesIsPrivateOnly(unittest.TestCase):
         self.assertNotIn("matches", rules[0])
         self.assertEqual([{"path": {"type": "Exact", "value": "/webhooks/moment"}}], rules[1]["matches"])
         # Woken by the route through Hermes's own moment job, which delivers to the Bot Chat.
-        init = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "hermes-init")
-        self.assertIn("moment-gate.py", init["data"])
+        # The gate is one read-only file: the routines' own scripts sit beside it on the volume.
+        mount = values["persistence"]["moment-gate"]
+        self.assertEqual({"main": {"hermes": [{"path": f"/data/hermes/scripts/{route['script']}",
+                                              "subPath": route["script"], "readOnly": True}]}},
+                         mount["advancedMounts"])
+        gate = next(d for d in self.docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == mount["name"])
+        self.assertEqual({route["script"]}, set(gate["data"]))
+        self.assertNotIn("${", gate["data"][route["script"]])  # Flux would substitute it
 
     def test_the_gate_cools_each_kind_and_limits_the_daily_budget(self):
         script = ROOT / "kubernetes/apps/main/llm/hermes/app/scripts/moment-gate.py"

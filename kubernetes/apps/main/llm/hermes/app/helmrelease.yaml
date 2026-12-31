@@ -42,39 +42,16 @@ spec:
           labels:
             assistant.scope: private
             ingress.home.arpa/envoy-internal: allow
-        # Sets up what Hermes cannot read from the managed config (init.sh). As the image's own
-        # user, which s6 drops to below.
-        initContainers:
-          init:
-            image: &image
+        containers:
+          hermes:
+            image:
               repository: docker.io/nousresearch/hermes-agent
               tag: v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
-            command: ["/bin/sh", "/opt/hermes-init/init.sh"]
+            args: ["gateway", "run"]
             env:
               HERMES_HOME: &home /data/hermes
               HOME: *home
-              TZ: &tz America/New_York
-            securityContext:
-              runAsNonRoot: true
-              runAsUser: 10000
-              runAsGroup: 10000
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop: ["ALL"]
-            resources:
-              requests:
-                cpu: 10m
-                memory: 128Mi
-              limits:
-                memory: 2Gi
-        containers:
-          hermes:
-            image: *image
-            args: ["gateway", "run"]
-            env:
-              HERMES_HOME: *home
-              HOME: *home
-              TZ: *tz
+              TZ: America/New_York
               # Fail fast: the NetworkPolicy silently drops internet traffic, so Hermes's update
               # and model-catalog checks each waited out a TCP timeout (about 20 s per new
               # session). A closed local port refuses at once; in-cluster names bypass it.
@@ -82,7 +59,7 @@ spec:
               HTTP_PROXY: http://127.0.0.1:9
               https_proxy: http://127.0.0.1:9
               http_proxy: http://127.0.0.1:9
-              # github.com: plugin installs and updates (init.sh, the apps); mobile-push-relay: the
+              # github.com: plugin installs and updates; mobile-push-relay: the
               # official app's push relay. Both in networkpolicy.yaml.
               NO_PROXY: &no-proxy .svc.cluster.local,.svc,localhost,127.0.0.1,idm.${SECRET_DOMAIN},github.com,mobile-push-relay.nousresearch.com
               no_proxy: *no-proxy
@@ -198,8 +175,7 @@ spec:
         globalMounts:
           - path: /opt/shared-skills
             readOnly: true
-      # Plugins kept in git (plugins/). Not in the init container: an empty volume needs it to
-      # create the plugins folder first.
+      # Plugins kept in git (plugins/).
       plugin-firecrawl-rest:
         type: configMap
         name: hermes-plugin-firecrawl-rest
@@ -216,14 +192,15 @@ spec:
             hermes:
               - path: /data/hermes/plugins/litellm-stt
                 readOnly: true
-      # The init script and the scripts it refreshes.
-      init:
+      # The wake-up route's gate. The file only: routine scripts share the folder, on the volume.
+      moment-gate:
         type: configMap
-        name: hermes-init
+        name: hermes-moment-gate
         advancedMounts:
           main:
-            init:
-              - path: /opt/hermes-init
+            hermes:
+              - path: /data/hermes/scripts/moment-gate.py
+                subPath: moment-gate.py
                 readOnly: true
       # The sandbox's SSH client key and pinned host key, in the hermes user's passwd home:
       # OpenSSH finds ~/.ssh there, not in $HOME. Root-owned, so ssh accepts the 0440 key.
@@ -256,8 +233,6 @@ spec:
         existingClaim: hermes
         advancedMounts:
           main:
-            init:
-              - path: /data
             hermes:
               - path: /data
             logs:

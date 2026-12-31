@@ -8,7 +8,7 @@
 #
 # Outbound: web search/extraction go to the in-cluster SearXNG and self-hosted Firecrawl (the
 # `web` section below, env in helmrelease.yaml); the pod reaches no other internet but GitHub, for
-# plugin installs (init.sh). The
+# plugin installs and updates. The
 # `playwright` MCP browser is the only tool that reaches the public web directly, and it asks
 # before every call that can send something to a site.
 model:
@@ -106,7 +106,7 @@ platforms:
           # Home Assistant cannot sign a body: the secret is a header (X-Gitlab-Token),
           # sent over the tailnet and the internal gateway only.
           signature: gitlab
-          # Per kind a cooldown, and the daily budget shared with the reminders; it also
+          # Per kind a cooldown, and a daily budget; it also
           # keeps only the known detail fields.
           script: moment-gate.py
           prompt: "Moment: {kind} at {time}. Details: {details}"
@@ -172,15 +172,12 @@ agent:
 # for all profiles. The cronjob tool is on, and scheduled commands that require
 # terminal approval are still denied (cron_mode).
 skills:
-  external_dirs:
-    - /opt/shared-skills
+  # workaround: NousResearch/hermes-agent#90040
+  # external_dirs and index_desc_limit are set in Hermes's own config (README, Empty volume):
+  # here they have no effect, and block `hermes config set`.
   write_approval: false
-  # How much of each skill's description the model sees in the skill index. The
-  # default, 60 characters, cuts off the part that says when to use a skill.
-  index_desc_limit: 1024
 # Hermes owns its plugins, on its data volume: the apps install and update theirs over the
-# dashboard, init.sh seeds Memini and the Hermes app connector on an empty volume. An update
-# only applies when you tap it. Memory plugins need no entry.
+# dashboard. An update only applies when you tap it. Memory plugins need no entry.
 plugins:
   auto_apply: false
   enabled:

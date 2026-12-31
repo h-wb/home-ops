@@ -95,7 +95,7 @@ spec:
         - port: 2222
           protocol: TCP
 ---
-# GitHub for plugin installs and updates (init.sh, the apps through the dashboard), and the official
+# GitHub for plugin installs and updates (the apps through the dashboard, or by hand), and the official
 # Hermes app's push relay, which the app names when it pairs (plugin-data/hermes-mobile-push). The
 # proxy (helmrelease.yaml) exempts both. The agent cannot install plugins itself (the catalog toolset is off).
 apiVersion: cilium.io/v2
