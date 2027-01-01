@@ -56,6 +56,7 @@ also open a chat into it through an exec bridge (`hermes/app/rbac.yaml`, the
 flowchart LR
     A["Assistant<br/>Hermes"]:::private
     L["Model gateway<br/>LiteLLM"]:::shared
+    PK["Speech to text<br/>Parakeet"]:::shared
     MI["Mistral"]:::outside
     OG["OpenCode Go<br/>zero retention"]:::outside
     T["Assistant's tool gateway<br/>every tool, real names"]:::private
@@ -65,7 +66,8 @@ flowchart LR
     GW["General workshop<br/>Paseo"]:::general
     PW["Private workshop<br/>Paseo"]:::private
     A -->|"own key: trusted models only"| L
-    L --> MI
+    L -->|"voice notes"| PK
+    L -.->|"way back for voice"| MI
     L -->|"x-opencode-session"| OG
     A -->|"no key; writes ask first"| T
     A -->|"own client key, by plugin"| M

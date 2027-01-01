@@ -31,7 +31,7 @@ class LiteLLM(TranscriptionProvider):
         hints = {k: v for k, v in {"language": language, "prompt": prompt}.items() if v}
         try:
             key = self.services.secrets.get("LITELLM_API_KEY")
-            client = OpenAI(base_url=self.setting("api"), api_key=key, timeout=60, max_retries=1)
+            client = OpenAI(base_url=self.setting("api"), api_key=key, timeout=180, max_retries=1)
             with client, open(file_path, "rb") as audio:
                 reply = client.audio.transcriptions.create(
                     file=audio, model=model or self.default_model(), response_format="json", **hints

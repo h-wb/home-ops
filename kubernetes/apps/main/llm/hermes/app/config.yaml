@@ -1,7 +1,7 @@
 # Private tier: every model call goes through LiteLLM, whose key for this tier lists trusted
 # models only (virtualkey.yaml). Text is DeepSeek V4.1 Flash on OpenCode Go (zero retention); if
-# it fails or refuses, GLM 5.3 and then Kimi K3.1 Pro take over. Images are Kimi K3.1 Pro, voice is Voxtral on
-# Mistral's API.
+# it fails or refuses, GLM 5.3 and then Kimi K3.1 Pro take over. Images are Kimi K3.1 Pro, voice is
+# Parakeet in-cluster.
 # Mounted read-only at /etc/hermes (Hermes managed scope), so it wins over anything the agent
 # writes to $HERMES_HOME. The doubled dollar is Flux's escape; Hermes expands the reference from
 # the pod env (the tier's LiteLLM virtual key).
