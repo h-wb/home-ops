@@ -30,8 +30,8 @@ Use general and private as data scopes, as in
 [the handbook's one rule](https://github.com/h-wb/handbook#the-one-rule). General includes
 operational secrets and code; private includes personal notes, location, health and memory.
 Private data only reaches models trusted with it, today OpenCode Go's zero-retention models
-(GLM, Kimi, DeepSeek, Qwen, MiniMax), Voxtral on Mistral's API for voice notes, and local
-inference; Claude and ChatGPT work on general data only. Moving a model from
+(GLM, Kimi, DeepSeek, Qwen, MiniMax), Voxtral on Mistral's API, and local inference (voice
+notes, embeddings); Claude and ChatGPT work on general data only. Moving a model from
 one list to the other is one change, to the model lists on the keys. An alert fires when
 OpenCode stops marking a Go model on a private key as zero retention.
 
@@ -214,12 +214,12 @@ for your yes (`/skills pending`), and makes the schedule. Nothing here changes.
 
 Agents use the Service, `http://litellm.llm.svc.cluster.local:4000`, like every other in-cluster client.
 
-| Client      | Route                    | Provider credentials                                                                                                             |
-| ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code | Root URL, `anthropic/*`  | Claude Code owns its subscription login; LiteLLM forwards it. `ANTHROPIC_CUSTOM_HEADERS` carries the LiteLLM key                 |
-| OpenCode    | `/v1`, explicit aliases  | LiteLLM owns everything: the shared `chatgpt/*` login and OpenCode Go (GLM, Kimi, DeepSeek). The pods hold no provider key       |
-| Codex       | `/v1`, `gpt-*`/`codex-*` | Codex owns its subscription sign-in, LiteLLM forwards it; requests without one ride the shared `chatgpt/*` login                 |
-| Hermes      | In-cluster `/v1`         | Private only, its own key: OpenCode Go's zero-retention models and Voxtral. LiteLLM forwards its `x-opencode-session` to Go only |
+| Client      | Route                    | Provider credentials                                                                                                                                             |
+| ----------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code | Root URL, `anthropic/*`  | Claude Code owns its subscription login; LiteLLM forwards it. `ANTHROPIC_CUSTOM_HEADERS` carries the LiteLLM key                                                 |
+| OpenCode    | `/v1`, explicit aliases  | LiteLLM owns everything: the shared `chatgpt/*` login and OpenCode Go (GLM, Kimi, DeepSeek). The pods hold no provider key                                       |
+| Codex       | `/v1`, `gpt-*`/`codex-*` | Codex owns its subscription sign-in, LiteLLM forwards it; requests without one ride the shared `chatgpt/*` login                                                 |
+| Hermes      | In-cluster `/v1`         | Private only, its own key: OpenCode Go's zero-retention models, in-cluster Parakeet for voice, and Voxtral. LiteLLM forwards its `x-opencode-session` to Go only |
 
 Claude's URL and header are injected into general's containers. Keep
 `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` unset. The gateway

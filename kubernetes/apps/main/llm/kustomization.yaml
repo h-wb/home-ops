@@ -8,6 +8,7 @@ components:
 resources:
   - ./litellm-operator/ks.yaml
   - ./embed/ks.yaml
+  - ./parakeet/ks.yaml
   - ./litellm/ks.yaml
   - ./memini/ks.yaml
   - ./toolhive/ks.yaml

@@ -2,7 +2,8 @@
 # The model allowlist lives here, not in the pod: trusted models only. From OpenCode Go
 # only models it marks zero retention and no training (the `zdr` and `training` fields of
 # https://opencode.ai/inference/go/v1/models); never its GPT, Claude, Grok or Gemini
-# models, which keep data 30 to 55 days. Voxtral on Mistral's API for voice notes.
+# models, which keep data 30 to 55 days. Voice notes stay in-cluster on
+# Parakeet; Voxtral on Mistral's API is the way back.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMVirtualKey
 metadata:
@@ -17,4 +18,5 @@ spec:
     - opencode-go/deepseek-v4.1-flash
     - opencode-go/glm-5.3
     - opencode-go/kimi-k3.1-pro
+    - parakeet
     - mistral/voxtral-mini-latest
