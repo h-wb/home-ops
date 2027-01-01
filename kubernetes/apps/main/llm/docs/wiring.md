@@ -67,7 +67,7 @@ flowchart LR
     PW["Private workshop<br/>Paseo"]:::private
     A -->|"own key: trusted models only"| L
     L -->|"voice notes"| PK
-    L -.->|"way back for voice"| MI
+    L -->|"way back for voice"| MI
     L -->|"x-opencode-session"| OG
     A -->|"no key; writes ask first"| T
     A -->|"own client key, by plugin"| M
