@@ -1,0 +1,15 @@
+---
+# Voice notes, transcribed in-cluster (llm/parakeet): the audio never leaves home.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: parakeet
+spec:
+  modelName: parakeet
+  proxyRef: litellm
+  params:
+    model: openai/parakeet-tdt-0.6b-v3
+    apiBase: http://parakeet.llm.svc.cluster.local:5092/v1
+    apiKey: none
+  info:
+    mode: audio_transcription

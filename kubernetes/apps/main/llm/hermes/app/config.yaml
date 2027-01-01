@@ -32,7 +32,7 @@ providers:
     # Hermes v1.1.1 then drops the header above and Go answers 400.
     extra_headers:
       x-opencode-session: hermes-oneshot
-# Voxtral on Mistral's API behind LiteLLM, by our litellm-stt plugin. Voice is English.
+# Parakeet in-cluster (llm/parakeet) behind LiteLLM, by our litellm-stt plugin. Voice is English.
 stt:
   enabled: true
   provider: litellm
@@ -40,7 +40,7 @@ stt:
   echo_transcripts: true
   litellm:
     api: http://litellm.llm.svc.cluster.local:4000/v1
-    model: mistral/voxtral-mini-latest
+    model: parakeet
 # Background jobs on the same plan and model. Not GLM 5.3 Flash: its streams end early on Go.
 auxiliary:
   compression:

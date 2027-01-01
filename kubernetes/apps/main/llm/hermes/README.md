@@ -33,7 +33,7 @@ The [assistant](https://github.com/h-wb/handbook/blob/main/Systems/Assistant.md)
 Every model call goes through LiteLLM with the `hermes-private` key, which lists trusted
 models only (`app/virtualkey.yaml`). Text is DeepSeek V4.1 Flash on OpenCode Go, a subscription:
 chats, routines and the background jobs (compression, session search, approvals). Images
-are Kimi K3.1 Pro on Go, voice is Voxtral on Mistral's API ([Voice and images](#voice-and-images)).
+are Kimi K3.1 Pro on Go, voice is Parakeet in-cluster ([Voice and images](#voice-and-images)).
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ flowchart LR
   LL -->|opencode-go/deepseek-v4.1-flash| G[OpenCode Go<br/>zero retention]
   LL -->|glm-5.3: fallback| G
   LL -->|kimi-k3.1-pro: second fallback, images| G
-  LL -->|voxtral: voice| M[Mistral API]
+  LL -->|parakeet: voice| P[Parakeet<br/>in-cluster]
 ```
 
 - **Trust.** OpenCode Go is on the trusted list for its zero-retention models only:
@@ -146,7 +146,8 @@ calendar, health, contacts, location) are disabled.
 
 ### Voice and images
 
-Voice notes are transcribed by Voxtral through the internal LiteLLM proxy, in English, by our
+Voice notes are transcribed by Parakeet (`llm/parakeet`, NVIDIA's open model on the nodes' CPUs)
+through the internal LiteLLM proxy, in English, by our
 `litellm-stt` plugin (`app/plugins/litellm-stt`): Hermes ignores its built-in `openai` provider
 when the managed config picks it
 ([#171794](https://github.com/NousResearch/hermes-agent/issues/171794)). Once that is fixed, go
@@ -154,9 +155,11 @@ back to `openai`, with `cloud_trim_silence: false`: its silence trim cuts quiet 
 as a plain audio file and never asks for a transcript
 ([#171166](https://github.com/NousResearch/hermes-agent/issues/171166)); the community
 plugin `hermes-mobile-voice` (Hermes's catalog) transcribes
-that file with the same Voxtral setup before the model answers. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
+that file with the same setup before the model answers. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
 through the same proxy.
-Answers are text. Audio goes to Mistral's API and images to OpenCode Go to process them.
+Answers are text. Audio stays in the cluster; images go to OpenCode Go to process them.
+To go back to Voxtral on Mistral's API, still on the key, set `stt.litellm.model` to
+`mistral/voxtral-mini-latest` in `app/config.yaml`.
 
 For a stop on a Dawarich day that nothing else can name, Hermes can list the photos taken then
 (`day_photos`) and open a few (`photo_show`). Both are `dawarich-ops` tools that read Immich through

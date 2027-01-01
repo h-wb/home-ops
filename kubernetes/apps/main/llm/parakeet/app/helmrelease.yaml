@@ -1,0 +1,78 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app parakeet
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 1h
+  values:
+    controllers:
+      parakeet:
+        containers:
+          app:
+            # The model is in the image: NVIDIA Parakeet TDT 0.6B v3, int8 for CPU.
+            image:
+              repository: ghcr.io/achetronic/parakeet
+              tag: 0.12.0-int8@sha256:b86f32bb4622470b6c045a69ac6784a5a8855eec768a34ceba65ed4d3da3b6f4
+            env:
+              TZ: Europe/Paris
+              PARAKEET_PORT: &port 5092
+              # Each worker holds its own copy of the model.
+              PARAKEET_WORKERS: 1
+              # Without it, anything over 400 s is refused.
+              PARAKEET_LONG_AUDIO: true
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: [ALL] }
+            resources:
+              requests:
+                cpu: 100m
+                memory: 1536Mi
+              limits:
+                memory: 4Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+    persistence:
+      # Recordings pass through here while ffmpeg converts them: memory, never disk.
+      tmp:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 512Mi

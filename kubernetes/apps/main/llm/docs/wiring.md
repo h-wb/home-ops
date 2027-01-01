@@ -98,9 +98,10 @@ flowchart LR
   sees a moment (`{kind, ...details}`, such as ten minutes in a phone app). A no-model gate
   holds each kind for 90 minutes and keeps the daily budget; the route fires the `moment`
   job, which delivers to the Bot Chat ([hermes](../hermes/README.md#wake-up-route)).
-- Key: `hermes-private`, four trusted models. Text is DeepSeek V4.1 Flash on OpenCode Go (zero
+- Key: `hermes-private`, trusted models only. Text is DeepSeek V4.1 Flash on OpenCode Go (zero
   retention, [Hermes](../hermes/README.md#model)); GLM 5.3 and Kimi K3.1 Pro on Go are the
-  fallbacks, and Kimi reads images; Voxtral on Mistral's API transcribes voice notes.
+  fallbacks, and Kimi reads images; Parakeet transcribes voice notes in-cluster, and
+  Voxtral on Mistral's API is the way back.
 - Its gateway serves the private catalogue without the search step: Hermes
   searches tools itself, and a call to any tool not marked read-only waits for
   your yes.
