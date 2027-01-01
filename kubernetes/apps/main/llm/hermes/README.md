@@ -158,8 +158,6 @@ plugin `hermes-mobile-voice` (Hermes's catalog) transcribes
 that file with the same setup before the model answers. Images are analyzed to text by Kimi K3.1 Pro on OpenCode Go
 through the same proxy.
 Answers are text. Audio stays in the cluster; images go to OpenCode Go to process them.
-To go back to Voxtral on Mistral's API, still on the key, set `stt.litellm.model` to
-`mistral/voxtral-mini-latest` in `app/config.yaml`.
 
 For a stop on a Dawarich day that nothing else can name, Hermes can list the photos taken then
 (`day_photos`) and open a few (`photo_show`). Both are `dawarich-ops` tools that read Immich through

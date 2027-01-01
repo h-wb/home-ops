@@ -370,7 +370,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "The only real bill: spend is actual money solely for Mistral-hosted models. Claude is a flat subscription (API-price equivalent only) and chatgpt/* has no price (always 0), so excluding claude-* leaves the metered Mistral spend.",
+      "description": "Should be 0: every model is on a subscription or local. Anything here is a real bill. claude-* is left out because its figure is only an API-price equivalent.",
       "fieldConfig": {
         "defaults": {
           "unit": "currencyUSD"
@@ -405,11 +405,11 @@
             "uid": "${datasource}"
           },
           "expr": "sum(increase(litellm_spend_metric_total{api_key_alias=~\"$consumer\", model=~\"$model\", model!~\"claude-.*\"}[$__range]))",
-          "legendFormat": "Metered spend (Mistral)",
+          "legendFormat": "Metered spend",
           "refId": "A"
         }
       ],
-      "title": "Metered spend (Mistral)",
+      "title": "Metered spend",
       "type": "stat"
     },
     {
@@ -1293,7 +1293,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Claude is a flat subscription: this is what the same tokens would cost on the API. chatgpt/* has no price and shows 0. Only Mistral is a real bill.",
+      "description": "Claude is a flat subscription: this is what the same tokens would cost on the API. chatgpt/* has no price and shows 0.",
       "fieldConfig": {
         "defaults": {
           "currency": "USD",
@@ -1538,16 +1538,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model=~\"mistral/.*\"}[$__range])) or vector(0)), \"provider\", \"Mistral (metered)\", \"\", \"\")",
-          "legendFormat": "{{provider}}",
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model!~\"anthropic/.*|claude-.*|chatgpt/.*|gpt-.*|codex-.*|mistral/.*\"}[$__range])) or vector(0)), \"provider\", \"Local\", \"\", \"\")",
+          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model!~\"anthropic/.*|claude-.*|chatgpt/.*|gpt-.*|codex-.*\"}[$__range])) or vector(0)), \"provider\", \"Local\", \"\", \"\")",
           "legendFormat": "{{provider}}",
           "refId": "D"
         }
@@ -2025,7 +2016,7 @@
           "refId": "A"
         }
       ],
-      "description": "Claude is a flat subscription: this is what the same tokens would cost on the API. chatgpt/* has no price and shows 0. Only Mistral is a real bill."
+      "description": "Claude is a flat subscription: this is what the same tokens would cost on the API. chatgpt/* has no price and shows 0."
     },
     {
       "datasource": {

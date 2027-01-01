@@ -34,8 +34,8 @@ spec:
             summary: LiteLLM {{ $labels.requested_model }} failing more than 25% of requests
           labels:
             severity: warning
-        # Metered spend only: Claude's figure is an API-price equivalent of the
-        # subscription and chatgpt/* carries no price, so Mistral is what is left.
+        # Every model is on a subscription or local, so this should never fire: it catches
+        # a metered model added later. Claude's figure is only an API-price equivalent.
         - alert: LiteLLMMeteredSpendHigh
           expr: |-
             sum by (api_key_alias) (
