@@ -2,7 +2,6 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "litellm/chatgpt/gpt-6.2-sol",
   "small_model": "litellm/opencode-go/deepseek-v4.1-flash",
-  "disabled_providers": ["mistral"],
   "providers": {
     "litellm": {
       "name": "LiteLLM",

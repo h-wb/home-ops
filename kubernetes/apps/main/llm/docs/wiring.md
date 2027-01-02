@@ -30,8 +30,6 @@ explained under [Differs from the design](#differs-from-the-design).
 | Claude Code                 | General workshop | General | Model gateway, which forwards its subscription login | General gateway, in-cluster   | General store                                      |
 | OpenCode                    | General workshop | General | Model gateway                                        | General gateway, in-cluster   | General store, server + plugin                     |
 | OpenCode                    | Private workshop | Private | Model gateway                                        | Private gateway, in-cluster   | Private store, server + plugin; general, read-only |
-| Vibe                        | General workshop | General | Mistral directly, Vibe plan key                      | General gateway, in-cluster   | General store                                      |
-| Vibe                        | Private workshop | Private | Mistral directly, Vibe plan key                      | Private gateway, in-cluster   | Private store                                      |
 | Claude Code, Claude Desktop | Workstation      | General | Anthropic directly, own login                        | General gateway, from outside | General store, from outside                        |
 | Codex                       | Workstation      | General | OpenAI directly, own login                           | General gateway, from outside | General store, from outside                        |
 | Vibe                        | Workstation      | Private | Mistral directly, own key                            | Private gateway, from outside | Private store, from outside                        |
@@ -57,7 +55,6 @@ flowchart LR
     A["Assistant<br/>Hermes"]:::private
     L["Model gateway<br/>LiteLLM"]:::shared
     PK["Speech to text<br/>Parakeet"]:::shared
-    MI["Mistral"]:::outside
     OG["OpenCode Go<br/>zero retention"]:::outside
     T["Assistant's tool gateway<br/>every tool, real names"]:::private
     M["Private memory<br/>Memini"]:::private
@@ -67,7 +64,6 @@ flowchart LR
     PW["Private workshop<br/>Paseo"]:::private
     A -->|"own key: trusted models only"| L
     L -->|"voice notes"| PK
-    L -->|"way back for voice"| MI
     L -->|"x-opencode-session"| OG
     A -->|"no key; writes ask first"| T
     A -->|"own client key, by plugin"| M
@@ -102,8 +98,7 @@ flowchart LR
   job, which delivers to the Bot Chat ([hermes](../hermes/README.md#wake-up-route)).
 - Key: `hermes-private`, trusted models only. Text is DeepSeek V4.1 Flash on OpenCode Go (zero
   retention, [Hermes](../hermes/README.md#model)); GLM 5.3 and Kimi K3.1 Pro on Go are the
-  fallbacks, and Kimi reads images; Parakeet transcribes voice notes in-cluster, and
-  Voxtral on Mistral's API is the way back.
+  fallbacks, and Kimi reads images; Parakeet transcribes voice notes in-cluster.
 - Its gateway serves the private catalogue without the search step: Hermes
   searches tools itself, and a call to any tool not marked read-only waits for
   your yes.

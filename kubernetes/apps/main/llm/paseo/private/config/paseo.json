@@ -39,13 +39,7 @@
       },
       "claude": { "enabled": false },
       "codex": { "enabled": false },
-      "mistral-vibe": {
-        "extends": "acp",
-        "label": "Mistral Vibe",
-        "enabled": true,
-        "command": ["vibe-acp"],
-        "env": { "VIBE_MCP_SERVERS": "" }
-      },
+      "mistral-vibe": { "enabled": false },
       "copilot": { "enabled": false },
       "pi": { "enabled": false },
       "muse": { "enabled": false },

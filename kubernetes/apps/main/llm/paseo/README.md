@@ -35,10 +35,10 @@ Edit `ks.yaml` for names, scope, credential item, hostnames and backup
 settings; `common/helmrelease.yaml` for shared pod settings; the overlay's
 `helmrelease.yaml` for environment-specific values.
 
-| Environment | Agents                                        | Models (LiteLLM key)                      | Tools and data                                                                                |
-| ----------- | --------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
-| General     | Claude Code, OpenCode, Mistral Vibe           | Claude subscription, ChatGPT, OpenCode Go | `toolhive` (`vmcp-mcp.llm-shared`), `memini` (`shared/` key), NFS, Tailscale                  |
-| Private     | OpenCode, Mistral Vibe, Hermes (`llm/hermes`) | OpenCode Go (zero retention)              | `toolhive` (`vmcp-mcp.llm-private`), `memini` (`private/` key), Obsidian; no NFS or Tailscale |
+| Environment | Agents                          | Models (LiteLLM key)                      | Tools and data                                                                                |
+| ----------- | ------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| General     | Claude Code, OpenCode           | Claude subscription, ChatGPT, OpenCode Go | `toolhive` (`vmcp-mcp.llm-shared`), `memini` (`shared/` key), NFS, Tailscale                  |
+| Private     | OpenCode, Hermes (`llm/hermes`) | OpenCode Go (zero retention)              | `toolhive` (`vmcp-mcp.llm-private`), `memini` (`private/` key), Obsidian; no NFS or Tailscale |
 
 ## Agent config
 
@@ -56,12 +56,8 @@ mounted read-only at `/etc/paseo/config`:
   OpenCode layers it over dotfiles' `~/.config/opencode/opencode.json` and
   merges both, so the MCP servers stay out of it.
 - `paseo.json`: merged into `~/.paseo/config.json`, where Paseo also keeps its
-  own state. Our keys win; everything else is kept. Mistral Vibe is an ACP
-  provider (`vibe-acp`); dotfiles gives it its servers. Its models skip the
-  gateway: Vibe's own Mistral provider with the pod's `MISTRAL_API_KEY`, a
-  Vibe CLI key, so its usage bills to the Vibe plan, not the API.
-  Its `VIBE_MCP_SERVERS` is blank because an older config left one in the
-  merged file, which would replace those servers; Vibe ignores an empty one.
+  own state. Our keys win; everything else is kept, so a
+  provider is turned off with `enabled: false`, never by deleting its entry.
 
 ### MCP Server
 
@@ -197,10 +193,7 @@ secret or the cluster CAs.
 ## Credentials and identities
 
 Bitwarden JSON items `paseo-general` and `paseo-private` hold the human
-credentials `GIT_EMAIL`, `PROTON_PASS_TOKEN` and `PASEO_PASSWORD`, and Vibe's
-`MISTRAL_API_KEY`: a key from Mistral's **Code → Vibe CLI**, never an API key,
-since every other model call goes through LiteLLM and OpenCode's own Mistral
-provider is off. Old `KEYSEED` (the removed sshd) and `MCP_API_KEY` (the pods
+credentials `GIT_EMAIL`, `PROTON_PASS_TOKEN` and `PASEO_PASSWORD`. Old `KEYSEED` (the removed sshd) and `MCP_API_KEY` (the pods
 reach ToolHive without a key) fields are unused.
 General additionally holds `OPENCODE_API_KEY` and `GH_TOKEN` (the owner's
 personal token, no longer in the pod; see below).
