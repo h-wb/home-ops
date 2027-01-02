@@ -154,7 +154,7 @@ read first ([flow D](./docs/flows.md#d-a-coding-job-for-the-general-workshop)).
 | `hermes-private` pod | Private | The assistant, no shell | Denied by default; model gateway, tools, memory, Paseo, web backends (SearXNG/Firecrawl), browser MCP |
 | `paseo-private` pod  | Private | Private workshop agents | Open internet                                                                                         |
 | `paseo` pod          | General | General workshop agents | Open internet, Kubernetes, KubePrism and Talos APIs denied                                            |
-| Workstation          | Mixed   | Agents of both kinds    | Its own                                                                                               |
+| Workstation          | Mixed   | Claude Code, OpenCode   | Its own                                                                                               |
 
 Limits of the boundary:
 

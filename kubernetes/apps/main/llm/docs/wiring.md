@@ -235,7 +235,7 @@ flowchart LR
 
 ## Claude Code and Claude Desktop on a workstation
 
-General scope. Keys come from Proton Pass through fnox when the agent starts. The workstation
+General scope. Keys come from the cluster's Secrets through fnox when the agent starts. The workstation
 side is defined in dotfiles and not checked from here.
 
 ```mermaid
