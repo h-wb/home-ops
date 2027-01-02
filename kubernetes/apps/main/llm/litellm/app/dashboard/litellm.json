@@ -1538,9 +1538,18 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model!~\"anthropic/.*|claude-.*|chatgpt/.*|gpt-.*|codex-.*\"}[$__range])) or vector(0)), \"provider\", \"Local\", \"\", \"\")",
+          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model!~\"anthropic/.*|claude-.*|chatgpt/.*|gpt-.*|codex-.*|(opencode-go|paperless|karakeep|lingarr)/.*\"}[$__range])) or vector(0)), \"provider\", \"Local\", \"\", \"\")",
           "legendFormat": "{{provider}}",
           "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/.*\"}[$__range])) or vector(0)), \"provider\", \"OpenCode Go (subscription)\", \"\", \"\")",
+          "legendFormat": "{{provider}}",
+          "refId": "E"
         }
       ],
       "title": "Tokens by Provider (range)",

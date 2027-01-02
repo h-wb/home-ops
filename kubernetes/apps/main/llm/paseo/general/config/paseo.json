@@ -27,7 +27,7 @@
         "model": "litellm/opencode-go/kimi-k3.1-pro",
         "modeId": "coordinator",
         "thinkingOptionId": "high",
-        "notes": "The same role on OpenCode Go, for when the Claude window is used up or should be saved. OpenCode's coordinator: it does bounded work itself and uses its own explorer and reviewer, not the Paseo profiles."
+        "notes": "The same role on OpenCode Go, for when the Claude window is used up or should be saved. OpenCode's coordinator: it does bounded work itself and uses its own explorer and reviewer, not the Paseo profiles. Fallback when Go is out: `claude/claude-opus-5-6`, mode `auto`."
       },
       {
         "id": "plan",
