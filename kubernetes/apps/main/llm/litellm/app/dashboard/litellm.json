@@ -889,7 +889,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "100 / 400 / 1e6 * (1.4 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) + 4.4 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) - (1.14 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "expr": "100 / 400 / 1e6 * (1.4 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) + 4.4 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) - (1.14 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/glm-5\\\\.3\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
           "legendFormat": "{{api_key_alias}}: glm-5.3",
           "refId": "A",
           "instant": true
@@ -899,7 +899,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "100 / 200 / 1e6 * (0.15 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) + 0.6 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) - (0.147 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "expr": "100 / 200 / 1e6 * (0.15 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) + 0.6 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) - (0.147 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/deepseek-v4\\\\.1-flash\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
           "legendFormat": "{{api_key_alias}}: deepseek-v4.1-flash",
           "refId": "B",
           "instant": true
@@ -909,7 +909,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "100 / 120 / 1e6 * (2 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) + 10 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) - (1.8 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "expr": "100 / 120 / 1e6 * (2 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) + 10 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) - (1.8 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/kimi-k3\\\\.1-pro\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
           "legendFormat": "{{api_key_alias}}: kimi-k3.1-pro",
           "refId": "C",
           "instant": true
@@ -919,7 +919,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "100 / 60 / 1e6 * (0.3 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) + 1.2 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) - (0.294 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "expr": "100 / 60 / 1e6 * (0.3 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) + 1.2 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) - (0.294 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/kimi-k3\\\\.2-flash\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
           "legendFormat": "{{api_key_alias}}: kimi-k3.2-flash",
           "refId": "D",
           "instant": true
@@ -929,7 +929,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "100 / 240 / 1e6 * (0.07 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) + 0.35 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) - (0.068 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
+          "expr": "100 / 240 / 1e6 * (0.07 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) + 0.35 * sum by (api_key_alias) (increase(litellm_output_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) - (0.068 * sum by (api_key_alias) (increase(litellm_input_cached_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])) or 0 * sum by (api_key_alias) (increase(litellm_input_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/muse-ember-1\\\\.1\", api_key_alias=~\"$consumer\"}[$__range])))) > 0",
           "legendFormat": "{{api_key_alias}}: muse-ember-1.1",
           "refId": "E",
           "instant": true
@@ -1538,9 +1538,18 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model!~\"anthropic/.*|claude-.*|chatgpt/.*|gpt-.*|codex-.*\"}[$__range])) or vector(0)), \"provider\", \"Local\", \"\", \"\")",
+          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model!~\"anthropic/.*|claude-.*|chatgpt/.*|gpt-.*|codex-.*|(opencode-go|paperless|karakeep|lingarr)/.*\"}[$__range])) or vector(0)), \"provider\", \"Local\", \"\", \"\")",
           "legendFormat": "{{provider}}",
           "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "label_replace((sum(increase(litellm_total_tokens_metric_total{requested_model=~\"(opencode-go|paperless|karakeep|lingarr)/.*\"}[$__range])) or vector(0)), \"provider\", \"OpenCode Go (subscription)\", \"\", \"\")",
+          "legendFormat": "{{provider}}",
+          "refId": "E"
         }
       ],
       "title": "Tokens by Provider (range)",

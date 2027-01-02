@@ -49,7 +49,7 @@ spec:
           clientId: Iv23liZw13NGq9jhSodg
           privateKey: { env: GITHUB_APP_PRIVATE_KEY }
           webhookSecret: { env: GITHUB_APP_WEBHOOK_SECRET }
-      # Reviews go through LiteLLM to OpenCode Go, or to ChatGPT as the fallback (no
+      # Reviews go through LiteLLM to OpenCode Go, the fallback too (no
       # pay-per-token key, no local model). That makes the App's installation the
       # boundary: whatever repository bot-dupont is installed on is sent to them,
       # so install it on public repositories only.
@@ -62,8 +62,8 @@ spec:
           # OpenCode Go refuses a request without it.
           headers:
             x-opencode-session: "{session}"
-      # The similar-code index, on the in-cluster CPU embedder (ChatGPT Plus has no
-      # embeddings, and a hosted embedder would be a pay-per-token key).
+      # The similar-code index, on the in-cluster CPU embedder (a hosted
+      # embedder would be a pay-per-token key).
       embedding:
         model: litellm/embed
         # nomic-embed-text-v1.5: 768 dimensions and a 2048-token window, so cap
@@ -81,8 +81,8 @@ spec:
         similarMargin: 0.3
       review:
         model: litellm/opencode-go/deepseek-v4.1-flash
-        # Pinned to medium in its alias, whatever `effort` says.
-        fallback: litellm/chatgpt/gpt-6-luna-medium
+        # Covers a DeepSeek outage, not an exhausted Go quota.
+        fallback: litellm/opencode-go/glm-5.3
         effort: low
         approve:
           when:

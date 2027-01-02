@@ -5,11 +5,8 @@ metadata:
   name: litellm
 spec:
   applyMode: file
-  # LiteLLM pinned to the latest dev release: it has the ChatGPT/Codex subscription
-  # deployments in models/subscriptions.yaml (v1.109+ forwarding of a Codex client's
-  # own login, chatgpt/codex-* routing) plus the dev line's active fixes around that
-  # flow; no stable line new enough exists yet. Renovate moves the pin once a stable
-  # tag supersedes this one.
+  # A dev release, first needed for the ChatGPT login (since removed). Renovate moves the
+  # pin once a stable tag supersedes it.
   image: ghcr.io/berriai/litellm-database:v1.110.0-dev.2@sha256:b36556d0145e1a9816535d4ef947bb3cd07ac199f592b7fa14d4af55029c60c0
   replicas: 2
   service:
@@ -24,8 +21,6 @@ spec:
   env:
     - name: TZ
       value: Europe/Paris
-    - name: CHATGPT_TOKEN_DIR
-      value: /app/chatgpt_tokens
     - name: LITELLM_LOG
       value: INFO
     - name: LITELLM_MODE
@@ -67,14 +62,9 @@ spec:
   volumes:
     - name: cache
       emptyDir: {}
-    - name: chatgpt-tokens
-      persistentVolumeClaim:
-        claimName: litellm-chatgpt
   volumeMounts:
     - name: cache
       mountPath: /app/cache
-    - name: chatgpt-tokens
-      mountPath: /app/chatgpt_tokens
   routerSettings:
     redis_host: os.environ/REDIS_HOST
     redis_port: os.environ/REDIS_PORT

@@ -1,8 +1,7 @@
 ---
-# Key for Lingarr's subtitle translation. On ChatGPT by decision (2026-10-06):
-# movie/show subtitles are not personal data, and translation should not wait for
-# the MacBook. The generated value is entered in Lingarr's settings (not via env or
-# Bitwarden, see its helmrelease).
+# Key for Lingarr's subtitle translation. On OpenCode Go (DeepSeek). The
+# generated value is entered in Lingarr's settings (not via env or Bitwarden, see its
+# helmrelease).
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMVirtualKey
 metadata:
@@ -13,4 +12,4 @@ spec:
   secretName: litellm-key-lingarr
   secretKey: api-key
   models:
-    - chatgpt/gpt-6-luna
+    - lingarr/deepseek-v4.1-flash

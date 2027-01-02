@@ -25,7 +25,7 @@ spec:
     supportsVision: false
     supportsFunctionCalling: true
 ---
-# Private workshop's Plan and Build; Hermes's fallback and image reading.
+# Both workshops' main OpenCode model; Hermes's fallback and image reading.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:
@@ -155,6 +155,53 @@ spec:
         x-opencode-session: paperless-gpt
       # Cap runaway transcriptions; OCR needs little reasoning.
       max_tokens: 4096
+      reasoning_effort: low
+  info:
+    mode: chat
+    supportsVision: true
+    supportsFunctionCalling: true
+---
+# Karakeep and Lingarr cannot send the session header either.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: karakeep-deepseek-v4-1-flash
+spec:
+  modelName: karakeep/deepseek-v4.1-flash
+  proxyRef: litellm
+  params:
+    model: openai/deepseek-v4.1-flash
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+        x-opencode-session: karakeep
+      reasoning_effort: low
+  info:
+    mode: chat
+    supportsVision: true
+    supportsFunctionCalling: true
+---
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: lingarr-deepseek-v4-1-flash
+spec:
+  modelName: lingarr/deepseek-v4.1-flash
+  proxyRef: litellm
+  params:
+    model: openai/deepseek-v4.1-flash
+    apiBase: https://opencode.ai/inference/go/openai/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: OPENCODE_GO_API_KEY
+    additional:
+      extra_headers:
+        User-Agent: home-ops-gateway/1.0
+        x-opencode-session: lingarr
       reasoning_effort: low
   info:
     mode: chat

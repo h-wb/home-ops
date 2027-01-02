@@ -35,10 +35,10 @@ Edit `ks.yaml` for names, scope, credential item, hostnames and backup
 settings; `common/helmrelease.yaml` for shared pod settings; the overlay's
 `helmrelease.yaml` for environment-specific values.
 
-| Environment | Agents                          | Models (LiteLLM key)                      | Tools and data                                                                                |
-| ----------- | ------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
-| General     | Claude Code, OpenCode           | Claude subscription, ChatGPT, OpenCode Go | `toolhive` (`vmcp-mcp.llm-shared`), `memini` (`shared/` key), NFS, Tailscale                  |
-| Private     | OpenCode, Hermes (`llm/hermes`) | OpenCode Go (zero retention)              | `toolhive` (`vmcp-mcp.llm-private`), `memini` (`private/` key), Obsidian; no NFS or Tailscale |
+| Environment | Agents                          | Models (LiteLLM key)             | Tools and data                                                                                |
+| ----------- | ------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------- |
+| General     | Claude Code, OpenCode           | Claude subscription, OpenCode Go | `toolhive` (`vmcp-mcp.llm-shared`), `memini` (`shared/` key), NFS, Tailscale                  |
+| Private     | OpenCode, Hermes (`llm/hermes`) | OpenCode Go (zero retention)     | `toolhive` (`vmcp-mcp.llm-private`), `memini` (`private/` key), Obsidian; no NFS or Tailscale |
 
 ## Agent config
 
@@ -88,7 +88,7 @@ pick one in the model picker; an agent that delegates reads the notes
 | Orchestrate | A change of more than one step: plans, delegates, decides | Claude Code, Fable, auto mode       | None                               |
 | Plan        | Hard design or debugging questions; no edits              | Claude Code, Opus, plan mode        | OpenCode, Kimi K3.1 Pro, plan mode |
 | Explore     | Where and how is X: paths and line numbers; no edits      | OpenCode, DeepSeek Flash, plan mode | None                               |
-| Build       | A well-specified change                                   | OpenCode, GPT Sol                   | OpenCode, Kimi K3.1 Pro            |
+| Build       | A well-specified change                                   | OpenCode, Kimi K3.1 Pro             | OpenCode, Kimi K3.1 Pro            |
 | Review      | An independent read of a diff or plan; no edits           | OpenCode, GLM, plan mode            | OpenCode, GLM, plan mode           |
 
 Plan mode is the read-only one in both agents.
@@ -100,11 +100,11 @@ Plan mode is the read-only one in both agents.
   dotfiles' `conf.d/agents/`). A small
   change does not need it: start Build, or any agent, directly.
 - Orchestrate comes in three: Fable for a hard or vague change, Opus for the
-  everyday one (it draws less of the Claude window), and Sol, which is OpenCode's
-  `coordinator` on the ChatGPT subscription.
+  everyday one (it draws less of the Claude window), and Kimi, which is
+  OpenCode's `coordinator` on OpenCode Go.
 - The Claude subscription carries Orchestrate and Plan only. When its window
-  is used up, OpenCode's `coordinator` mode is the same idea in one agent: GPT
-  Sol, with its own explorer (DeepSeek Flash) and reviewer (GLM).
+  is used up, OpenCode's `coordinator` mode is the same idea in one agent: Kimi
+  K3.1 Pro, with its own explorer (DeepSeek Flash) and reviewer (GLM).
 - Each general profile's note ends with a fallback, a provider, model and mode on
   the other subscription or API, for when its own is at a limit. The
   `orchestrate` skill starts the same prompt there once. Private has none: its
@@ -148,7 +148,7 @@ Separation is enforced by what each pod can reach, not by request inspection:
 
 - Each pod has its own LiteLLM and Memini keys, and only its own scope's ToolHive
   gateway admits it (NetworkPolicy, no key). Only `paseo-general`'s
-  LiteLLM key lists models outside the trusted set (`anthropic/*`, `chatgpt/*`); private's key
+  LiteLLM key lists models outside the trusted set (`anthropic/*`, Muse Ember); private's key
   has OpenCode Go's zero-retention models only.
 - General cannot reach the private gateway and has no private Memini credentials;
   private has no GitHub token.

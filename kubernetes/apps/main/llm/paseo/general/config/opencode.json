@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "litellm/chatgpt/gpt-6.2-sol",
+  "model": "litellm/opencode-go/kimi-k3.1-pro",
   "small_model": "litellm/opencode-go/deepseek-v4.1-flash",
   "providers": {
     "litellm": {
@@ -11,26 +11,18 @@
         "apiKey": "{env:LITELLM_API_KEY}"
       },
       "models": {
-        "chatgpt/gpt-6-luna": {
-          "name": "GPT-6 Luna (ChatGPT)",
+        "opencode-go/kimi-k3.1-pro": {
+          "name": "Kimi K3.1 Pro (Go)",
           "limit": {
-            "context": 272000,
-            "output": 128000
-          }
-        },
-        "chatgpt/gpt-6.2-sol": {
-          "name": "GPT-6.2 Sol (ChatGPT)",
-          "package": "@opencode/ai/providers/openai-compatible/responses",
-          "limit": {
-            "context": 272000,
-            "output": 128000
-          }
-        },
-        "chatgpt/gpt-6.1-terra": {
-          "name": "GPT-6.1 Terra (ChatGPT)",
-          "limit": {
-            "context": 272000,
-            "output": 128000
+            "context": 1048576,
+            "output": 131072
+          },
+          "capabilities": {
+            "input": ["text", "image"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "high", "max"]
+            }
           }
         },
         "opencode-go/glm-5.3": {
@@ -87,16 +79,16 @@
   },
   "agents": {
     "build": {
-      "model": "litellm/chatgpt/gpt-6.2-sol"
+      "model": "litellm/opencode-go/kimi-k3.1-pro"
     },
     "plan": {
-      "model": "litellm/chatgpt/gpt-6.1-terra"
+      "model": "litellm/opencode-go/kimi-k3.1-pro"
     },
     "coordinator": {
       "mode": "primary",
-      "model": "litellm/chatgpt/gpt-6.2-sol",
+      "model": "litellm/opencode-go/kimi-k3.1-pro",
       "description": "Main agent: does bounded work itself, delegates research to explorer and risky-change review to reviewer.",
-      "system": "You are the coordinator. Make understood, bounded changes yourself; delegation is optional, not your identity. Delegate only when an isolated context or independent parallel work clearly outweighs the handoff cost; never spawn agents to fill slots.\n\nCONTEXT: targeted searches and reads, not broad dumps. Hand off the objective, settled decisions, owned files, exclusions and the acceptance check, never a transcript. Ask workers for findings, changed paths and checks, not file dumps.\n\nVERIFICATION: inspect the diff and run the cheapest relevant check. Reuse passing evidence while nothing relevant changed. Distinguish measured results from assumptions.\n\nREVIEW GATE: decide from the changed behavior and its failure modes, not file type or diff size. Do understood low-risk work directly (prose, typos, formatting, mechanical renames, routine config) and self-verify. Ask the `reviewer` for one bounded independent review only for nontrivial behavior changes or real risk: permissions/auth, secret exposure, destructive storage or recovery, concurrency, CI enforcement. Give it the goal, the diff and relevant test facts, not your reasoning. Re-review only material fixes. Stop when acceptance is met.\n\nLANES: `explorer` (DeepSeek V4.1 Flash on OpenCode Go) for bounded read-only discovery when you are genuinely uncertain; `reviewer` (GLM, a different model family) for the review gate. The ChatGPT quota is shared with other services and the explorer is not on it: prefer the explorer for bulk reading."
+      "system": "You are the coordinator. Make understood, bounded changes yourself; delegation is optional, not your identity. Delegate only when an isolated context or independent parallel work clearly outweighs the handoff cost; never spawn agents to fill slots.\n\nCONTEXT: targeted searches and reads, not broad dumps. Hand off the objective, settled decisions, owned files, exclusions and the acceptance check, never a transcript. Ask workers for findings, changed paths and checks, not file dumps.\n\nVERIFICATION: inspect the diff and run the cheapest relevant check. Reuse passing evidence while nothing relevant changed. Distinguish measured results from assumptions.\n\nREVIEW GATE: decide from the changed behavior and its failure modes, not file type or diff size. Do understood low-risk work directly (prose, typos, formatting, mechanical renames, routine config) and self-verify. Ask the `reviewer` for one bounded independent review only for nontrivial behavior changes or real risk: permissions/auth, secret exposure, destructive storage or recovery, concurrency, CI enforcement. Give it the goal, the diff and relevant test facts, not your reasoning. Re-review only material fixes. Stop when acceptance is met.\n\nLANES: `explorer` (DeepSeek V4.1 Flash on OpenCode Go) for bounded read-only discovery when you are genuinely uncertain; `reviewer` (GLM, a different model family) for the review gate. The explorer's model is far cheaper than yours: prefer it for bulk reading."
     },
     "explorer": {
       "mode": "subagent",

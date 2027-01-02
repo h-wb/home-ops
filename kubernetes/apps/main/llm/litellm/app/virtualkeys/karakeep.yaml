@@ -1,9 +1,6 @@
 ---
-# Key for karakeep's tagging/summaries. Deliberately on ChatGPT, and only ChatGPT:
-# the user decided bookmarks may go to a cloud model (2026-10-03), which also means
-# tagging no longer waits for the MacBook to be awake. It is the one consumer holding
-# personal data with a cloud model on its key; the rest of them stay local.
-# Embeddings stay on the in-cluster `embed`. The generated value is copied into the
+# Key for karakeep's tagging/summaries. On OpenCode Go's zero-retention
+# DeepSeek. Embeddings stay on the in-cluster `embed`. The generated value is copied into the
 # Bitwarden `karakeep` item and pulled back down by karakeep's own ExternalSecret.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMVirtualKey
@@ -15,5 +12,5 @@ spec:
   secretName: litellm-key-karakeep
   secretKey: api-key
   models:
-    - chatgpt/gpt-6-luna
+    - karakeep/deepseek-v4.1-flash
     - embed

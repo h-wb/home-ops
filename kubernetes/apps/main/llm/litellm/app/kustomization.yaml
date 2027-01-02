@@ -6,7 +6,6 @@ resources:
   - ./externalsecret.yaml
   - ./litellmproxy.yaml
   - ./models
-  - ./pvc.yaml
   - ./virtualkeys
   - ./dashboard
   - ./grafanadashboard.yaml

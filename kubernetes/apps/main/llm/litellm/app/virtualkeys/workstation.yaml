@@ -1,6 +1,6 @@
 ---
-# OpenCode on the workstations, through the gateway's HTTPS route with its
-# built-in OpenAI catalogue. dotfiles reads this Secret with fnox's kubernetes
+# OpenCode on the workstations, through the gateway's HTTPS route on
+# OpenCode Go's models. dotfiles reads this Secret with fnox's kubernetes
 # provider, so no vault keeps a copy.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMVirtualKey
@@ -12,5 +12,7 @@ spec:
   secretName: litellm-workstation
   secretKey: api-key
   models:
-    - gpt-*
-    - codex-*
+    - opencode-go/kimi-k3.1-pro
+    - opencode-go/glm-5.3
+    - opencode-go/deepseek-v4.1-flash
+    - opencode-go/kimi-k3.2-flash
