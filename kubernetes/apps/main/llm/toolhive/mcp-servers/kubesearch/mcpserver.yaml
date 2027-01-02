@@ -6,7 +6,7 @@ kind: MCPServer
 metadata:
   name: kubesearch
 spec:
-  image: ghcr.io/rust84/kubesearch-mcp-server:latest@sha256:157db60ada53e1e3c580cfeaea782083da87fe285d3d03814613508cf00d23d0
+  image: ghcr.io/rust84/kubesearch-mcp-server:latest@sha256:be8769b420a55e1a1266a6ca0a88b492d71172c56af363400614ce6ac9752bd3
   transport: stdio
   proxyMode: streamable-http
   proxyPort: 8080
