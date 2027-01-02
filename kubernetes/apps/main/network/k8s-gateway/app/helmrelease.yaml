@@ -25,6 +25,8 @@ spec:
     name: k8s-gateway
   dependsOn: []
   values:
+    image:
+      registry: codefloe.com
     fullnameOverride: k8s-gateway
     domain: "${SECRET_DOMAIN:=example.com}"
     ttl: 1
