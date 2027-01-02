@@ -31,8 +31,7 @@ explained under [Differs from the design](#differs-from-the-design).
 | OpenCode                    | General workshop | General | Model gateway                                        | General gateway, in-cluster   | General store, server + plugin                     |
 | OpenCode                    | Private workshop | Private | Model gateway                                        | Private gateway, in-cluster   | Private store, server + plugin; general, read-only |
 | Claude Code, Claude Desktop | Workstation      | General | Anthropic directly, own login                        | General gateway, from outside | General store, from outside                        |
-| Codex                       | Workstation      | General | OpenAI directly, own login                           | General gateway, from outside | General store, from outside                        |
-| Vibe                        | Workstation      | Private | Mistral directly, own key                            | Private gateway, from outside | Private store, from outside                        |
+| OpenCode                    | Workstation      | General | Model gateway, own key                               | None                          | None                                               |
 
 In the pods the tool gateways need no key: a network rule admits only that
 scope's pods, and the tool servers behind them answer the gateways only. From a workstation they are reached through Envoy with a key per
@@ -234,15 +233,15 @@ flowchart LR
 - General memory is a second server it can only look things up in: its key is
   read-only on the store, which refuses every write.
 
-## Claude Code, Claude Desktop and Codex on a workstation
+## Claude Code and Claude Desktop on a workstation
 
 General scope. Keys come from Proton Pass through fnox when the agent starts. The workstation
 side is defined in dotfiles and not checked from here.
 
 ```mermaid
 flowchart LR
-    A["Claude Code, Codex<br/>workstation"]:::general
-    V["Anthropic, OpenAI"]:::outside
+    A["Claude Code<br/>workstation"]:::general
+    V["Anthropic"]:::outside
     T["General tool gateway<br/>curated tools"]:::general
     M["General memory<br/>Memini"]:::general
     A -.->|"own login, direct"| V
@@ -255,26 +254,10 @@ flowchart LR
     linkStyle 0 stroke:#c0271d,stroke-width:2px,stroke-dasharray:2 5
 ```
 
-## Vibe on a workstation
+## OpenCode on a workstation
 
-Private scope.
-
-```mermaid
-flowchart LR
-    A["Vibe<br/>workstation"]:::private
-    MI["Mistral"]:::outside
-    OG["OpenCode Go<br/>zero retention"]:::outside
-    T["Private tool gateway<br/>every tool"]:::private
-    M["Private memory<br/>Memini"]:::private
-    A -.->|"own key, direct"| MI
-    A -->|"through Envoy, key per scope"| T
-    A -->|"client key"| M
-    classDef private fill:#fbe9cf,stroke:#9a5200,color:#17212b
-    classDef general fill:#dde9fa,stroke:#1c58b0,color:#17212b
-    classDef shared fill:#eef1f4,stroke:#5a6876,color:#17212b
-    classDef outside fill:#fbfcfd,stroke:#17212b,color:#17212b
-    linkStyle 0 stroke:#c0271d,stroke-width:2px,stroke-dasharray:2 5
-```
+General scope. It reaches the OpenCode Go models through the gateway's internal HTTPS route, with
+the `workstation` key (`litellm/app/virtualkeys/workstation.yaml`). It has no tool or memory servers.
 
 ## Services that call models
 
@@ -295,8 +278,7 @@ Not agents, but they hold a model gateway key too.
 1. **The private workshop has open internet.** With a shell and private data,
    a tricked agent could send data out. Kept as it is for now; whether it gets
    an allowlist is HOMEL-61 on the board.
-2. **Workstation agents call their vendors directly.** The gateway is
-   in-cluster only. Accepted: tool use is meant to happen in the workshops.
+2. **Claude on a workstation calls Anthropic directly.** Accepted: tool use is meant to happen in the workshops.
 3. **The general workshop holds a key for OpenCode's hosted models.** A second
    path next to the gateway. Accepted for the general workshop only.
 
