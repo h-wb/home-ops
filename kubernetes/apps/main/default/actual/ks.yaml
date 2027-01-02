@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app actual
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../../components/kopiur/backup
+    - ../../../../../components/oidc
+  path: ./kubernetes/apps/main/default/actual/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m
+  postBuild:
+    substitute:
+      APP: *app
+      NAMESPACE: *namespace
+      APP_NAMESPACE: *namespace
+      KOPIUR_SCHEDULE: "38 * * * *"
+      KOPIUR_CAPACITY: 2Gi
+      # The first login becomes the server owner.
+      OIDC_GROUP: admins
+      OIDC_DISPLAY_NAME: Actual Budget
+      OIDC_IMAGE_NAME: actual-budget
+      OIDC_CALLBACK: /openid/callback
+      OIDC_SHORT_USERNAME: "true"
+      # Actual 27.1.0 only accepts RS256 ID tokens.
+      OIDC_LEGACY_CRYPTO: "true"
+      OIDC_CLIENT_ID_KEY: ACTUAL_OPENID_CLIENT_ID
+      OIDC_CLIENT_SECRET_KEY: ACTUAL_OPENID_CLIENT_SECRET
