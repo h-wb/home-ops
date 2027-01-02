@@ -60,7 +60,7 @@ spec:
                       - node
                       - -e
                       - |
-                        fetch("http://localhost:5006/account/needs-bootstrap")
+                        fetch("http://localhost:" + process.env.ACTUAL_PORT + "/account/needs-bootstrap")
                           .then((r) => r.json())
                           .then((j) => process.exit(j.data.bootstrapped ? 0 : 1))
                           .catch(() => process.exit(1))
