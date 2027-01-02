@@ -154,7 +154,7 @@ read first ([flow D](./docs/flows.md#d-a-coding-job-for-the-general-workshop)).
 | `hermes-private` pod | Private | The assistant, no shell | Denied by default; model gateway, tools, memory, Paseo, web backends (SearXNG/Firecrawl), browser MCP |
 | `paseo-private` pod  | Private | Private workshop agents | Open internet                                                                                         |
 | `paseo` pod          | General | General workshop agents | Open internet, Kubernetes, KubePrism and Talos APIs denied                                            |
-| Workstation          | Mixed   | Agents of both kinds    | Its own                                                                                               |
+| Workstation          | Mixed   | Claude Code, OpenCode   | Its own                                                                                               |
 
 Limits of the boundary:
 
@@ -192,7 +192,7 @@ Agent Skills format), kept in git, so every agent here can read it.
   the writes reach every device.
 - Claude Code reads `.claude/skills` only. dotfiles links the skills each place
   declares from `h-wb/skills` there as well as into `~/.agents/skills`, which
-  Codex and OpenCode read. The assistant declares its own list in
+  OpenCode reads. The assistant declares its own list in
   [hermes](hermes/README.md#skills).
 - The assistant has no file tools. It reads these pages from git through the
   GitHub tool, so it always sees the current version and holds no copy.
