@@ -61,7 +61,7 @@ spec:
               # Subtitles of movies/shows may go to a cloud model (decided 2026-10-06).
               SERVICE_TYPE: localai
               LOCAL_AI_ENDPOINT: http://litellm.llm.svc.cluster.local:4000/v1/chat/completions
-              LOCAL_AI_MODEL: chatgpt/gpt-6-luna
+              LOCAL_AI_MODEL: lingarr/deepseek-v4.1-flash
               SOURCE_LANGUAGES: '[{"name":"English","code":"en"}]'
               TARGET_LANGUAGES: '[{"name":"French","code":"fr"}]'
               # No *_API_KEY here: 1.3.0 stores env-supplied keys in plaintext, reads

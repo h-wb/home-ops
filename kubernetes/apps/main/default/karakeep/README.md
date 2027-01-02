@@ -5,8 +5,8 @@ assistant (Karakeep MCP on its gateway). Every bookmark takes the same path.
 
 ## AI
 
-- Tags and summaries come from Karakeep itself, on `chatgpt/gpt-6-luna` through
-  LiteLLM (its own key, `llm/litellm/app/virtualkeys/karakeep.yaml`). Auto-summary is
+- Tags and summaries come from Karakeep itself, on DeepSeek V4.1 Flash
+  (OpenCode Go) through LiteLLM (its own key, `llm/litellm/app/virtualkeys/karakeep.yaml`). Auto-summary is
   on. Tag style, curated tags and custom prompts are per-user settings
   (User Settings → AI Settings), not env.
 - Karakeep tags from the title, description and page text, never from the note.

@@ -21,12 +21,13 @@
         "notes": "The same role as Orchestrate on Opus, which draws less of the Claude window than Fable. The everyday choice for a change of more than one step; keep Fable for one that is hard or still vague. Tell it to use the `orchestrate` skill."
       },
       {
-        "id": "orchestrate-sol",
-        "name": "Orchestrate (Sol)",
+        "id": "orchestrate-kimi",
+        "name": "Orchestrate (Kimi)",
         "provider": "opencode",
-        "model": "litellm/chatgpt/gpt-6.2-sol",
+        "model": "litellm/opencode-go/kimi-k3.1-pro",
         "modeId": "coordinator",
-        "notes": "The same role on the ChatGPT subscription, for when the Claude window is used up or should be saved. OpenCode's coordinator: it does bounded work itself and uses its own explorer and reviewer, not the Paseo profiles."
+        "thinkingOptionId": "high",
+        "notes": "The same role on OpenCode Go, for when the Claude window is used up or should be saved. OpenCode's coordinator: it does bounded work itself and uses its own explorer and reviewer, not the Paseo profiles."
       },
       {
         "id": "plan",
@@ -35,7 +36,7 @@
         "model": "claude-opus-5-6",
         "modeId": "plan",
         "thinkingOptionId": "high",
-        "notes": "Hard design or debugging questions: architecture, root causes, comparing approaches. Reads and reports; makes no edits. Fallback when the Claude window is used up: `opencode/litellm/chatgpt/gpt-6.2-sol`, mode `plan`."
+        "notes": "Hard design or debugging questions: architecture, root causes, comparing approaches. Reads and reports; makes no edits. Fallback when the Claude window is used up: `opencode/litellm/opencode-go/kimi-k3.1-pro`, mode `plan`."
       },
       {
         "id": "explore",
@@ -44,15 +45,15 @@
         "model": "litellm/opencode-go/deepseek-v4.1-flash",
         "modeId": "plan",
         "thinkingOptionId": "low",
-        "notes": "Where and how is X: finds the code and reports paths and line numbers. Cheap: DeepSeek V4.1 Flash on OpenCode Go, so bulk reading stays off the ChatGPT quota. Makes no edits. Not for design questions: use Plan. Fallback when Go is out: `opencode/litellm/chatgpt/gpt-6.1-terra`, mode `plan`."
+        "notes": "Where and how is X: finds the code and reports paths and line numbers. Cheap: DeepSeek V4.1 Flash on OpenCode Go, so bulk reading stays off the Claude window. Makes no edits. Not for design questions: use Plan. Fallback when Go is out: `claude/claude-haiku-5-5`, mode `plan`."
       },
       {
         "id": "build",
         "name": "Build",
         "provider": "opencode",
-        "model": "litellm/chatgpt/gpt-6.2-sol",
+        "model": "litellm/opencode-go/kimi-k3.1-pro",
         "modeId": "build",
-        "notes": "A well-specified change: the goal, the files and the check to pass are already known. Not for open questions. On the ChatGPT subscription, shared with Kritika and Karakeep."
+        "notes": "A well-specified change: the goal, the files and the check to pass are already known. Not for open questions. On OpenCode Go, shared with Hermes and Kritika. Fallback when Go is out: `claude/claude-sonnet-5-6`, mode `auto`."
       },
       {
         "id": "review",
@@ -61,7 +62,7 @@
         "model": "litellm/opencode-go/glm-5.3",
         "modeId": "plan",
         "thinkingOptionId": "high",
-        "notes": "An independent read of a diff or a plan: correctness, missing tests, needless complexity. Makes no edits. Runs on GLM (OpenCode Go), a different model family from the Plan and Build profiles. Fallback when Go is out: `opencode/litellm/chatgpt/gpt-6.2-sol`, mode `plan`."
+        "notes": "An independent read of a diff or a plan: correctness, missing tests, needless complexity. Makes no edits. Runs on GLM (OpenCode Go), a different model family from the Plan and Build profiles. Fallback when Go is out: `claude/claude-opus-5-6`, mode `plan`."
       }
     ]
   },

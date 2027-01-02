@@ -191,12 +191,10 @@ flowchart LR
 flowchart LR
     A["OpenCode<br/>general workshop"]:::general
     L["Model gateway<br/>LiteLLM"]:::shared
-    CG["ChatGPT"]:::outside
     OG["OpenCode Go<br/>zero retention"]:::outside
     T["General tool gateway<br/>curated tools"]:::general
     M["General memory<br/>Memini"]:::general
     A -->|"gateway key"| L
-    L -->|"shared login"| CG
     L -->|"x-opencode-session"| OG
     A -->|"no key, network rule"| T
     A -->|"client key, server and plugin"| M
@@ -206,7 +204,7 @@ flowchart LR
     classDef outside fill:#fbfcfd,stroke:#17212b,color:#17212b
 ```
 
-- Roles today: coordinator, build and plan on ChatGPT (Sol, Terra); explorer and the
+- Roles today: coordinator, build and plan on Kimi K3.1 Pro on Go; explorer and the
   small model on DeepSeek V4.1 Flash on Go; the reviewer on GLM 5.3 on Go.
 - The pod also holds a key for OpenCode's own hosted models. No profile or mode uses them.
 
@@ -282,15 +280,15 @@ flowchart LR
 
 Not agents, but they hold a model gateway key too.
 
-| Service                       | Models on its key                            |
-| ----------------------------- | -------------------------------------------- |
-| Both memory stores            | In-cluster embeddings                        |
-| Both tool gateways            | In-cluster embeddings, for tool search       |
-| Paperless                     | OpenCode Go (GLM 5.3), in-cluster embeddings |
-| Paperless GPT (OCR helper)    | OpenCode Go (Kimi K3.1 Pro)                  |
-| Karakeep                      | ChatGPT, in-cluster embeddings               |
-| Kritika (pull request review) | OpenCode Go (DeepSeek), ChatGPT, embeddings  |
-| Lingarr                       | ChatGPT                                      |
+| Service                       | Models on its key                             |
+| ----------------------------- | --------------------------------------------- |
+| Both memory stores            | In-cluster embeddings                         |
+| Both tool gateways            | In-cluster embeddings, for tool search        |
+| Paperless                     | OpenCode Go (GLM 5.3), in-cluster embeddings  |
+| Paperless GPT (OCR helper)    | OpenCode Go (Kimi K3.1 Pro)                   |
+| Karakeep                      | OpenCode Go (DeepSeek), in-cluster embeddings |
+| Kritika (pull request review) | OpenCode Go (DeepSeek, GLM 5.3), embeddings   |
+| Lingarr                       | OpenCode Go (DeepSeek)                        |
 
 ## Differs from the design
 

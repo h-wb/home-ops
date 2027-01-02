@@ -1,7 +1,7 @@
 ---
 # kritika's reviews.
 # - `opencode-go/deepseek-v4.1-flash`: the review model, on OpenCode Go.
-# - `chatgpt/gpt-6-luna-medium`: its fallback, on the ChatGPT subscription.
+# - `opencode-go/glm-5.3`: its fallback, on the same subscription.
 #   Only public repositories should have the bot-dupont App installed, since
 #   everything it reviews goes to these two.
 # - `embed`: the in-cluster embedder for the similar-code index (stays local).
@@ -18,5 +18,5 @@ spec:
   secretKey: api-key
   models:
     - opencode-go/deepseek-v4.1-flash
-    - chatgpt/gpt-6-luna-medium
+    - opencode-go/glm-5.3
     - embed
