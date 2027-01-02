@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: docker.io/ghostfolio/ghostfolio
-              tag: 3.112.0@sha256:b1f78e8a57daf18249863816177b75a94622ffad14c46ee81c15ed4d048ff0db
+              tag: 3.113.0@sha256:01095523e8c34f7f7d1a46ae86edcfcbbf9e522353a3dc9574def7f41e85db81
             env:
               NODE_ENV: production
               PORT: &port 3333
